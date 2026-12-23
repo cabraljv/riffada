@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { criarConta, entrar, limparAqui, sincronizar, useConta } from '../src/conta/conta'
 import { useGravacao } from '../src/state/gravacao'
 import { EMPTY, type ImportedSong, type Save } from '../src/state/progress'
-import { getSave, SALVO, useStore } from '../src/state/store'
+import { SALVO } from '../src/state/chaves'
+import { getSave, useStore } from '../src/state/store'
 
 /** O jsonb do Postgres devolve as chaves por tamanho e depois por ordem alfabética. */
 const jsonb = (v: unknown): unknown =>

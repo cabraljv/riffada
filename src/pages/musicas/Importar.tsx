@@ -48,7 +48,7 @@ function CifraClub({ busca, onPaste }: { busca: string; onPaste: (t: string) => 
         <li><span>Selecione a cifra, copie e volte.</span> <button type="button" data-precisa="aparelho" className="btn btn-line" onClick={() => void paste()}>Colar o que copiei</button></li>
       </ol>
       {msg && <p role="status">{msg}</p>}
-      <p className="only-mouse" data-precisa="aparelho">No computador tem um atalho: arraste <a ref={link} className="chip" onClick={(e) => { e.preventDefault(); setMsg('Arraste este botão para a barra de favoritos. Depois é só clicar nele com a cifra aberta.') }}>Tocar no Guitar Tracker</a> para a barra de favoritos e clique nele com a cifra aberta.</p>
+      <p className="only-mouse" data-precisa="aparelho">No computador tem um atalho: arraste <a ref={link} className="chip" onClick={(e) => { e.preventDefault(); setMsg('Arraste este botão para a barra de favoritos. Depois é só clicar nele com a cifra aberta.') }}>Tocar na Riffada</a> para a barra de favoritos e clique nele com a cifra aberta.</p>
     </section>
   )
 }
