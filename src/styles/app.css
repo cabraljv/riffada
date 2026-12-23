@@ -1,6 +1,7 @@
 /* Uma folha por área. A ordem importa: base primeiro, ajustes de tela por último. */
 @import './base.css';
 @import './guitarra.css';
+@import './pista.css';
 @import './turne.css';
 @import './treino-geral.css';
 @import './treino.css';

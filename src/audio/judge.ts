@@ -9,8 +9,8 @@ export type Reason = 'adiantado' | 'atrasado' | 'nota' | 'silencio' | 'parcial'
 /** `ms` é o desvio do tempo certo: positivo é atraso. `deslize` diz qual corda falhou quando o motivo é "parcial". */
 export type Outcome = { v: Verdict; motivo?: Reason; soou?: string; ms?: number; deslize?: Deslize }
 /** `parcial` é a parte de `bom` em que o tempo estava certo, mas uma corda falhou. */
-export type Tally = { otimo: number; bom: number; parcial: number; erro: number; combo: number; melhor: number }
-export const EMPTY_TALLY: Tally = { otimo: 0, bom: 0, parcial: 0, erro: 0, combo: 0, melhor: 0 }
+export type Tally = { otimo: number; bom: number; parcial: number; erro: number; combo: number; melhor: number; /** Quantas em cheio seguidas: uma quase no tempo já zera. */ cheias: number }
+export const EMPTY_TALLY: Tally = { otimo: 0, bom: 0, parcial: 0, erro: 0, combo: 0, melhor: 0, cheias: 0 }
 
 export const WINDOW = 0.17
 const GREAT = 0.075
@@ -62,7 +62,7 @@ export class Judge {
     const t = this.tally
     const combo = o.v === 'erro' ? 0 : t.combo + 1
     this.misses = o.v === 'erro' ? this.misses + 1 : 0
-    this.tally = { ...t, [o.v]: t[o.v] + 1, parcial: t.parcial + (o.motivo === 'parcial' ? 1 : 0), combo, melhor: Math.max(t.melhor, combo) }
+    this.tally = { ...t, [o.v]: t[o.v] + 1, parcial: t.parcial + (o.motivo === 'parcial' ? 1 : 0), combo, melhor: Math.max(t.melhor, combo), cheias: o.v === 'otimo' ? t.cheias + 1 : 0 }
     const nome = o.motivo === 'nota' ? o.soou : nameOf(this.events[i])
     const h = this.heard[i]
     if (h && nome) this.log = [...this.log, { raw: h.raw, nome }].slice(-6)
@@ -91,7 +91,7 @@ export class Judge {
     const conta = (f: (o: Outcome) => boolean) => this.outcomes.filter((o) => o && f(o)).length
     this.tally = {
       otimo: conta((o) => o.v === 'otimo'), bom: conta((o) => o.v === 'bom'), erro: conta((o) => o.v === 'erro'),
-      parcial: conta((o) => o.motivo === 'parcial'), combo: 0, melhor: this.tally.melhor,
+      parcial: conta((o) => o.motivo === 'parcial'), combo: 0, melhor: this.tally.melhor, cheias: 0,
     }
   }
   /** Quantas notas a pessoa pulou e não voltou para tocar. */

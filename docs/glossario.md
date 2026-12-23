@@ -31,6 +31,8 @@ O código fala português, e algumas palavras têm um sentido só daqui.
 | **Cabo** | A guitarra chega por cabo ou USB: o app pode tocar sem se ouvir. |
 | **Retorno** | O som da guitarra de volta no fone. |
 | **Guia** | A guitarra que o app toca junto. |
+| **Pista** | Onde as notas vêm. `sentido` é vertical ou horizontal (a deitada), e `acorde` diz se ele mostra as casas ou o nome. É escolha deste aparelho. |
+| **Cheias** | Notas em cheio (`otimo`) seguidas. Uma quase no tempo já zera, ao contrário de `combo`. Com 10, a pista pega fogo. |
 
 ## Progresso
 
