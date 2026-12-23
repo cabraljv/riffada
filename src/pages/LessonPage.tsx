@@ -236,6 +236,8 @@ export function LessonPage({ id }: { id: string }) {
     if (!lesson) return
     log.ev({ tipo: 'licao', id, etapa: 'comecou' })
     return () => {
+      // O passo em que a pessoa estava ao sair, não o de quando a lição abriu.
+      // oxlint-disable-next-line react-hooks/exhaustive-deps
       if (at.current < lesson.steps.length) log.ev({ tipo: 'licao', id, etapa: 'saiu', passo: at.current, chave: chaveDoPasso(lesson.steps[at.current]), ms: tempoVisivel() - t0.current })
       log.contexto({})
     }
