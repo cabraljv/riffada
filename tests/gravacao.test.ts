@@ -54,6 +54,14 @@ describe('pista do tamanho da gravação', () => {
     expect(q.events.map((e) => e.beat)).toEqual(p.events.map((e) => e.beat))
     expect(q.marcas).toEqual(p.marcas)
   })
+  it('acorde que dura metade do escrito vira meia batida, no andamento da música', () => {
+    const c = chordChart('Em | C', 'baixo8', { bpm: 120, repeat: 2 })
+    // A 120 bpm, cada acorde dura 1 s em vez de 2.
+    const q = naGravacao(c, { ...l, batidas: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4], trechos: [[0, 0, 4], [1, 4, 8], [0, 8, 12], [1, 12, 16]], segundos: 4 })
+    expect([q.bpm, q.beats]).toEqual([120, 8])
+    expect(q.events.filter((e, i) => e.chord !== q.events[i - 1]?.chord).map((e) => [e.chord, e.beat])).toEqual([['Em', 0], ['C', 2], ['Em', 4], ['C', 6]])
+    expect(q.events).toHaveLength(16)
+  })
   it('ir e voltar entre tempo e segundo, na contagem e na segunda volta também', () => {
     for (const t of [-4, 0, 3.3, 17.25, p.beats, p.beats + 5.5]) expect(tempoEm(p, segundosEm(p, t))).toBeCloseTo(t, 6)
   })
@@ -136,6 +144,8 @@ describe('ligações guardadas', () => {
       const p = naGravacao(chart, l)
       expect(p.marcas, id).toHaveLength(p.beats + 1)
       expect(p.marcas!.every((m, i, a) => !i || m > a[i - 1]), id).toBe(true)
+      // Ninguém acompanha uma batida no dobro da velocidade da música.
+      if (chart.kind === 'acordes') expect(p.bpm / chart.bpm, id).toBeLessThan(1.6)
     }
   })
 })

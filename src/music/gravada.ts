@@ -98,12 +98,17 @@ function monta(base: Chart, l: Ligacao, peca: (trecho: number) => Peca): Chart {
  * acordes de `original`; `chart` pode ser outra versão dela, com o mesmo ritmo.
  */
 export function naGravacao(chart: Chart, l: Ligacao, original = chart): Chart {
-  const duracoes = trechosDe(original).map((t) => t.tempos)
+  const escritas = trechosDe(original).map((t) => t.tempos)
+  // Na gravação os acordes podem durar metade do que a cifra diz. Tocar a batida inteira em cada um seria tocar no
+  // dobro da velocidade da música: vale meia batida por acorde, no andamento dela.
+  const [seg, tempos] = l.trechos.reduce(([s, t], [k, a, b]) => [s + segundoDe(l.batidas, b) - segundoDe(l.batidas, a), t + escritas[k]], [0, 0])
+  const metade = chart.kind === 'acordes' && (60 * tempos) / seg > original.bpm * 1.6 && escritas.every((d) => d % 2 === 0)
+  const duracoes = escritas.map((d) => (metade ? d / 2 : d))
   const inicio: number[] = []
   duracoes.reduce((s, d) => (inicio.push(s), s + d), 0)
   return monta(chart, l, (trecho) => {
-    const a = inicio[trecho]
     const tempos = duracoes[trecho]
-    return { fase: a % chart.meter, tempos, eventos: chart.events.filter((e) => e.beat >= a - 1e-6 && e.beat < a + tempos - 1e-6).map((e) => ({ ...e, beat: e.beat - a })) }
+    const a = metade ? inicio[trecho] * 2 : inicio[trecho]
+    return { fase: inicio[trecho] % chart.meter, tempos, eventos: chart.events.filter((e) => e.beat >= a - 1e-6 && e.beat < a + tempos - 1e-6).map((e) => ({ ...e, beat: e.beat - a })) }
   })
 }
