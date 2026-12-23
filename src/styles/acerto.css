@@ -27,3 +27,23 @@
   .estrada .dedos i { width: 1.6rem; height: 1.6rem; font-size: 1rem; }
   .estrada .dedos strong { display: none; }
 }
+/* Um acorde pode ter cinco linhas de dedos: o público encolhe para as duas coisas caberem na mesma coluna.
+   A pista horizontal tem o próprio arranjo, em pista.css. */
+@media (min-width: 900px) {
+  .estrada:not(.deitada) .dedos { top: 33.5%; gap: 0.45rem; padding: 0.6rem 1rem; }
+  .estrada:not(.deitada) .dedos i { width: 2.1rem; height: 2.1rem; font-size: 1.15rem; }
+  .estrada:not(.deitada) .dedos strong { font-size: 1.05rem; }
+  .estrada:not(.deitada):has(.dedos) .estrada-crowd { left: 1.6rem; gap: 0.3rem; }
+  .estrada:not(.deitada):has(.dedos) .estrada-crowd .icon { width: 50px !important; height: 50px !important; }
+  .estrada:not(.deitada):has(.dedos) .crowd-bar { height: clamp(4rem, 11dvh, 8rem); }
+}
+@media (min-width: 900px) and (max-height: 1010px) {
+  .estrada:not(.deitada) .dedos { gap: 0.3rem; padding: 0.5rem 0.8rem; }
+  .estrada:not(.deitada) .dedos i { width: 1.6rem; height: 1.6rem; font-size: 0.95rem; }
+  .estrada:not(.deitada) .dedos span { display: flex; align-items: baseline; gap: 0.4rem; }
+  .estrada:not(.deitada) .dedos strong { font-size: 1rem; }
+}
+@media (min-width: 900px) and (max-height: 850px) {
+  .estrada:not(.deitada):has(.dedos) .estrada-crowd .icon { display: none; }
+  .estrada:not(.deitada):has(.dedos) .crowd-bar { height: 3.4rem; }
+}
