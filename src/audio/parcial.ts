@@ -12,7 +12,7 @@ const TETO = 1600
  */
 const ESTRANHA = 0.5
 /** Nota sozinha tem menos corda para comparar, e o próprio ataque suja mais. */
-const ESTRANHA_SO = 0.7
+const ESTRANHA_SO = 0.6
 const FRACA = 0.3
 
 /** Harmônicos desta nota que nenhuma das outras também produz: só eles provam que ela soou. */
