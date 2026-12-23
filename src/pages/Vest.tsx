@@ -10,6 +10,7 @@ import { DadosDeTreino } from '../ui/PontosFracos'
 import { ContaPainel } from '../ui/ContaPainel'
 import { InputSheet } from '../ui/InputPicker'
 import { Guitar3D } from '../ui/Guitar3D'
+import { AjustesPista } from '../ui/hud/AjustesPista'
 import { Icon } from '../ui/Icon'
 import { Patch } from '../ui/Patch'
 import { dayKey, shiftDay, streak, totalSeconds } from '../regras/dias'
@@ -138,6 +139,7 @@ export function Vest() {
         <h2>Ajustes</h2>
         <label className="switch"><input type="checkbox" checked={s.canhoto} onChange={(e) => s.set({ canhoto: e.target.checked })} /> Sou canhoto (espelha a guitarra)</label>
         <label className="switch"><input type="checkbox" checked={s.capo} onChange={(e) => s.set({ capo: e.target.checked })} /> Tenho capotraste</label>
+        <AjustesPista />
         <button data-precisa="aparelho" className="btn btn-line" onClick={() => setAudio(true)}>Entrada da guitarra: {s.entrada.nome || 'microfone'}</button>
         <label>Meta por dia
           <select value={s.meta} onChange={(e) => s.set({ meta: +e.target.value })}>{[5, 10, 15, 20, 30, 45, 60].map((m) => <option key={m} value={m}>{m} minutos</option>)}</select>

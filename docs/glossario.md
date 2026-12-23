@@ -33,6 +33,8 @@ O código fala português, e algumas palavras têm um sentido só daqui.
 | **Sessão**, `Sessao` | Quem conduz uma volta, do começar ao resultado (`tocar/sessao.ts`). No registro, `sessao` é outra coisa: um período de uso do app. |
 | **Painel** | O que a sessão conta para a tela: se está tocando, a contagem, o placar, o resultado. |
 | **Guia** | A guitarra que o app toca junto. |
+| **Pista** | Onde as notas vêm. `sentido` é vertical ou horizontal (a deitada), e `acorde` diz se ele mostra as casas ou o nome. É escolha deste aparelho. |
+| **Cheias** | Notas em cheio (`otimo`) seguidas. Uma quase no tempo já zera, ao contrário de `combo`. Com 10, a pista pega fogo. |
 
 ## Progresso
 
