@@ -42,5 +42,19 @@ export const distancias: Theme = {
         ouvir: (r) => { const set = pick(r, [[3, 4], [4, 7], [6, 7], [5, 7], [3, 7, 12], [4, 6, 12]]); const n = pick(r, set); const a = int(r, 52, 64); return choice(r, 'Que intervalo é este?', INTERVALS[n], set.map((x) => INTERVALS[x]), `São ${n} semitons: ${INTERVALS[n]}.`, [[a], [a + n], [a, a + n]]) },
       },
     },
+    {
+      id: 't-harmonicos', titulo: 'Harmônicos', resumo: 'O acorde escondido em cada nota', icon: 'guitarra', patch: 'palheta',
+      cartoes: [
+        { titulo: 'Uma nota é uma família', texto: ['Uma corda vibra inteira, mas também em metades, em terços, em quartos, tudo ao mesmo tempo. Cada pedaço soma um som mais agudo ao da corda inteira. São os harmônicos.', 'A conta é multiplicar. O 1º harmônico é a própria nota: 110 Hz. O 2º é 220, o 3º é 330, o 4º é 440. Toque em cada número e ouça.'], demo: { t: 'corda' } },
+        { titulo: 'Um acorde de graça', texto: ['Do 2º ao 6º harmônico de um Dó aparecem Dó, Sol, Dó, Mi, Sol. É o acorde de Dó maior, dentro de uma nota só.', 'Cada instrumento reforça uns harmônicos e esconde outros. Essa mistura é o timbre: é por ela que a flauta e a guitarra soam diferentes na mesma nota.'], demo: { t: 'relogio', notas: [0, 4, 7], ligar: 'poligono' }, ouvir: [{ nome: 'Do 1º ao 6º em Dó', clip: [[48], [60], [67], [72], [76], [79]] }] },
+        { titulo: 'O segredo do power chord', texto: ['A distorção inventa sons novos, com a soma e a diferença das frequências que entram. Tônica em 100 Hz e quinta em 150: a diferença é 50, a mesma tônica uma oitava abaixo. O acorde engorda sem sujar.', 'Com a terça maior, perto de 125, a diferença cai em 25 e a soma em 225, sons que não se encaixam tão bem. É por isso que acorde cheio com muita distorção embola.'] },
+      ],
+      perguntas: {
+        frequencia: (r) => { const f = pick(r, [80, 100, 110, 150, 220]); const k = int(r, 2, 6); return { t: 'numero', pergunta: `Uma corda vibra a ${f} Hz. Quantos hertz tem o ${k}º harmônico?`, certa: f * k, sufixo: 'Hz', explica: `É só multiplicar: ${f} × ${k} = ${f * k}.` } },
+        nota: (r) => { const a = int(r, 0, 11); const k = pick(r, [3, 5, 6]); const p = mod12(a + Math.round(12 * Math.log2(k))); return { t: 'teclado', pergunta: `Que nota é o ${k}º harmônico de ${FLATS[a]}?`, alvo: [p], ordem: false, dado: [a], explica: `${{ 3: 'Três vezes a frequência é uma oitava mais uma quinta', 5: 'Cinco vezes a frequência são duas oitavas mais uma terça maior', 6: 'Seis vezes é o dobro de três: a mesma quinta, uma oitava acima' }[k]}. Dá ${both(p)}.` } },
+        multiplo: (r) => { const f = pick(r, [80, 100, 110, 120]); const k = int(r, 2, 5); return choice(r, `Qual destas frequências é um harmônico de ${f} Hz?`, `${f * k} Hz`, [1.5, 2.5, 3.5, 4.5].map((x) => `${f * x} Hz`), `Harmônico é múltiplo inteiro: ${f * k} ÷ ${f} = ${k}. As outras divisões dão número quebrado.`) },
+        diferenca: (r) => { const f = pick(r, [80, 100, 110, 120, 200, 220]); return { t: 'numero', pergunta: `Power chord com distorção: tônica em ${f} Hz e quinta em ${f * 1.5} Hz. Que frequência nasce da diferença?`, certa: f / 2, sufixo: 'Hz', explica: `${f * 1.5} − ${f} = ${f / 2}, metade da tônica: a mesma nota, uma oitava abaixo.` } },
+        'por-que-quinta': (r) => choice(r, 'Por que o power chord soa firme com distorção?', 'Porque os sons que a distorção cria caem em cima da tônica', ['Porque só tem notas graves', 'Porque a quinta não tem harmônicos', 'Porque a distorção apaga a terça'], 'Soma e diferença da tônica com a quinta reforçam o próprio acorde. Com a terça, elas caem em lugares que atrapalham.') },
+      },
   ],
 }

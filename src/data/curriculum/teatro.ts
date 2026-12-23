@@ -31,6 +31,14 @@ export const teatro: Stage = {
       ],
     },
     {
+      id: 'riff-acentos', titulo: 'Riff com acentos', resumo: 'Abafa, abafa, abre', icon: 'caveira', patch: 'escudo', minutos: 9,
+      steps: [
+        { t: 'ler', titulo: 'O peso está no contraste', texto: ['Se tudo soa forte, nada soa forte. A palma segura quase todas as notas e deixa escapar algumas, abertas. Essas são os acentos.', 'Conte oito batidas em três grupos: 3, 3 e 2. Abra só a primeira de cada grupo e abafe o resto.'], dica: 'Diga em voz alta: um-dois-três, um-dois-três, um-dois. O acento é sempre o um.', foco: 'ponte' },
+        { t: 'tocar', titulo: 'Três, três, dois', texto: 'E5 aberto no acento e a 6ª corda abafada no resto. Tudo para baixo.', chart: riff('6:0+5:2:1+4:2:2 6:0. 6:0. 6:0+5:2:1+4:2:2 6:0. 6:0. 6:0+5:2:1+4:2:2 6:0.', { bpm: 76, repeat: 6, drums: 'metal' }) },
+        { t: 'tocar', titulo: 'Ferro quente', texto: 'Riff original. A mesma conta, agora com os power chords andando.', chart: riff('6:3:1+5:5:3+4:5:4 6:0. 6:0. 6:5:1+5:7:3+4:7:4 6:0. 6:0. 6:3:1+5:5:3+4:5:4 6:0. 6:3:1+5:5:3+4:5:4 6:0. 6:0. 6:2:1+5:4:3+4:4:4 6:0. 6:0. 6:0+5:2:1+4:2:2*1', { bpm: 80, repeat: 4, drums: 'metal' }) },
+      ],
+    },
+    {
       id: 'galope', titulo: 'Galope', resumo: 'Tá, tá-tá, tá, tá-tá', icon: 'raio', patch: 'losango', minutos: 8,
       steps: [
         { t: 'ler', titulo: 'Uma longa, duas curtas', texto: ['O galope é uma nota longa e duas curtas, repetidas. Baixo, baixo-cima. É o motor do heavy metal clássico.', 'Comece ridiculamente devagar. O pulso solto importa mais que a velocidade.'], foco: 'captadores' },
@@ -43,6 +51,14 @@ export const teatro: Stage = {
       steps: [
         { t: 'ler', titulo: 'Martele e puxe', texto: ['No hammer-on você palheta uma vez e o segundo dedo cai na corda como um martelo.', 'No pull-off o dedo sai puxando a corda de leve para baixo, e a nota de trás soa.'], dica: 'Na tablatura, h é hammer-on e p é pull-off.', foco: 'mao', marcas: '3:2:1 3:4:3' },
         { t: 'tocar', titulo: 'Martelinho', texto: 'As duas notas têm que sair com o mesmo volume.', chart: riff('3:0 3:2h 3:4h 3:2p 3:0p*1 r*1 2:0 2:1h 2:3h 2:1p 2:0p*1 r*1', { bpm: 66, repeat: 3, tone: 'crunch', drums: 'lento' }) },
+      ],
+    },
+    {
+      id: 'slide', titulo: 'Slide', resumo: 'Chegar na nota escorregando', icon: 'van', patch: 'losango', minutos: 7,
+      steps: [
+        { t: 'ler', titulo: 'Arraste sem aliviar', texto: ['Palhete a primeira nota e arraste o mesmo dedo até a casa nova, com a corda apertada o tempo todo. A segunda nota soa sem palhetada.', 'Olhe para a casa de chegada, não para o dedo. A mão vai para onde o olho está.'], dica: 'Na tablatura o slide é uma barra: 5/7 sobe da casa 5 para a 7.', foco: 'mao', marcas: '4:5:3 4:7:3' },
+        { t: 'tocar', titulo: 'Vai e volta', texto: 'Uma palhetada para cada duas notas. Se a segunda sumir, aperte mais durante a viagem.', chart: riff('4:5:3*1 4:7:3s*1 4:7:3*1 4:5:3s*1 3:5:3*1 3:7:3s*1 3:7:3*1 3:5:3s*1', { bpm: 72, repeat: 3, tone: 'crunch', drums: 'lento' }) },
+        { t: 'tocar', titulo: 'Power chord de patins', texto: 'A forma inteira escorrega de G5 para A5. Os dedos não abrem nem fecham.', chart: riff('6:3:1+5:5:3+4:5:4*1 6:5:1+5:7:3+4:7:4s*1 6:0. 6:0. 6:0. 6:0. 6:5:1+5:7:3+4:7:4*1 6:3:1+5:5:3+4:5:4s*1 6:0. 6:0. 6:0*1', { bpm: 80, repeat: 4 }) },
       ],
     },
     {

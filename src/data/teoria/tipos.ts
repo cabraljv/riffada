@@ -4,9 +4,10 @@ import type { IconName, PatchShape } from '../types'
 /** Som para ouvir: lista de grupos de notas (midi) tocados em sequência. */
 export type Clip = number[][]
 export type Question =
-  | { t: 'escolha'; pergunta: string; opcoes: string[]; certa: number; explica: string; ouvir?: Clip }
+  /** `passo` é a duração de cada grupo do som, em segundos. */
+  | { t: 'escolha'; pergunta: string; opcoes: string[]; certa: number; explica: string; ouvir?: Clip; passo?: number }
   /** Tocar teclas. `ordem` exige a sequência; senão vale o conjunto. */
-  | { t: 'teclado'; pergunta: string; alvo: number[]; ordem: boolean; dado?: number[]; explica: string }
+  | { t: 'teclado'; pergunta: string; alvo: number[]; ordem: boolean; dado?: number[]; explica: string; ouvir?: Clip }
   | { t: 'relogio'; pergunta: string; alvo: number[]; dado?: number[]; explica: string }
   | { t: 'numero'; pergunta: string; certa: number; sufixo?: string; explica: string }
   | { t: 'montar'; pergunta: string; pecas: string[]; certa: string[]; explica: string }
@@ -19,7 +20,12 @@ export type Demo =
   | { t: 'onda' }
   | { t: 'passos'; escala: ScaleId; tonica: string }
   | { t: 'figuras' }
-export type Card = { titulo: string; texto: string[]; demo?: Demo; ouvir?: { nome: string; clip: Clip }[] }
+  /** A corda dividida em partes: cada harmônico soa no toque. */
+  | { t: 'corda' }
+  /** Notas iguais agrupadas por acentos. `tempos` é quanto dura a linha inteira. */
+  | { t: 'pulsos'; linhas: Pulso[] }
+export type Pulso = { nome: string; grupos: number[]; tempos: number }
+export type Card = { titulo: string; texto: string[]; demo?: Demo; ouvir?: { nome: string; clip: Clip; passo?: number }[] }
 export type TheoryLesson = {
   id: string; titulo: string; resumo: string; icon: IconName; patch: PatchShape
   cartoes: Card[]

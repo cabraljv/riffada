@@ -55,6 +55,15 @@
 .wave path { fill: none; stroke: var(--enxofre); stroke-width: 3; } .wave .base { stroke: var(--giz); stroke-width: 2; opacity: 0.6; }
 .wave strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
 .wave p { max-width: none; }
+.wave circle { fill: var(--osso); }
+.harmonics { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
+.pulses { display: grid; gap: 1.3rem; width: 100%; max-width: 36rem; }
+.pulses li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; align-items: center; }
+.pulses strong { display: block; margin-bottom: 0.35rem; }
+.pulse-row { display: flex; gap: 3px; height: 2.6rem; align-items: end; }
+.pulse-row i { flex: 1 1 0; min-width: 0; height: 55%; border-radius: 0.3rem; background: var(--jeans-3); }
+.pulse-row .strong { height: 100%; background: var(--enxofre); }
+.pulse-row .now { background: var(--osso); }
 .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: 1rem; width: 100%; }
 .figures li { display: grid; justify-items: center; gap: 0.2rem; }
 .figures span { color: var(--giz); }

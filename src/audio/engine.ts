@@ -138,10 +138,11 @@ class AudioEngine {
       old.src.stop(at + 0.06)
     }
     const src = new AudioBufferSourceNode(ctx, { buffer: this.buffer(TUNING[string] + fret) })
-    const vel = (o.vel ?? 0.8) * (o.tech === 'h' || o.tech === 'p' ? 0.6 : 1)
+    const ligado = o.tech === 'h' || o.tech === 'p' || o.tech === 's'
+    const vel = (o.vel ?? 0.8) * (ligado ? 0.6 : 1)
     const gain = new GainNode(ctx, { gain: 0 })
     gain.gain.setValueAtTime(0, at)
-    gain.gain.linearRampToValueAtTime(vel, at + (o.tech === 'h' || o.tech === 'p' ? 0.008 : 0.002))
+    gain.gain.linearRampToValueAtTime(vel, at + (ligado ? 0.008 : 0.002))
     const dur = o.dur ?? 3
     if (o.tech === 'pm') gain.gain.setTargetAtTime(0, at + 0.03, 0.06)
     else gain.gain.setTargetAtTime(0, at + dur, 0.05)

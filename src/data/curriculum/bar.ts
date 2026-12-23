@@ -53,6 +53,22 @@ export const bar: Stage = {
       ],
     },
     {
+      id: 'sem-olhar', titulo: 'Trocar sem olhar', resumo: 'O dedo-guia e o acorde montado no ar', icon: 'raio', patch: 'losango', minutos: 8,
+      steps: [
+        { t: 'ler', titulo: 'A mão aprende o caminho', texto: ['Quem olha para a mão chega atrasado, porque o olho espera o dedo pousar. Procure um dedo-guia: o que continua na mesma corda de um acorde para o outro.', 'De A para D, o anelar fica na 2ª corda e só anda uma casa. De D para E, o indicador fica na 3ª corda e só volta uma casa. O resto da mão se arruma em volta dele.'], dica: 'Monte o desenho no ar, a um dedo de distância das cordas, e pouse tudo junto.', acorde: 'D' },
+        { t: 'troca', acordes: ['D', 'E'], segundos: 60, meta: 20, dica: 'Na primeira metade, olhe a mão. Na segunda, olhe só para a tela e confie no indicador, que não sai da 3ª corda.' },
+        { t: 'tocar', titulo: 'Olhos na pista', texto: 'Leia o acorde que vem vindo, não a sua mão. Se errar, siga em frente.', chart: chordChart('A | A | D | D | E | D | A | A', 'baixo4', { bpm: 72, repeat: 2 }) },
+      ],
+    },
+    {
+      id: 'ler-cifra', titulo: 'Ler uma cifra', resumo: 'O que está escrito e o que você completa', icon: 'microfone', patch: 'circulo', minutos: 8,
+      steps: [
+        { t: 'ler', titulo: 'O acorde mora em cima da sílaba', texto: ['Na cifra, o nome do acorde fica em cima da sílaba em que ele entra. Cantou a sílaba, trocou o acorde. A batida não vem escrita: essa você tira ouvindo.', 'Letra sozinha é maior: A. Com m é menor: Am. O resto é tempero: em A7 ou A4, o A simples resolve enquanto você não aprende o outro.'], dica: 'Os nomes entre colchetes, como Intro e Refrão, são as partes. Muitas músicas usam os mesmos acordes em várias delas.', acorde: 'A' },
+        { t: 'quiz', pergunta: 'A cifra pede D/F#, que você ainda não conhece. O que tocar no lugar?', opcoes: ['F#', 'D', 'Dm'], certa: 1, explica: 'O acorde é o que vem antes da barra. Depois da barra vem só a nota mais grave, e quem costuma cuidar dela é o baixo.', acorde: 'D' },
+        { t: 'tocar', titulo: 'Dois no mesmo compasso', texto: 'Quando dois acordes aparecem bem juntos na cifra, cada um costuma ganhar metade do compasso: duas batidas.', chart: chordChart('A | D A | E | A E | A | D A | E | A', 'baixo4', { bpm: 66, repeat: 2 }) },
+      ],
+    },
+    {
       id: 'show-bar', titulo: 'Show no boteco', resumo: 'Uma música inteira com A, D, E e Em', icon: 'bar', patch: 'faixa', minutos: 10, show: true,
       steps: [
         { t: 'ler', titulo: 'O repertório da noite', texto: ['Verso com Em e A, refrão com A, D e E. Nada que você não tenha treinado.', 'Se perder um acorde, abafe as cordas e entre no próximo compasso. É o que qualquer banda faz.'], acorde: 'A' },
