@@ -1,18 +1,24 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
+	"log/slog"
 	"math"
 	"net/http"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 const (
 	loteMax    = 500
 	eventosDia = 200_000
+	bytesDia   = 64 << 20
 )
 
 var formatoID = regexp.MustCompile(`^[A-Za-z0-9_-]{8,40}$`)
@@ -94,6 +100,8 @@ func inteiro(v, min, max float64) int {
 
 func (a *API) receberEventos(w http.ResponseWriter, r *http.Request, c Conta) error {
 	var p struct {
+		// Agora é a hora no relógio do aparelho, em milissegundos.
+		Agora   float64           `json:"agora"`
 		Eventos []json.RawMessage `json:"eventos"`
 	}
 	if err := ler(w, r, 2<<20, &p); err != nil {
@@ -102,21 +110,42 @@ func (a *API) receberEventos(w http.ResponseWriter, r *http.Request, c Conta) er
 	if len(p.Eventos) == 0 || len(p.Eventos) > loteMax {
 		return falha{http.StatusBadRequest, "lote", "Mande de 1 a 500 eventos por vez."}
 	}
-	if err := a.volume.passaN(c.ID, len(p.Eventos)); err != nil {
+	bytes := 0
+	for _, bruto := range p.Eventos {
+		bytes += len(bruto)
+	}
+	if err := errors.Join(a.volume.passaN(c.ID, len(p.Eventos)), a.peso.passaN(c.ID, bytes)); err != nil {
 		return err
 	}
-	lote := &pgx.Batch{}
 	recusados := []string{}
 	agora := time.Now()
+	acerto := acertoDoRelogio(p.Eventos, p.Agora, agora)
+	lote := &pgx.Batch{}
+	validos := map[string]json.RawMessage{}
 	for _, bruto := range p.Eventos {
 		// Um evento torto não derruba os outros: o app precisa poder esvaziar a fila.
-		if id, ok := enfileirar(lote, c.ID, bruto, agora); !ok {
+		if id, ok := enfileirar(lote, c.ID, bruto, agora, acerto); ok {
+			validos[id] = bruto
+		} else {
 			recusados = append(recusados, id)
 		}
 	}
-	err := pgx.BeginFunc(r.Context(), a.db, func(tx pgx.Tx) error {
-		return tx.SendBatch(r.Context(), lote).Close()
-	})
+	err := a.gravarLote(r.Context(), lote)
+	if dadoInvalido(err) {
+		// Passou pela conferência e o banco recusou: grava um por um e deixa só o culpado de fora.
+		err = nil
+		for id, bruto := range validos {
+			um := &pgx.Batch{}
+			enfileirar(um, c.ID, bruto, agora, acerto)
+			if e := a.gravarLote(r.Context(), um); dadoInvalido(e) {
+				slog.Warn("evento recusado pelo banco", "erro", e)
+				recusados = append(recusados, id)
+			} else if e != nil {
+				err = e
+				break
+			}
+		}
+	}
 	if err != nil {
 		return err
 	}
@@ -124,13 +153,44 @@ func (a *API) receberEventos(w http.ResponseWriter, r *http.Request, c Conta) er
 	return nil
 }
 
-func enfileirar(lote *pgx.Batch, conta string, bruto json.RawMessage, agora time.Time) (string, bool) {
+func (a *API) gravarLote(ctx context.Context, lote *pgx.Batch) error {
+	return pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error { return tx.SendBatch(ctx, lote).Close() })
+}
+
+// dadoInvalido separa "este valor não cabe" (classes 22 e 23 do Postgres) de banco fora do ar.
+func dadoInvalido(err error) bool {
+	var pg *pgconn.PgError
+	return errors.As(err, &pg) && (strings.HasPrefix(pg.Code, "22") || strings.HasPrefix(pg.Code, "23"))
+}
+
+// acertoDoRelogio diz quanto somar ao horário de cada evento do lote. O aparelho manda a hora dele, e a
+// diferença para a do servidor vale para todos: assim a ordem das notas não muda. Se ainda sobrar evento
+// no futuro (o relógio foi corrigido no meio), o lote inteiro anda para trás o que faltar.
+func acertoDoRelogio(eventos []json.RawMessage, agoraDele float64, agora time.Time) time.Duration {
+	var acerto time.Duration
+	if agoraDele > 1.6e12 && agoraDele < 4e12 {
+		if d := agora.Sub(time.UnixMilli(int64(agoraDele))); d.Abs() > 2*time.Minute {
+			acerto = d
+		}
+	}
+	var sobra time.Duration
+	for _, bruto := range eventos {
+		var h struct {
+			T float64 `json:"t"`
+		}
+		if json.Unmarshal(bruto, &h) == nil && h.T < 4e12 {
+			sobra = max(sobra, time.UnixMilli(int64(h.T)).Add(acerto).Sub(agora))
+		}
+	}
+	return acerto - sobra
+}
+
+func enfileirar(lote *pgx.Batch, conta string, bruto json.RawMessage, agora time.Time, acerto time.Duration) (string, bool) {
 	var h cabecalho
 	if json.Unmarshal(bruto, &h) != nil || !formatoID.MatchString(h.Eid) || !formatoID.MatchString(h.Sid) || h.Tipo == "" || len(h.Tipo) > 24 || h.Versao < 1 || h.Versao > 1000 {
 		return cortar(h.Eid, 40), false
 	}
-	// Relógio do aparelho adiantado não pode criar treino no futuro.
-	t := time.UnixMilli(int64(h.T))
+	t := time.UnixMilli(int64(h.T)).Add(acerto)
 	if h.T < 1.6e12 || math.IsNaN(h.T) {
 		return h.Eid, false
 	}
@@ -143,14 +203,14 @@ func enfileirar(lote *pgx.Batch, conta string, bruto json.RawMessage, agora time
 	if h.Em == nil {
 		h.Em = map[string]any{}
 	}
-	contexto, err := json.Marshal(h.Em)
+	contexto, err := json.Marshal(semNulo(h.Em))
 	if err != nil || len(contexto) > 2000 {
 		return h.Eid, false
 	}
 
 	if h.Tipo == "nota" {
 		var n nota
-		if json.Unmarshal(bruto, &n) != nil || !formatoID.MatchString(n.Tid) || len(n.Alvo.Notas) > 12 {
+		if json.Unmarshal(bruto, &n) != nil || !formatoID.MatchString(n.Tid) || len(n.Alvo.Notas) > 6 {
 			return h.Eid, false
 		}
 		if n.V != "otimo" && n.V != "bom" && n.V != "erro" {
@@ -158,7 +218,7 @@ func enfileirar(lote *pgx.Batch, conta string, bruto json.RawMessage, agora time
 		}
 		cordas, casas, dedos := []int16{}, []int16{}, []int16{}
 		for _, x := range n.Alvo.Notas {
-			if x.Corda < 0 || x.Corda > 11 || x.Casa < 0 || x.Casa > 36 || x.Dedo < 0 || x.Dedo > 4 {
+			if x.Corda < 0 || x.Corda > 5 || x.Casa < 0 || x.Casa > 36 || x.Dedo < 0 || x.Dedo > 4 {
 				return h.Eid, false
 			}
 			// No app a corda 0 é o Mi grave; aqui vale o número que o guitarrista usa.
@@ -169,9 +229,9 @@ func enfileirar(lote *pgx.Batch, conta string, bruto json.RawMessage, agora time
 			d := inteiro(*n.Desvio, -5000, 5000)
 			desvio = &d
 		}
-		lote.Queue(`INSERT INTO notas (conta_id, id, tid, i, t, compasso, tempo, acorde, anterior, cordas, casas, dedos, tecnica, palhetada, veredito, motivo, soou, desvio_ms, bpm, modo, ouvindo, versao)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22) ON CONFLICT DO NOTHING`,
-			conta, h.Eid, n.Tid, inteiro(float64(n.I), 0, 1e6), t, inteiro(float64(n.Compasso), 0, 1e6), n.Tempo, nulo(n.Alvo.Acorde, 24), nulo(n.Anterior, 24), cordas, casas, dedos,
+		lote.Queue(`INSERT INTO notas (conta_id, tid, i, t, compasso, tempo, acorde, anterior, cordas, casas, dedos, tecnica, palhetada, veredito, motivo, soou, desvio_ms, bpm, modo, ouvindo, versao)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21) ON CONFLICT DO NOTHING`,
+			conta, n.Tid, inteiro(float64(n.I), 0, 1e6), t, inteiro(float64(n.Compasso), 0, 1e6), n.Tempo, nulo(n.Alvo.Acorde, 24), nulo(n.Anterior, 24), cordas, casas, dedos,
 			nulo(n.Alvo.Tecnica, 12), nulo(n.Alvo.Palhetada, 4), n.V, nulo(n.Motivo, 16), nulo(n.Soou, 24), desvio, n.Bpm, cortar(n.Modo, 16), n.Ouvindo, h.Versao)
 		return h.Eid, true
 	}
@@ -196,23 +256,32 @@ func enfileirar(lote *pgx.Batch, conta string, bruto json.RawMessage, agora time
 		}
 		var de, ate *int
 		if len(x.Trecho) == 2 {
-			de, ate = &x.Trecho[0], &x.Trecho[1]
+			d, a := inteiro(float64(x.Trecho[0]), 0, 1e6), inteiro(float64(x.Trecho[1]), 0, 1e6)
+			de, ate = &d, &a
 		}
 		lote.Queue(`INSERT INTO tentativas (conta_id, tid, t, sessao, rota, contexto, estilo, modo, bpm, velocidade, compassos, trecho_de, trecho_ate, cabo, entrada, latencia_ms)
 			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) ON CONFLICT DO NOTHING`,
 			conta, x.Tid, t, h.Sid, rota, contexto, cortar(x.Estilo, 16), cortar(x.Modo, 16), x.Bpm, x.Velocidade, inteiro(x.Compassos, 0, 1e6), de, ate, x.Cabo, cortar(x.Entrada, 120), inteiro(x.Latencia*1000, 0, 10000))
 	case "fim":
 		var x fim
-		if json.Unmarshal(bruto, &x) != nil || !formatoID.MatchString(x.Tid) {
+		if json.Unmarshal(bruto, &x) != nil || !formatoID.MatchString(x.Tid) || max(x.Otimo, x.Bom, x.Erro, x.Sequencia) > 1e6 || min(x.Otimo, x.Bom, x.Erro, x.Sequencia) < 0 {
 			return h.Eid, false
 		}
-		lote.Queue(`UPDATE tentativas SET completa=$3, nota=$4, otimo=$5, bom=$6, erro=$7, sequencia=$8, duracao_ms=$9 WHERE conta_id=$1 AND tid=$2 AND completa IS NULL`,
-			conta, x.Tid, x.Completa, x.Nota, x.Otimo, x.Bom, x.Erro, x.Sequencia, inteiro(x.Ms, 0, 1e9))
 	}
 	lote.Queue(`INSERT INTO eventos (conta_id, id, tipo, versao, t, sessao, rota, contexto, dados) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT DO NOTHING`,
 		conta, h.Eid, h.Tipo, h.Versao, t, h.Sid, rota, contexto, limpo)
+	if h.Tipo == "tentativa" || h.Tipo == "fim" {
+		lote.Queue(completar, conta, dados["tid"])
+	}
 	return h.Eid, true
 }
+
+// completar fecha a tentativa com o evento "fim", chegue ele antes ou depois.
+const completar = `UPDATE tentativas a SET completa = (f.dados ->> 'completa')::boolean, nota = (f.dados ->> 'nota')::float8,
+	otimo = (f.dados ->> 'otimo')::int, bom = (f.dados ->> 'bom')::int, erro = (f.dados ->> 'erro')::int,
+	sequencia = (f.dados ->> 'sequencia')::int, duracao_ms = least(greatest(round((f.dados ->> 'ms')::numeric), 0), 1e9)::int
+	FROM eventos f
+	WHERE a.conta_id = $1 AND a.tid = $2 AND a.completa IS NULL AND f.conta_id = a.conta_id AND f.tid = a.tid AND f.tipo = 'fim'`
 
 // semNulo tira o caractere que o Postgres não aceita em jsonb.
 func semNulo(v any) any {
@@ -224,9 +293,11 @@ func semNulo(v any) any {
 			x[i] = semNulo(x[i])
 		}
 	case map[string]any:
+		limpo := make(map[string]any, len(x))
 		for k, y := range x {
-			x[k] = semNulo(y)
+			limpo[cortar(k, 200)] = semNulo(y)
 		}
+		return limpo
 	}
 	return v
 }
@@ -245,13 +316,20 @@ type habilidade struct {
 
 // habilidades resume o acerto por acorde, troca, casa, técnica, ritmo e teoria, juntando todos os aparelhos.
 func (a *API) habilidades(w http.ResponseWriter, r *http.Request, c Conta) error {
+	// Lê o histórico inteiro da conta: uma por vez, para não prender todas as conexões do banco.
+	select {
+	case a.resumos <- struct{}{}:
+		defer func() { <-a.resumos }()
+	case <-r.Context().Done():
+		return r.Context().Err()
+	}
 	linhas, err := a.db.Query(r.Context(), `
 		SELECT habilidade AS k, count(*)::int AS n, count(*) FILTER (WHERE ok)::int AS certas, count(*) FILTER (WHERE quase)::int AS quase,
-			string_agg(CASE WHEN ok THEN '1' ELSE '0' END, '' ORDER BY t) FILTER (WHERE pos <= 30) AS ultimas,
+			string_agg(CASE WHEN ok THEN '1' ELSE '0' END, '' ORDER BY t, tid, i) FILTER (WHERE pos <= 30) AS ultimas,
 			mode() WITHIN GROUP (ORDER BY soou) FILTER (WHERE NOT ok AND soou IS NOT NULL) AS soou,
 			coalesce(avg(desvio_ms), 0)::float8 AS desvio,
 			(extract(epoch FROM min(t)) * 1000)::bigint AS primeira, (extract(epoch FROM max(t)) * 1000)::bigint AS ultima
-		FROM (SELECT *, row_number() OVER (PARTITION BY habilidade ORDER BY t DESC) AS pos FROM golpes WHERE conta_id = $1) g
+		FROM (SELECT *, row_number() OVER (PARTITION BY habilidade ORDER BY t DESC, tid DESC, i DESC) AS pos FROM golpes WHERE conta_id = $1) g
 		GROUP BY habilidade ORDER BY habilidade`, c.ID)
 	if err != nil {
 		return err

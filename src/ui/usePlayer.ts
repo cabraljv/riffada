@@ -74,7 +74,7 @@ export function usePlayer(chart: Chart, onEvent?: (index: number) => void, trech
     attempt.current = null
     const j = judge.current
     const { otimo, bom, erro, melhor } = j?.tally ?? EMPTY_TALLY
-    log.ev({ tipo: 'fim', tid: a.tid, completa, nota: j ? j.score : null, otimo, bom, erro, sequencia: melhor, ms: Date.now() - a.t0 })
+    log.ev({ tipo: 'fim', tid: a.tid, completa, nota: j?.awake ? j.score : null, otimo, bom, erro, sequencia: melhor, ms: Date.now() - a.t0 })
   }, [])
 
   const halt = useCallback(() => {
@@ -176,7 +176,8 @@ export function usePlayer(chart: Chart, onEvent?: (index: number) => void, trech
     attempt.current = { tid, t0: Date.now() }
     log.ev({
       tipo: 'tentativa', tid, estilo: chart.kind, modo: using, bpm: chart.bpm, velocidade: speed, compassos: chart.beats / chart.meter, eventos: chart.events.length,
-      ...(trecho ? { trecho } : {}), repetir: t.o.loop, guia: t.o.guide, bateria: drums, clique: click, entrada: useStore.getState().entrada.nome, cabo: cable, latencia: engine.latency,
+      ...(trecho ? { trecho } : {}), repetir: t.o.loop, guia: t.o.guide, bateria: drums, clique: click, // O nome de um fone pode trazer o nome da pessoa; o da pedaleira ou placa interessa.
+      entrada: cable ? useStore.getState().entrada.nome : '', cabo: cable, latencia: engine.latency,
     })
     t.play(0)
     setPlaying(true)
