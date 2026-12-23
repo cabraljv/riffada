@@ -402,3 +402,13 @@ kbd { font: 700 0.85rem/1 var(--texto); padding: 0.25rem 0.45rem; border-radius:
 }
 /* Sem movimento, quem marca o tempo é a luz de cada nota. */
 @media (prefers-reduced-motion: reduce) { .agulha, .vozes-agulha, .faixa-anda, .piano .soa::before { display: none; } }
+
+/* Contas de verdade: fração, expoente e raiz, com respiro para ler de longe. */
+math { font-family: 'Cambria Math', 'STIX Two Math', 'Latin Modern Math', math; font-size: 1.12em; font-variant-numeric: lining-nums; }
+math .dest { color: var(--enxofre); }
+.equacao { margin: 0.2rem 0; padding: 1rem 1.4rem; width: 100%; max-width: 62ch; border-radius: 0.9rem; background: var(--jeans-0); display: grid; gap: 0.5rem; justify-items: center; overflow-x: auto; }
+.theory-card .lesson-side { grid-template-columns: minmax(0, 1fr); }
+.equacao > math { font-size: clamp(1.5rem, 1.1rem + 0.9vw, 2.2rem); }
+.equacao.longa > math { font-size: clamp(1.15rem, 0.9rem + 0.5vw, 1.5rem); }
+.equacao figcaption { color: var(--giz); font-size: 1.05rem; text-align: center; }
+.leitura strong:has(math), .degraus-demo strong { font-family: inherit; }
