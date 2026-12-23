@@ -235,17 +235,15 @@ describe('entrada de áudio', () => {
     await comeca()
     expect([som.volume.at(-1), de('tentativa')[0]]).toMatchObject([0.75, { guia: true, cabo: true, entrada: 'Linha' }])
   })
-  it('entrada que não abre: sem cabo segue sem avaliar, com cabo para e mantém a escolha', async () => {
+  it('entrada que não abre: não começa e mantém a escolha, com ou sem cabo', async () => {
     vi.spyOn(mic, 'listen').mockRejectedValue(new DOMException('', 'NotAllowedError'))
     await abre('mic')
-    await comeca()
-    expect([p.hud.playing, p.hud.c.mode, de('tentativa')[0].modo]).toEqual([true, 'livre', 'livre'])
-    expect(p.error).toContain('bloqueou')
-    await abre('mic')
-    await act(async () => p.stop())
-    act(() => useStore.setState({ cabo: true, avaliar: 'mic' }))
-    await comeca()
-    expect([p.hud.playing, p.hud.c.mode, de('tentativa').length]).toEqual([false, 'mic', 1])
+    for (const cabo of [false, true]) {
+      act(() => useStore.setState({ cabo }))
+      await comeca()
+      expect([p.hud.playing, p.hud.c.mode, p.falta, tipos(), cheia.pedidos]).toEqual([false, 'mic', 'entrada', [], 0])
+      expect(p.error).toContain('bloqueou')
+    }
   })
   it('desistir enquanto o navegador pede permissão não deixa a entrada aberta nem começa', async () => {
     let libera: (fecha: () => void) => void

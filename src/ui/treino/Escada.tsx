@@ -12,6 +12,7 @@ import { Estrada } from '../hud/Estrada'
 import type { Juiz, Mode } from '../../tipos/modo'
 import { InputButton } from '../InputPicker'
 import { Picks } from '../Patch'
+import { useAvaliar } from '../useAvaliar'
 import { usePlayer } from '../usePlayer'
 import { Avaliador, Fim, Preparo } from './Moldura'
 import { useGuardar } from './rodada'
@@ -22,7 +23,7 @@ const VAZIO: never[] = []
 export function Escada({ e, variante, onSair }: { e: ExercicioEscada; variante?: string; onSair: () => void }) {
   const chart = chartDe(e, variante)
   const key = chaveDe(e.id, variante)
-  const mode = useStore((s) => s.avaliar)
+  const [mode] = useAvaliar('treino')
   const cable = useStore((s) => s.cabo)
   const list = useStore((s) => s.treinos[key]) ?? VAZIO
   const guardar = useGuardar(e, variante)
@@ -44,7 +45,7 @@ export function Escada({ e, variante, onSair }: { e: ExercicioEscada; variante?:
     setMudo(false)
     setQueue(true)
   }
-  const { hud, last: tentativa, result, error, tap, start, setMode, setSpeed } = usePlayer(chart, { onPlay: go })
+  const { hud, last: tentativa, result, error, tap, start, setMode, setSpeed } = usePlayer(chart, { onPlay: go, treino: true })
   const { playing, tally, c } = hud
   const speed = s.bpm / chart.bpm
   useEffect(() => setSpeed(speed), [speed]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -160,7 +161,8 @@ export function Escada({ e, variante, onSair }: { e: ExercicioEscada; variante?:
         </ol>
         <span className="lives" title="Erros que ainda cabem"><Picks n={ERROS - erros(s.voltas)} size={24} /></span>
       </div>
-      <p className={`ladder-says ${last && !mudo ? (last.limpa ? 'ok' : 'no') : ''}`} aria-live="polite">{says}</p>
+      {error ? <p className="ladder-says no" role="alert">{error}</p>
+        : <p className={`ladder-says ${last && !mudo ? (last.limpa ? 'ok' : 'no') : ''}`} aria-live="polite">{says}</p>}
       <Estrada canGuide={mode !== 'mic' || cable} input={<>{mode === 'mic' && <InputButton listening={playing} />}<BotaoAmpli /></>}
         s={{ ...hud, c: { ...c, toggle: playing ? c.toggle : go, step: (d) => setS({ ...s, bpm: Math.min(teto, Math.max(BPM_MIN, s.bpm + d * PASSO)) }), slowest: playing || s.bpm <= BPM_MIN, fastest: playing || s.bpm >= teto, loop: false, setLoop: () => {} } }} />
       {mode === 'toque' && playing && <button className="tap-pad" onPointerDown={tap}>Bata aqui no ritmo<span className="only-mouse">, ou use a barra de espaço</span></button>}
@@ -173,7 +175,6 @@ export function Escada({ e, variante, onSair }: { e: ExercicioEscada; variante?:
           </div>
         </div>
       )}
-      {error && <p className="error" role="alert">{error}</p>}
       <div className="row">
         {paused && <button className="btn" onClick={go}><Glyph name="tocar" /> Continuar a {s.bpm} bpm</button>}
         <button className="btn btn-line" onClick={quit}>{s.voltas.length ? 'Encerrar e guardar' : 'Cancelar'}</button>

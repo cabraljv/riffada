@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { sliceChart, type Chart } from '../music/chart'
 import { log } from '../log/log'
 import { useStore } from '../state/store'
@@ -26,11 +26,35 @@ export function Player({ chart: full, onDone, onEvent, linha, gravacao, children
   const part = piece?.of === full ? piece : null
   const chart = useMemo(() => (part ? sliceChart(full, part.from, part.to) : full), [full, part])
   const cable = useStore((s) => s.cabo)
-  const { hud, last, result, error, tap, start, setMode, setSpeed, stop } = usePlayer(chart, { ...(part ? { trecho: [part.from, part.to] } : { onEvent }), gravacao: gravacao?.som })
+  const { hud, last, result, error, falta, tap, start, setMode, setSpeed, stop } = usePlayer(chart, { ...(part ? { trecho: [part.from, part.to] } : { onEvent }), gravacao: gravacao?.som })
   const { tally, playing, c } = hud
   const input = <>{c.mode === 'mic' && <InputButton listening={playing} />}<BotaoAmpli /></>
   const again = <button className="link" onClick={() => void start()}><Glyph name="repetir" size={18} /> Tocar outra vez</button>
   const spot = result?.spot
+  const troca = (modo: Mode) => {
+    setMode(modo)
+    void start(modo)
+  }
+  // O trecho sai devagar. Quando ele acaba, por qualquer caminho, a música volta à velocidade em que estava, a não ser
+  // que ligar ou desligar a gravação já tenha escolhido outra.
+  const antes = useRef<{ speed: number; som: unknown } | null>(null)
+  useEffect(() => {
+    if (part || !antes.current) return
+    if (antes.current.som === gravacao?.som) setSpeed(antes.current.speed)
+    antes.current = null
+  }, [part]) // eslint-disable-line react-hooks/exhaustive-deps
+  const treina = (s: { from: number; to: number }) => {
+    antes.current = { speed: c.speed, som: gravacao?.som }
+    setSpeed(0.6)
+    setPiece({ from: s.from, to: s.to, of: full })
+  }
+  // Quem já escolheu outro jeito de avaliar não precisa mais da entrada.
+  const parou = !!error && !playing && (falta !== 'entrada' || c.mode === 'mic')
+  const aviso = useRef<HTMLDivElement>(null)
+  // No celular o aviso vem depois da pista, fora da tela.
+  useEffect(() => {
+    if (parou) aviso.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [parou])
   const done = (score: number) => onDone(score, { mode: c.mode, bpm: Math.round(chart.bpm * c.speed), ...(result?.score == null ? {} : { de: [tally.otimo + tally.bom, tally.otimo + tally.bom + tally.erro] as [number, number] }) })
   const bars = (f: number, t: number) => `os compassos ${f + 1} e ${t}`
   return (
@@ -67,7 +91,7 @@ export function Player({ chart: full, onDone, onEvent, linha, gravacao, children
               <div className="row">
                 {part ? <button className="btn" onClick={() => setPiece(null)}>Voltar para a música inteira</button> : <button className="btn" onClick={() => done(result.score!)}>Continuar</button>}
                 {!part && spot && (
-                  <button className="btn btn-line" onClick={() => { setSpeed(0.6); setPiece({ ...spot, of: full }) }}>Treinar {bars(spot.from, spot.to)}, devagar</button>
+                  <button className="btn btn-line" onClick={() => treina(spot)}>Treinar {bars(spot.from, spot.to)}, devagar</button>
                 )}
               </div>
               {!part && spot && <p className="muted">Foi ali que você mais errou: {spot.erros} notas.</p>}
@@ -77,7 +101,22 @@ export function Player({ chart: full, onDone, onEvent, linha, gravacao, children
         </div>
       )}
       {playing && c.loop && c.mode === 'livre' && <button className="btn btn-line self-center player-parar" onClick={stop}>Terminei</button>}
-      {error && <p className="error" role="alert">{error}</p>}
+      {parou && (
+        <div ref={aviso} className="player-result" role="alert">
+          <h3>{falta === 'entrada' ? 'Não estou ouvindo a guitarra' : 'A gravação não abriu'}</h3>
+          <p>{error}</p>
+          <div className="row">
+            <button className="btn" onClick={() => void start()}>Tentar de novo</button>
+            {falta === 'entrada' ? (
+              <>
+                <button className="btn btn-line" onClick={() => troca('toque')}>Bater no ritmo</button>
+                <button className="btn btn-line" onClick={() => troca('livre')}>Só tocar</button>
+              </>
+            ) : <button className="btn btn-line" onClick={() => gravacao?.set(false)}>Tocar com a banda do app</button>}
+          </div>
+          {falta === 'entrada' && <InputButton listening={false} />}
+        </div>
+      )}
       {children}
     </div>
   )

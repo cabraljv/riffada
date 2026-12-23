@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { DESCONECTADA, mic, micError, type MicFrame } from '../audio/mic'
-import { useStore } from '../state/store'
 import type { AudioInput } from '../tipos/som'
 import { touchActivity, useLatest } from './hooks'
+import { useAvaliar } from './useAvaliar'
 
 type Opcoes = {
   /** Passa a ouvir este aparelho; sem `id`, o padrão. Trocar reabre. */
@@ -53,9 +53,8 @@ export function useEscuta(on: boolean, onFrame: (f: MicFrame) => void, onErro: (
   return on && ready
 }
 
-/** Preferência de ouvir a guitarra, a mesma do resto do app. */
+/** Ouvir ou não a guitarra nos exercícios e nos acordes. É a escolha do treino, separada da das músicas. */
 export function useOuvir(): [boolean, (v: boolean) => void] {
-  const mode = useStore((s) => s.avaliar)
-  const set = useStore((s) => s.set)
-  return [mode === 'mic', (v) => set({ avaliar: v ? 'mic' : 'livre' })]
+  const [mode, setMode] = useAvaliar('treino')
+  return [mode === 'mic', (v) => setMode(v ? 'mic' : 'livre')]
 }

@@ -105,7 +105,7 @@ export function App() {
   useEffect(() => {
     const adota = (a?: AudioInput) => {
       const s = useStore.getState()
-      if (a && !s.entrada.id && a.id && a.id !== 'default' && comCertezaCabo(a.nome)) s.set({ entrada: a, cabo: true, avaliar: 'mic' })
+      if (a && !s.entrada.id && a.id && a.id !== 'default' && comCertezaCabo(a.nome)) s.set({ entrada: a, cabo: true, avaliar: 'mic', avaliarTreino: 'auto' })
     }
     // Com o acesso já liberado os nomes aparecem sem abrir nada: a guitarra entra sozinha, até se for ligada depois.
     const procura = () => void inputs().then((l) => adota(guitarraEm(l)), () => {})

@@ -29,8 +29,6 @@ export type Fora = {
     comecou: () => void
     /** A pessoa está treinando, mesmo sem tocar na tela. */
     atividade: () => void
-    /** A entrada não abriu e a sessão seguiu sem avaliar. */
-    modo: (m: Mode) => void
     evento: (i: number) => void
     toca: (notas: ChartEvent['notes']) => void
     erra: (corda: number, casa: number | null) => void
@@ -60,6 +58,8 @@ export type Painel = {
   publico: number
   resultado: Resultado | null
   erro: string
+  /** O que faltou para tocar, quando há `erro`: a tela oferece uma saída para cada um. */
+  falta: 'entrada' | 'gravacao'
   /** Última tentativa, para ligar a autoavaliação a ela no registro. */
   tentativa: string
 }
@@ -79,7 +79,7 @@ export class Sessao {
   readonly posicao = new Signal<[number, number]>()
   /** Resposta de uma nota. `(-1, null)` manda limpar as que estão na pista. */
   readonly resposta = new Signal<[number, Outcome | null]>()
-  private painel: Painel = { ...ZERADO, tocando: false, preparando: false, contagem: 0, indice: -1, erro: '', tentativa: '' }
+  private painel: Painel = { ...ZERADO, tocando: false, preparando: false, contagem: 0, indice: -1, erro: '', falta: 'entrada', tentativa: '' }
   private assinantes = new Set<() => void>()
   private ajustes: Ajustes | null = null
   private banda: Transport | null = null
@@ -116,6 +116,7 @@ export class Sessao {
     this.chart = chart
     this.gravacao = gravacao
     this.inicio = 0
+    this.muda({ erro: '' })
     this.rebobina()
     this.limpa()
   }
@@ -149,7 +150,7 @@ export class Sessao {
     this.muda({ erro: '' })
     this.limpa()
     som.start()
-    let { modo } = a
+    const { modo } = a
     let ouve: ((f: MicFrame) => void) | null = null
     if (modo === 'mic') {
       try {
@@ -159,19 +160,15 @@ export class Sessao {
         }, () => {
           if (vez !== this.vez) return
           this.rebobina()
-          this.muda({ erro: 'A entrada de áudio foi desconectada. Ligue o cabo e toque de novo.' })
+          this.muda({ erro: 'A entrada de áudio foi desconectada. Ligue o cabo e toque de novo.', falta: 'entrada' })
         })
         // A pessoa pode ter saído da tela enquanto o navegador pedia permissão.
         if (vez !== this.vez) return fecha()
         this.fechaEntrada = fecha
       } catch (e) {
         if (vez !== this.vez) return
-        this.muda({ erro: micError(e) })
-        // A guitarra no cabo é a escolha da pessoa: um cabo solto não pode desligar a avaliação para sempre.
-        if (a.cabo) return
-        modo = 'livre'
-        this.ajustes = { ...this.ajustes, modo }
-        avisos.modo(modo)
+        // Tocar sem avaliar pareceria que o app está ouvindo. Para, explica, e quem decide como seguir é a pessoa.
+        return this.muda({ erro: micError(e), falta: 'entrada' })
       }
     }
     let { velocidade } = a
@@ -188,7 +185,7 @@ export class Sessao {
       } catch {
         if (vez !== this.vez) return
         this.interrompe()
-        this.muda({ erro: 'Não consegui abrir a gravação. Desligue o botão Gravação para tocar com a banda do app.' })
+        this.muda({ erro: 'Não consegui abrir a gravação. Dá para tocar com a banda do app no lugar dela.', falta: 'gravacao' })
         return
       }
       this.muda({ preparando: false })

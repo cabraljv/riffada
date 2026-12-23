@@ -59,6 +59,8 @@ export type Save = {
   /** Som da guitarra de volta no fone do computador. */
   retorno: Ajuste
   avaliar: Mode
+  /** Quem avalia nos exercícios; `auto` segue `avaliar`, que é o das músicas. */
+  avaliarTreino: Mode | 'auto'
   /** Como as notas aparecem na tela de tocar. */
   pista: Pista
   /** Volume de cada som na tela de tocar. */
