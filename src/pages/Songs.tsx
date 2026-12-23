@@ -7,6 +7,7 @@ import { parseSheet, type Sheet } from '../music/cifra'
 import { songReady } from '../music/setlist'
 import { arrange } from '../music/simplify'
 import { chordName, guessKey, transpose, type Chord } from '../music/theory'
+import { log } from '../log/log'
 import { go, href, useRoute } from '../router'
 import type { ImportedSong, Versao } from '../state/progress'
 import { useStore, type Reward } from '../state/store'
@@ -117,6 +118,7 @@ function useArrangement(names: string[], sound: Chord | null, sheetCapo: number,
     setVersao(next.versao)
     setTom(next.tom)
     keep?.(next)
+    log.ev({ tipo: 'musica', acao: 'arranjo', id: location.hash.split('/').at(-1) ?? '', arranjo: next.versao, tom: next.tom })
   }
   const step = (d: number) => {
     const n = arr.tom + d
@@ -254,7 +256,7 @@ export function ImportSong({ id }: { id?: string }) {
         <a className="round" href={href('musicas')} aria-label="Voltar para as músicas"><Glyph name="voltar" /></a>
         <h1>{old ? 'Editar música' : 'Música nova'}</h1>
       </header>
-      <form onSubmit={(e) => { e.preventDefault(); if (ok) { save({ ...f, titulo: f.titulo.trim() || 'Sem título' }); go('musicas', 'minha', f.id) } }}>
+      <form onSubmit={(e) => { e.preventDefault(); if (ok) { log.ev({ tipo: 'musica', acao: old ? 'editou' : 'adicionou', id: f.id, titulo: f.titulo, artista: f.artista, acordes: sheet.chords }); save({ ...f, titulo: f.titulo.trim() || 'Sem título' }); go('musicas', 'minha', f.id) } }}>
         <div className="fields">
           <label>Nome da música<input value={f.titulo} onChange={(e) => set({ titulo: e.target.value })} /></label>
           <label>Artista<input value={f.artista} onChange={(e) => set({ artista: e.target.value })} /></label>
@@ -444,7 +446,7 @@ function Mine({ song }: { song: ImportedSong }) {
           )}
         </Player>
       )}
-      {ask && <Confirm ask={{ titulo: 'Excluir música?', texto: `"${song.titulo}" sai deste navegador.`, sim: 'Excluir', faz: () => { remove(id); go('musicas') } }} onClose={() => setAsk(false)} />}
+      {ask && <Confirm ask={{ titulo: 'Excluir música?', texto: `"${song.titulo}" sai deste navegador.`, sim: 'Excluir', faz: () => { log.ev({ tipo: 'musica', acao: 'excluiu', id, titulo: song.titulo }); remove(id); go('musicas') } }} onClose={() => setAsk(false)} />}
     </div>
   )
 }

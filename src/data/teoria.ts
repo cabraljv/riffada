@@ -301,11 +301,14 @@ export const theoryById = (id: string) => THEORY.find((l) => l.id === id)
 export const themeOf = (id: string) => THEMES.find((t) => t.lessons.some((l) => l.id === id))!
 
 /** Rodada de exercícios: passa por todos os tipos da lição antes de repetir. */
-export function round(lessons: TheoryLesson[], size: number, r: Rng): Question[] {
-  const makers = shuffle(r, lessons.flatMap((l) => l.perguntas))
-  const out: Question[] = []
+/** `skill` diz de qual gerador veio ("t-maior#0"), para medir o que a pessoa domina. */
+export type Asked = Question & { skill: string }
+export function round(lessons: TheoryLesson[], size: number, r: Rng): Asked[] {
+  const makers = shuffle(r, lessons.flatMap((l) => l.perguntas.map((make, k) => ({ make, skill: `${l.id}#${k}` }))))
+  const out: Asked[] = []
   for (let i = 0, guard = 0; out.length < size && guard < size * 20; i++, guard++) {
-    const q = makers[i % makers.length](r)
+    const { make, skill } = makers[i % makers.length]
+    const q: Asked = { ...make(r), skill }
     if (!out.some((x) => x.pergunta === q.pergunta && JSON.stringify(x) === JSON.stringify(q))) out.push(q)
   }
   return out

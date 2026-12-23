@@ -1,0 +1,159 @@
+import { golpes, somar, VERSAO, type Evento, type Habilidade, type Registro } from './eventos'
+
+const NOME = 'guitar-pratice-tracker-dados'
+const DIA = 86_400_000
+/** Notas soltas são o grosso do volume: depois disso fica só o resumo delas. */
+const GUARDAR_NOTAS = 400 * DIA
+const PAUSA = 30 * 60_000
+
+const id = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
+
+/**
+ * Registro de treino, num banco do próprio navegador. Grava em lotes, sem travar quem toca,
+ * e nunca derruba o app: se o navegador não deixar gravar, o treino segue igual.
+ */
+class Log {
+  private db: Promise<IDBDatabase | null> | null = null
+  private fila: Registro[] = []
+  private timer = 0
+  private sid = id()
+  private visto = Date.now()
+  private extra: Record<string, string | number> = {}
+  private gravando: Promise<void> = Promise.resolve()
+
+  constructor() {
+    addEventListener('pagehide', () => void this.gravar())
+    document.addEventListener('visibilitychange', () => document.hidden && void this.gravar())
+  }
+
+  private abrir() {
+    return (this.db ??= new Promise((resolve) => {
+      try {
+        const r = indexedDB.open(NOME, 1)
+        r.onupgradeneeded = () => {
+          const e = r.result.createObjectStore('eventos', { autoIncrement: true })
+          e.createIndex('t', 't')
+          e.createIndex('tipo', ['tipo', 't'])
+          r.result.createObjectStore('habilidades', { keyPath: 'k' })
+        }
+        r.onsuccess = () => {
+          // Outra aba com versão nova precisa poder atualizar o banco.
+          r.result.onversionchange = () => r.result.close()
+          resolve(r.result)
+        }
+        r.onerror = r.onblocked = () => resolve(null)
+      } catch {
+        resolve(null)
+      }
+    }))
+  }
+
+  /** O que acompanha os próximos eventos (lição, passo, música). Troca o anterior inteiro. */
+  contexto(extra: Record<string, string | number>) {
+    this.extra = extra
+  }
+  novaTentativa = id
+
+  ev(e: Evento) {
+    const t = Date.now()
+    if (t - this.visto > PAUSA) {
+      this.sid = id()
+      this.sessao()
+    }
+    this.visto = t
+    this.fila.push({ ...e, versao: VERSAO, t, sid: this.sid, em: { rota: location.hash.replace(/^#\/?/, '').split('/').slice(0, 3).join('/'), ...this.extra } })
+    if (!this.timer) this.timer = window.setTimeout(() => void this.gravar(), 2000)
+  }
+
+  sessao() {
+    this.ev({
+      tipo: 'sessao',
+      aparelho: {
+        largura: innerWidth, altura: innerHeight, toque: matchMedia('(pointer: coarse)').matches, idioma: navigator.language,
+        fuso: Intl.DateTimeFormat().resolvedOptions().timeZone, app: matchMedia('(display-mode: standalone)').matches,
+      },
+    })
+  }
+
+  gravar(): Promise<void> {
+    clearTimeout(this.timer)
+    this.timer = 0
+    const lote = this.fila
+    if (!lote.length) return this.gravando
+    this.fila = []
+    // Um lote por vez: a soma das habilidades lê antes de escrever.
+    return (this.gravando = this.gravando.then(() => this.lote(lote)).catch(() => {}))
+  }
+
+  private async lote(lote: Registro[]) {
+    const db = await this.abrir()
+    if (!db) return
+    await new Promise<void>((done) => {
+      const tx = db.transaction(['eventos', 'habilidades'], 'readwrite')
+      tx.oncomplete = tx.onerror = tx.onabort = () => done()
+      const eventos = tx.objectStore('eventos')
+      const hab = tx.objectStore('habilidades')
+      const novos = new Map<string, { g: ReturnType<typeof golpes>[number]; t: number }[]>()
+      for (const r of lote) {
+        eventos.add(r)
+        for (const g of golpes(r)) novos.set(g.k, [...(novos.get(g.k) ?? []), { g, t: r.t }])
+      }
+      for (const [k, lista] of novos) {
+        const get = hab.get(k)
+        get.onsuccess = () => hab.put(lista.reduce<Habilidade | undefined>((h, { g, t }) => somar(h, g, t), get.result as Habilidade | undefined))
+      }
+    })
+  }
+
+  private async ler<T>(loja: 'eventos' | 'habilidades', f: (s: IDBObjectStore) => IDBRequest<T>, vazio: T): Promise<T> {
+    await this.gravar()
+    const db = await this.abrir()
+    if (!db) return vazio
+    return new Promise((resolve) => {
+      const r = f(db.transaction(loja).objectStore(loja))
+      r.onsuccess = () => resolve(r.result)
+      r.onerror = () => resolve(vazio)
+    })
+  }
+
+  habilidades = () => this.ler<Habilidade[]>('habilidades', (s) => s.getAll() as IDBRequest<Habilidade[]>, [])
+  total = () => this.ler<number>('eventos', (s) => s.count(), 0)
+  /** Eventos de um tipo desde um momento, do mais antigo para o mais novo. */
+  eventos = <T extends Evento['tipo']>(tipo: T, desde = 0) =>
+    this.ler('eventos', (s) => s.index('tipo').getAll(IDBKeyRange.bound([tipo, desde], [tipo, Infinity])) as IDBRequest<Extract<Registro, { tipo: T }>[]>, [])
+  tudo = () => this.ler<Registro[]>('eventos', (s) => s.getAll() as IDBRequest<Registro[]>, [])
+
+  /** Um evento por linha (JSONL): abre em pandas, DuckDB ou planilha sem preparo. */
+  async exportar(): Promise<Blob> {
+    return new Blob([(await this.tudo()).map((r) => JSON.stringify(r)).join('\n')], { type: 'application/x-ndjson' })
+  }
+
+  async apagar() {
+    this.fila = []
+    await this.gravando
+    const db = await this.abrir()
+    if (!db) return
+    await new Promise<void>((done) => {
+      const tx = db.transaction(['eventos', 'habilidades'], 'readwrite')
+      tx.oncomplete = tx.onerror = () => done()
+      tx.objectStore('eventos').clear()
+      tx.objectStore('habilidades').clear()
+    })
+  }
+
+  /** Joga fora as notas muito antigas. As contagens por habilidade continuam. */
+  async podar(agora = Date.now()) {
+    const db = await this.abrir()
+    if (!db) return
+    const r = db.transaction('eventos', 'readwrite').objectStore('eventos').index('tipo').openCursor(IDBKeyRange.bound(['nota', 0], ['nota', agora - GUARDAR_NOTAS]))
+    r.onsuccess = () => {
+      r.result?.delete()
+      r.result?.continue()
+    }
+  }
+}
+
+export const log = new Log()
+
+/** Pede ao navegador para não apagar o banco quando faltar espaço. */
+export const manter = () => void navigator.storage?.persist?.().catch(() => {})

@@ -3,6 +3,7 @@ import { CHORD_OK, chordMatch, chroma } from '../audio/detect'
 import { engine } from '../audio/engine'
 import { mic, micError } from '../audio/mic'
 import { chordNotes } from '../music/chart'
+import { log } from '../log/log'
 import { useStore } from '../state/store'
 import { ChordDiagram } from './ChordDiagram'
 import { Glyph } from './Glyph'
@@ -25,6 +26,7 @@ export function ChangeDrill({ pair, seconds = 60, goal, tip, onDone }: { pair: [
   const [prize, setPrize] = useState<{ recorde: boolean; fas: number } | null>(null)
   const [error, setError] = useState('')
   const guitar = useRef<GuitarHandle>(null)
+  const times = useRef<number[]>([])
   const now = count % 2 === 0 ? a : b
   const other = now === a ? b : a
   const marks = useMemo(() => ({ ...chordMarks(now), next: chordNotes(other).filter((n) => n.fret > 0) }), [now, other])
@@ -36,6 +38,7 @@ export function ChangeDrill({ pair, seconds = 60, goal, tip, onDone }: { pair: [
   const change = () => {
     if (state !== 'valendo') return
     guitar.current?.strum(chordNotes(now), !useMic)
+    times.current.push(Math.round(performance.now()))
     setCount((c) => c + 1)
   }
   const ref = useLatest({ change, now, count })
@@ -46,6 +49,8 @@ export function ChangeDrill({ pair, seconds = 60, goal, tip, onDone }: { pair: [
     const clean = n >= goal * 0.7
     practiced(a, clean)
     practiced(b, clean)
+    const t = times.current
+    log.ev({ tipo: 'troca', de: a, para: b, como: useMic ? 'ouvido' : 'toque', trocas: n, segundos: seconds, intervalos: t.slice(1).map((x, k) => x - t[k]) })
     setPrize(record(key, n))
   }
   const end = useLatest(finish)
@@ -105,6 +110,7 @@ export function ChangeDrill({ pair, seconds = 60, goal, tip, onDone }: { pair: [
   const begin = () => {
     engine.start()
     setError('')
+    times.current = []
     setCount(0)
     setLeft(seconds)
     setPrize(null)

@@ -5,6 +5,7 @@ import { mic, micError } from '../audio/mic'
 import { chordNotes, noteMidi } from '../music/chart'
 import { fingerSteps, voicingFor } from '../music/chords'
 import { noteName, spokenChord } from '../music/theory'
+import { log } from '../log/log'
 import { useStore } from '../state/store'
 import { FINGER_COLORS } from './fingers'
 import { ChordDiagram } from './ChordDiagram'
@@ -39,10 +40,12 @@ export function ChordStep({ chord, tips, onDone }: { chord: string; tips: string
     let good = 0
     let last = 0
     const ear = new NoteEar()
+    const t0 = Date.now()
     mic.listen((f) => {
       if (phase === 'cordas') {
         const n = notes.find((x) => !heard[x.string])
         const got = n && ear.feed(f, noteMidi(n))
+        if (got) log.ev({ tipo: 'acorde', acorde: chord, como: 'ouvido', ok: got.ok, corda: 6 - n!.string, ...(got.ok ? {} : { soou: noteName(got.midi) }), ms: Date.now() - t0 })
         if (got?.ok) {
           setWrong('')
           setHeard((h) => ({ ...h, [n!.string]: true }))
@@ -58,6 +61,7 @@ export function ChordStep({ chord, tips, onDone }: { chord: string; tips: string
           gone = true
           stop?.()
           engine.jingle('acerto')
+          log.ev({ tipo: 'acorde', acorde: chord, como: 'ouvido', ok: true, ms: Date.now() - t0 })
           practiced(chord, true)
           onDone(1)
         }
@@ -77,6 +81,8 @@ export function ChordStep({ chord, tips, onDone }: { chord: string; tips: string
   }, [heard, notes, phase])
 
   const rate = (score: number) => {
+    log.ev({ tipo: 'acorde', acorde: chord, como: 'autoavaliado', ok: score === 1, ms: 0 })
+    log.ev({ tipo: 'autoavaliacao', alvo: `acorde:${chord}`, nota: score })
     practiced(chord, score === 1)
     onDone(score)
   }

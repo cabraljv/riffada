@@ -5,7 +5,8 @@ import { CHORD_OK, chordMatch, chroma, chromaOf, detectPitch, gained, newborn, n
 export type Verdict = 'otimo' | 'bom' | 'erro'
 /** Por que uma nota não foi perfeita. */
 export type Reason = 'adiantado' | 'atrasado' | 'nota' | 'silencio'
-export type Outcome = { v: Verdict; motivo?: Reason; soou?: string }
+/** `ms` é o desvio do tempo certo: positivo é atraso. */
+export type Outcome = { v: Verdict; motivo?: Reason; soou?: string; ms?: number }
 export type Tally = { otimo: number; bom: number; erro: number; combo: number; melhor: number }
 export const EMPTY_TALLY: Tally = { otimo: 0, bom: 0, erro: 0, combo: 0, melhor: 0 }
 
@@ -29,6 +30,8 @@ export class Judge {
   /** Últimas notas ouvidas, com o horário sem correção. */
   private log: { raw: number; nome: string }[] = []
   private misses = 0
+  /** Já chegou algum som ou toque? Silêncio desde o começo é cabo solto, não erro. */
+  awake = false
   tally: Tally = { ...EMPTY_TALLY }
   /**
    * `timeOf` recebe o índice do evento e devolve o horário dele em segundos.
@@ -56,8 +59,9 @@ export class Judge {
 
   private timed(off: number): Outcome {
     const late = off > 0 ? 'atrasado' : 'adiantado'
-    if (Math.abs(off) <= GREAT) return { v: 'otimo' }
-    return { v: Math.abs(off) <= WINDOW ? 'bom' : 'erro', motivo: late }
+    const ms = Math.round(off * 1000)
+    if (Math.abs(off) <= GREAT) return { v: 'otimo', ms }
+    return { v: Math.abs(off) <= WINDOW ? 'bom' : 'erro', motivo: late, ms }
   }
 
   private nearest(at: number, reach: number, free: (i: number) => boolean) {
@@ -75,6 +79,7 @@ export class Judge {
 
   /** Toque na tela ou tecla: só o tempo conta. */
   tap(at: number) {
+    this.awake = true
     const now = at - this.lag
     const i = this.nearest(now, WINDOW, (k) => !this.outcomes[k])
     if (i < 0) return
@@ -110,6 +115,7 @@ export class Judge {
 
   /** Palhetada ouvida na entrada de áudio. O atraso que sobra é aprendido aos poucos. */
   onset(at: number) {
+    this.awake = true
     const now = at - this.lag
     const i = this.nearest(now, REACH, (k) => !this.outcomes[k] && !this.heard[k])
     if (i < 0) return
@@ -171,14 +177,14 @@ export class Judge {
   private vote(i: number, h: Heard, name: string, need: number) {
     const n = (h.wrong.get(name) ?? 0) + 1
     h.wrong.set(name, n)
-    if (n >= need) this.settle(i, { v: 'erro', motivo: 'nota', soou: name })
+    if (n >= need) this.settle(i, { v: 'erro', motivo: 'nota', soou: name, ms: Math.round(h.off * 1000) })
   }
 
   /** Qual acorde desta música soou no lugar do pedido. */
   private otherChord(want: string, samples: Float32Array, rate: number): string | null {
     const c = chroma(samples, rate)
     let best: string | null = null
-    let top = 0.6
+    let top = 0.75
     for (const n of this.names) {
       const m = n === want ? 0 : chordMatch(c, n)
       if (m > top) {
@@ -198,6 +204,11 @@ export class Judge {
       const guess = h && [...h.wrong].sort((a, b) => b[1] - a[1])[0]
       this.settle(i, h ? { v: 'erro', motivo: 'nota', ...(guess ? { soou: guess[0] } : {}) } : { v: 'erro', motivo: 'silencio' })
     }
+  }
+
+  /** Atraso do aparelho aprendido até aqui, em segundos. */
+  get delay() {
+    return this.lag
   }
 
   get score() {

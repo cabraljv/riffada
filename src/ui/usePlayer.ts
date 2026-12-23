@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { engine } from '../audio/engine'
 import { EMPTY_TALLY, Judge, ONSET_BACK, worstSpot, type Outcome, type Spot, type Tally, type Verdict } from '../audio/judge'
 import { mic, micError } from '../audio/mic'
+import { log } from '../log/log'
 import { useStore } from '../state/store'
 import { Transport } from '../audio/transport'
 import type { Chart } from '../music/chart'
@@ -36,7 +37,9 @@ function useStageView(chart: Chart, index: number) {
   return { marks, frets }
 }
 
-export function usePlayer(chart: Chart, onEvent?: (index: number) => void) {
+type Tentativa = { tid: string; t0: number }
+
+export function usePlayer(chart: Chart, onEvent?: (index: number) => void, trecho?: [number, number]) {
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(0.8)
   const [loop, setLoop] = useState(false)
@@ -51,24 +54,38 @@ export function usePlayer(chart: Chart, onEvent?: (index: number) => void) {
   const [count, setCount] = useState(0)
   const [tally, setTally] = useState<Tally>(EMPTY_TALLY)
   const [crowd, setCrowd] = useState(0.5)
-  const [result, setResult] = useState<{ score: number | null; spot: Spot | null } | null>(null)
+  const [result, setResult] = useState<{ score: number | null; spot: Spot | null; mudo?: boolean } | null>(null)
   const [error, setError] = useState('')
   const guitar = useRef<GuitarHandle>(null)
   const transport = useRef<Transport>(null)
   const judge = useRef<Judge>(null)
   const stopMic = useRef<() => void>(null)
+  const attempt = useRef<Tentativa>(null)
+  /** Última tentativa, para ligar a autoavaliação a ela. */
+  const last = useRef('')
   const latest = useLatest({ onEvent, mode })
   const [frame] = useState(() => new Signal<[number]>())
   const [outcome] = useState(() => new Signal<[number, Outcome | null]>())
 
+  /** Fecha a tentativa no registro. Parar no meio também conta: desistir é informação. */
+  const close = useCallback((completa: boolean) => {
+    const a = attempt.current
+    if (!a) return
+    attempt.current = null
+    const j = judge.current
+    const { otimo, bom, erro, melhor } = j?.tally ?? EMPTY_TALLY
+    log.ev({ tipo: 'fim', tid: a.tid, completa, nota: j ? j.score : null, otimo, bom, erro, sequencia: melhor, ms: Date.now() - a.t0 })
+  }, [])
+
   const halt = useCallback(() => {
+    close(false)
     transport.current?.stop()
     stopMic.current?.()
     stopMic.current = null
     engine.setDrumVolume(0.75)
     setPlaying(false)
     setCount(0)
-  }, [])
+  }, [close])
   const rewind = useCallback(() => {
     halt()
     setIndex(-1)
@@ -126,15 +143,24 @@ export function usePlayer(chart: Chart, onEvent?: (index: number) => void) {
       onEnd: () => {
         judge.current?.expire(Infinity)
         const score = scored && judge.current ? judge.current.score : null
+        close(true)
         const spot = scored && judge.current ? worstSpot(chart.events, judge.current.outcomes, chart.meter, chart.beats / chart.meter) : null
         rewind()
-        setResult({ score, spot })
+        setResult({ score, spot, mudo: scored && !judge.current?.awake })
       },
     })
     transport.current = t
+    const tid = log.novaTentativa()
+    last.current = tid
     judge.current = scored
       ? new Judge(chart.events, (i) => t.timeOf(chart.events[i].beat), (i, o) => {
           outcome.emit(i, o)
+          const e = chart.events[i]
+          log.ev({
+            tipo: 'nota', tid, i, tempo: e.beat, compasso: Math.floor(e.beat / chart.meter) + (trecho?.[0] ?? 0), v: o.v, motivo: o.motivo, soou: o.soou, desvio: o.ms,
+            alvo: { acorde: e.chord, notas: e.notes.map((n) => ({ corda: n.string, casa: n.fret, dedo: n.finger })), tecnica: e.tech, palhetada: e.stroke },
+            anterior: chart.events[i - 1]?.chord, bpm: Math.round(chart.bpm * t.o.speed), modo: using, ouvindo: judge.current!.awake,
+          })
           setTally(judge.current!.tally)
           setCrowd((c) => Math.min(1, Math.max(0, c + MOOD[o.v])))
         }, engine.latency)
@@ -147,6 +173,11 @@ export function usePlayer(chart: Chart, onEvent?: (index: number) => void) {
         judge.current.expire(f.at, 0.42)
       }
     }
+    attempt.current = { tid, t0: Date.now() }
+    log.ev({
+      tipo: 'tentativa', tid, estilo: chart.kind, modo: using, bpm: chart.bpm, velocidade: speed, compassos: chart.beats / chart.meter, eventos: chart.events.length,
+      ...(trecho ? { trecho } : {}), repetir: t.o.loop, guia: t.o.guide, bateria: drums, clique: click, entrada: useStore.getState().entrada.nome, cabo: cable, latencia: engine.latency,
+    })
     t.play(0)
     setPlaying(true)
   }
@@ -220,5 +251,5 @@ export function usePlayer(chart: Chart, onEvent?: (index: number) => void) {
     chart, playing, count, tally, crowd, marks, frets, guitar, frame, outcome,
     c: { toggle, speed, step, slowest: at === 0, fastest: at === SPEEDS.length - 1, mode, loop, setLoop, guide, setGuide, drums, setDrums, click, setClick },
   }
-  return { hud, result, error, tap, start, setMode, setSpeed: (x: number) => setSpeed(x), stop: () => { rewind(); setResult({ score: null, spot: null }) } }
+  return { hud, last, result, error, tap, start, setMode, setSpeed: (x: number) => setSpeed(x), stop: () => { rewind(); setResult({ score: null, spot: null }) } }
 }

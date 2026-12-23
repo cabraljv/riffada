@@ -1,10 +1,12 @@
 import { useMemo, useRef, useState } from 'react'
 import { LESSONS, STAGES } from '../data/curriculum'
 import { GUITARS, rankFor, TROPHIES } from '../data/rewards'
+import { log } from '../log/log'
 import { href } from '../router'
 import { dayKey, readBackup, shiftDay, streak, totalSeconds } from '../state/progress'
 import { getSave, useStore } from '../state/store'
 import { Confirm, type Ask } from '../ui/Confirm'
+import { DadosDeTreino } from '../ui/PontosFracos'
 import { InputSheet } from '../ui/InputPicker'
 import { Guitar3D } from '../ui/Guitar3D'
 import { Icon } from '../ui/Icon'
@@ -126,6 +128,8 @@ export function Vest() {
         </ul>
       </section>
 
+      <DadosDeTreino />
+
       <section className="settings">
         <h2>Ajustes</h2>
         <label className="switch"><input type="checkbox" checked={s.canhoto} onChange={(e) => s.set({ canhoto: e.target.checked })} /> Sou canhoto (espelha a guitarra)</label>
@@ -138,7 +142,7 @@ export function Vest() {
         <div className="row">
           <button data-precisa="aparelho" className="btn btn-line" onClick={download}>Baixar backup</button>
           <button data-precisa="aparelho" className="btn btn-line" onClick={() => file.current?.click()}>Restaurar backup</button>
-          <button data-precisa="aparelho" className="link danger" onClick={() => setAsk({ titulo: 'Apagar tudo?', texto: 'Lições, recordes e músicas deste navegador somem. Isso não tem volta.', sim: 'Apagar tudo', faz: () => { s.reset(); location.hash = '' } })}>Apagar tudo</button>
+          <button data-precisa="aparelho" className="link danger" onClick={() => setAsk({ titulo: 'Apagar tudo?', texto: 'Lições, recordes e músicas deste navegador somem. Isso não tem volta.', sim: 'Apagar tudo', faz: () => { s.reset(); void log.apagar(); location.hash = '' } })}>Apagar tudo</button>
         </div>
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { void load(e.target.files?.[0]); e.target.value = '' }} />
         {msg && <p role="status">{msg}</p>}

@@ -1,0 +1,72 @@
+# Publica o app em https://guitar.cabraljv.dev a cada release.
+#
+#   gh release create v0.2.0 --target main --generate-notes
+#   gh workflow run deploy.yml -f ref=v0.1.0      # publicar outra tag ou branch, por exemplo para voltar
+#
+# "build" testa e compila num runner do GitHub. "deploy" roda no runner "guitar" do servidor (home/runner
+# em cabraljv/homelab), que tem root lá: nunca use esse label num workflow de pull request.
+name: deploy (homelab)
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag, branch ou commit para publicar"
+        default: main
+
+concurrency:
+  group: deploy-homelab
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.repository == 'cabraljv/guitar-pratice-tracker'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.ref }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: dist
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy:
+    needs: build
+    runs-on: [self-hosted, guitar]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.ref }}
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: web
+          path: dist
+
+      - name: Deploy
+        env:
+          DEPLOY_REF: ${{ github.event.release.tag_name || inputs.ref }}
+          SRC: ${{ github.workspace }}
+        run: '"$DEPLOY_DIR/home/deploy-app.sh" guitar "$DEPLOY_REF"'
