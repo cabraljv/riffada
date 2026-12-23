@@ -65,3 +65,13 @@
   .estrada.deitada .estrada-combo { grid-template-columns: auto auto 5rem; }
   .estrada.deitada .estrada-combo > span { font-size: 0.8rem; } .estrada.deitada .feedback strong { font-size: 1.3rem; }
 }
+
+/* Volumes: no canto, longe da linha em que as notas chegam, e acima da linha do tempo. */
+.volumes-painel { position: absolute; z-index: 3; bottom: calc(100% + 0.6rem); right: 1rem; width: min(27rem, calc(100% - 2rem)); display: grid; gap: 0.2rem; justify-items: stretch; padding: 1rem 1.4rem; border-radius: 1.1rem; background: #0c0e1a; box-shadow: 0 8px 28px rgb(0 0 0 / 0.55); }
+.estrada:has(.linha) .volumes-painel { bottom: calc(100% + 3.6rem); }
+.volumes-painel label { display: grid; grid-template-columns: 8.6rem minmax(0, 1fr) 3.2rem; align-items: center; gap: 0.8rem; font-weight: 620; }
+.volumes-painel small { display: block; color: var(--giz); font-weight: 450; }
+.volumes-painel output { text-align: right; color: var(--giz); font-variant-numeric: tabular-nums; }
+.volumes-painel .desligado input { opacity: 0.45; }
+.volumes-painel .link { justify-self: end; }
+@media (max-width: 479px) { .volumes-painel { padding: 0.8rem; } .volumes-painel label { grid-template-columns: 7.4rem minmax(0, 1fr) 3rem; gap: 0.6rem; } }

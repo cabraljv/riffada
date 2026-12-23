@@ -10,6 +10,7 @@ import { BotaoTelaCheia } from '../telaCheia'
 import { BotaoPista } from './AjustesPista'
 import { Linha } from './Linha'
 import { Pista } from './pista/Pista'
+import { BotaoVolumes } from './Volumes'
 import { FOGO, multiplier, type HudState } from './types'
 
 /** O que aconteceu com a última nota, em duas linhas. */
@@ -84,6 +85,7 @@ export function Estrada({ s, input, canGuide, linha, gravacao }: { s: HudState; 
           <button onClick={() => c.step(1)} disabled={c.fastest} aria-label="Mais rápido"><Glyph name="mais" /></button>
         </div>
         {wide ? <div className="pills">{pills}</div> : <details className="estrada-more"><summary>Ajustes</summary><div className="pills">{pills}</div></details>}
+        <BotaoVolumes gravacao={gravacao?.on} guia={c.guide && canGuide} bateria={c.drums} clique={c.click} />
         <BotaoPista />
         <div className="estrada-input">{input}</div>
         <BotaoTelaCheia />
