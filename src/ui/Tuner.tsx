@@ -82,7 +82,7 @@ export function Tuner({ onAllTuned }: { onAllTuned?: () => void }) {
             <span>{tuned ? 'Afinada' : cents < 0 ? 'Baixa, aperte a tarraxa' : 'Alta, solte a tarraxa'}</span>
           </>
         ) : (
-          <span>{all ? 'As seis cordas estão afinadas.' : on ? 'Toque uma corda solta por vez' : 'Ligue o microfone ou toque uma nota de referência'}</span>
+          <span>{all ? 'As seis cordas estão afinadas.' : on ? 'Toque uma corda solta por vez' : 'Ligue a escuta ou toque uma nota de referência'}</span>
         )}
       </p>
       <div className="tuner-strings">
@@ -94,7 +94,7 @@ export function Tuner({ onAllTuned }: { onAllTuned?: () => void }) {
         ))}
       </div>
       <button data-precisa="aparelho" className={`btn ${on ? 'btn-line' : ''}`} onClick={() => { setError(''); setOn(!on) }}>
-        <Glyph name={on ? 'parar' : 'mic'} /> {on ? 'Desligar microfone' : 'Ligar microfone'}
+        <Glyph name={on ? 'parar' : 'mic'} /> {on ? 'Parar de ouvir' : 'Ouvir a guitarra'}
       </button>
       {error && <p className="error" role="alert">{error}</p>}
     </div>
