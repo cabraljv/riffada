@@ -6,7 +6,7 @@ import { rms } from './detect'
  * nota só, clara, a altura medida não se engana. `exata` diz se foi este o caso.
  */
 export function oQueSoou(f: { samples: Float32Array; rate: number }, palpite: number): { midi: number; exata: boolean } {
-  const som = ouveCorda(f.samples, f.rate)
+  const som = ouveCorda(f.samples, f.rate, 1250)
   return som && som.clareza > 0.9 ? { midi: Math.round(freqToMidi(som.freq)), exata: true } : { midi: palpite, exata: false }
 }
 
@@ -57,9 +57,9 @@ const LEMBRA = 1.6
  * Altura de uma corda (YIN), com janela maior que a do detector do jogo: aqui vale mais a precisão que a pressa.
  * Mede no maior número de períodos que couber, o que divide o erro por esse número.
  */
-export function ouveCorda(x: Float32Array, rate: number): { freq: number; clareza: number } | null {
+export function ouveCorda(x: Float32Array, rate: number, teto = 750): { freq: number; clareza: number } | null {
   const maxLag = Math.floor(rate / 55)
-  const minLag = Math.floor(rate / 750)
+  const minLag = Math.floor(rate / teto)
   const w = Math.min(4096, x.length - maxLag - 1)
   const from = x.length - w - maxLag - 1
   let media = 0
