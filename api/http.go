@@ -28,6 +28,7 @@ type API struct {
 
 	hashes   fila
 	escritas fila
+	leituras fila
 	resumos  fila
 	exportas fila
 }
@@ -42,8 +43,10 @@ func novaAPI(db *pgxpool.Pool, origens string, cota int64) *API {
 		volume:    novoFreio(eventosDia, 24*time.Hour),
 		peso:      novoFreio(bytesDia, 24*time.Hour),
 		// Cada senha conferida usa 19 MB por um instante: duas por vez cabem no container.
-		hashes:   make(fila, 2),
-		escritas: make(fila, 3),
+		hashes: make(fila, 2),
+		// Um lote ou progresso no tamanho máximo chega a uns 60 MB enquanto é lido.
+		escritas: make(fila, 2),
+		leituras: make(fila, 8),
 		resumos:  make(fila, 1),
 		exportas: make(fila, 2),
 	}

@@ -374,6 +374,10 @@ func TestLimites(t *testing.T) {
 		novo(fmt.Sprintf("2001:db8:1:1::%x", i+1)).pedir("POST", "/api/conta", conta(i), 201)
 	}
 	novo("2001:db8:1:1:ffff::1").pedir("POST", "/api/conta", conta(10), 429)
+	// Nome já usado não gasta a vez de quem quer entrar
+	for range 5 {
+		novo("8.8.8.8").pedir("POST", "/api/conta", conta(1), 409)
+	}
 	// Trocar de rede não abre contas sem fim
 	novo("2001:db8:1:2::1").pedir("POST", "/api/conta", conta(11), 201)
 	novo("2001:db8:1:3::1").pedir("POST", "/api/conta", conta(12), 201)
@@ -413,7 +417,7 @@ func TestLimites(t *testing.T) {
 func TestDocumento(t *testing.T) {
 	for entra, sai := range map[string]string{
 		`{}`: `{}`,
-		` {"a" : [1, 2.50, {"b":null}, [], {}, true], "c":{"d":"x"} } `: `{"a":[1,2.50,{"b":null},[],{},true],"c":{"d":"x"}}`,
+		` {"a" : [1, 2.50, {"b":null}, [], {}, true], "c":{"d":"x"} } `: `{"a":[1,2.5,{"b":null},[],{},true],"c":{"d":"x"}}`,
 		`{"a\u0000b":"c\u0000d","e":"\ud800"}`:                          `{"ab":"cd","e":"\ufffd"}`,
 		`[]`:                                                            "", `null`: "", `5`: "", ``: "", `{"a":1}{}`: "", `{"a":`: "",
 		`{"a":` + strings.Repeat("[", 20) + strings.Repeat("]", 20) + `}`: "",
@@ -457,5 +461,24 @@ func TestExportarEmPaginas(t *testing.T) {
 	}
 	if err := json.Unmarshal([]byte(linhas[len(linhas)-1]), &fim); err != nil || fim.Tabela != "progresso" || fim.Dados.Musicas[0].Texto != texto {
 		t.Fatal("progresso no fim do arquivo:", err)
+	}
+}
+
+// O que entra pequeno não pode sair gigante.
+func TestNumerosNaoIncham(t *testing.T) {
+	_, _, novo := preparar(t)
+	a := novo("7.7.7.7")
+	a.pedir("POST", "/api/conta", map[string]string{"nome": "numeros", "senha": "segredo123"}, 201)
+	cru := func(s string) json.RawMessage { return json.RawMessage(s) }
+	a.pedir("PUT", "/api/progresso", map[string]any{"versao": 0, "dados": cru(`{"a":[` + strings.Repeat("1e131000,", 18) + `1]}`)}, 400)
+	a.pedir("PUT", "/api/progresso", map[string]any{"versao": 0, "dados": cru(`{"a":[` + strings.Repeat("1e14,", 2000) + `1]}`)}, 200)
+	if n := len(a.pedir("GET", "/api/progresso", nil, 200)["dados"].(map[string]any)["a"].([]any)); n != 2001 {
+		t.Fatal(n)
+	}
+	e := evento("evento-inchado", "tela", map[string]any{"x": cru("[" + strings.Repeat("1e300,", 2000) + "1]")})
+	e["em"] = map[string]any{"rota": "treino", "n": cru("1e300")}
+	a.pedir("POST", "/api/eventos", map[string]any{"eventos": []any{e}}, 200)
+	if n := len(a.pedir("GET", "/api/exportar", nil, 200)["texto"].(string)); n > 50_000 {
+		t.Fatal("exportou", n, "bytes")
 	}
 }

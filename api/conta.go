@@ -121,6 +121,12 @@ func (a *API) criarConta(w http.ResponseWriter, r *http.Request) {
 		a.erro(w, r, err)
 		return
 	}
+	criou := false
+	defer func() {
+		if !criou {
+			_ = a.cadastros.passaN("", -1) // só conta quem virou conta de verdade
+		}
+	}()
 	conta := Conta{Nome: c.Nome}
 	err = a.db.QueryRow(r.Context(), `INSERT INTO contas (nome, senha_hash) SELECT $1, $2 WHERE (SELECT count(*) FROM contas) < $3 RETURNING id`, c.Nome, hash, maxContas).Scan(&conta.ID)
 	var pg *pgconn.PgError
@@ -130,7 +136,7 @@ func (a *API) criarConta(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, pgx.ErrNoRows):
 		err = falha{http.StatusServiceUnavailable, "lotado", "O servidor não aceita contas novas agora."}
 	}
-	if err == nil {
+	if criou = err == nil; criou {
 		err = a.abrirLogin(w, r, conta, c.Aparelho)
 	}
 	if err != nil {

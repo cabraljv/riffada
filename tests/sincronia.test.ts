@@ -2,6 +2,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { criarConta, entrar, limparAqui, sincronizar, useConta } from '../src/conta/conta'
+import { useGravacao } from '../src/state/gravacao'
 import { EMPTY, type ImportedSong, type Save } from '../src/state/progress'
 import { getSave, SALVO, useStore } from '../src/state/store'
 
@@ -97,18 +98,62 @@ describe('sincronia com a conta', () => {
     expect(getSave()).toMatchObject({ fas: 200, dias: { d: 1205 } })
     expect(conta.dados).toMatchObject({ fas: 200, dias: { d: 1205 } })
   })
-  it('sem espaço para guardar o vínculo, os fãs não crescem sozinhos', async () => {
-    const set = Storage.prototype.setItem
-    const cheio = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k, v) {
-      if (k.endsWith('-conta') && v.includes('"fas"')) throw new DOMException('cheio', 'QuotaExceededError')
-      set.call(this, k, v)
-    })
-    for (let i = 1; i <= 5; i++) {
-      poe({ fas: 100 * i })
-      await sincronizar()
+  describe('sem espaço no navegador', () => {
+    let recusas = 0
+    /** localStorage de verdade por baixo, que recusa o que `cheio` disser. */
+    const apertado = (cheio: (k: string, v: string) => boolean) => {
+      const real = localStorage
+      recusas = 0
+      vi.stubGlobal('localStorage', {
+        getItem: (k: string) => real.getItem(k),
+        removeItem: (k: string) => real.removeItem(k),
+        setItem: (k: string, v: string) => {
+          if (cheio(k, v)) {
+            recusas++
+            throw new DOMException('cheio', 'QuotaExceededError')
+          }
+          real.setItem(k, v)
+        },
+      })
+      return () => vi.stubGlobal('localStorage', real)
     }
-    cheio.mockRestore()
-    expect(getSave().fas).toBe(500)
+
+    it('o vínculo não cabe: os fãs não crescem sozinhos', async () => {
+      const solta = apertado((k, v) => k !== SALVO && v.includes('"fas"'))
+      for (let i = 1; i <= 5; i++) {
+        poe({ fas: 100 * i })
+        await sincronizar()
+      }
+      solta()
+      expect(recusas).toBeGreaterThan(5)
+      expect(getSave().fas).toBe(500)
+      expect(conta.dados!.fas).toBe(500)
+    })
+    it('o progresso não cabe: o treino novo fica na memória e sobe para a conta', async () => {
+      const solta = apertado((k) => k === SALVO)
+      useStore.getState().finishLesson('conheca', 1)
+      expect(useGravacao.getState().falhou).toBe(true)
+      await sincronizar()
+      expect(Object.keys(getSave().lessons)).toEqual(['conheca'])
+      expect(Object.keys(conta.dados!.lessons!)).toEqual(['conheca'])
+      solta()
+      expect(recusas).toBeGreaterThan(1)
+      poe({ meta: 20 })
+      expect(useGravacao.getState().falhou).toBe(false)
+      expect(localStorage.getItem(SALVO)).toContain('conheca')
+    })
+    it('solta as cópias da sincronia para o progresso caber', async () => {
+      poe({ fas: 50 })
+      await sincronizar()
+      const solta = apertado((k) => k === SALVO && !!localStorage.getItem('guitar-pratice-tracker-conta')?.includes('"fas"'))
+      poe({ fas: 90 })
+      solta()
+      expect(recusas).toBe(1)
+      expect(useGravacao.getState().falhou).toBe(false)
+      expect(localStorage.getItem(SALVO)).toContain('"fas":90')
+      await sincronizar()
+      expect([getSave().fas, conta.dados!.fas]).toEqual([90, 90])
+    })
   })
   it('limpar este navegador não mexe na conta', async () => {
     poe({ fas: 500, lessons: { a: licao } })

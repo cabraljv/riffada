@@ -56,7 +56,7 @@ func run() error {
 	if err := migrar(ctx, db); err != nil {
 		return err
 	}
-	cota, err := strconv.ParseInt(env("COTA_MB", "2048"), 10, 64)
+	cota, err := strconv.ParseInt(env("COTA_MB", "512"), 10, 64)
 	if err != nil {
 		return fmt.Errorf("COTA_MB: %w", err)
 	}

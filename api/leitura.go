@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -63,6 +64,7 @@ func (a *API) habilidades(w http.ResponseWriter, r *http.Request, c Conta) error
 }
 
 const (
+	exportarMax   = 15 * time.Minute
 	paginaEventos = `SELECT id, 0, to_jsonb(e) - 'conta_id' || '{"tabela":"eventos"}' FROM eventos e
 		WHERE conta_id = $1 AND id > $2 AND $3::int IS NOT NULL ORDER BY id LIMIT 500`
 	paginaNotas = `SELECT tid, i, to_jsonb(n) - 'conta_id' || '{"tabela":"notas"}' FROM notas n
@@ -80,6 +82,8 @@ func (a *API) exportar(w http.ResponseWriter, r *http.Request, c Conta) error {
 	}
 	defer sair()
 	comecou := false
+	prazo := time.Now().Add(exportarMax)
+	saida := http.NewResponseController(w)
 	for _, pagina := range []string{paginaEventos, paginaNotas, paginaProgresso} {
 		chave, i := "", -1
 		for {
@@ -102,6 +106,11 @@ func (a *API) exportar(w http.ResponseWriter, r *http.Request, c Conta) error {
 				w.Header().Set("Content-Disposition", `attachment; filename="treino.jsonl"`)
 				comecou = true
 			}
+			// Cada página renova o prazo de escrita: rede lenta demora, mas não prende a vez para sempre.
+			if time.Now().After(prazo) {
+				panic(http.ErrAbortHandler)
+			}
+			_ = saida.SetWriteDeadline(time.Now().Add(time.Minute))
 			for _, linha := range lista {
 				if _, err := w.Write(append(linha, '\n')); err != nil {
 					return nil // quem pediu foi embora

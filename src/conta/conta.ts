@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { Habilidade } from '../log/eventos'
 import { log } from '../log/log'
+import { aoFaltarEspaco } from '../state/gravacao'
 import { igual } from '../state/igual'
 import { adotar, getSave, reler, SALVO, useStore } from '../state/store'
 import { completar, documento, juntar, type Documento } from './juntar'
@@ -28,14 +29,21 @@ const lerVinculo = (): Vinculo | null => {
     return null
   }
 }
+/** Sem a base, a próxima junção fica com o maior de cada lado, em vez de somar de novo. */
+const semBase = (v: Vinculo): Vinculo => ({ ...v, versao: 0, base: null, pendente: null })
 const guardar = (v: Vinculo) => {
   try {
     localStorage.setItem(CHAVE, JSON.stringify(v))
   } catch {
-    // Sem espaço: sem a base a próxima junção fica com o maior de cada lado, em vez de somar de novo.
-    localStorage.setItem(CHAVE, JSON.stringify({ ...v, versao: 0, base: null, pendente: null }))
+    localStorage.removeItem(CHAVE)
+    localStorage.setItem(CHAVE, JSON.stringify(semBase(v)))
   }
 }
+// O vínculo guarda até duas cópias do progresso. Se faltar lugar para o próprio progresso, elas saem primeiro.
+aoFaltarEspaco(() => {
+  const v = lerVinculo()
+  if (v?.base || v?.pendente) guardar(semBase(v))
+})
 
 /** Uma aba por vez mexe no vínculo. Fora de https o navegador não tem a trava, e aí só vale para esta aba. */
 const sozinha = <T,>(f: () => Promise<T>): Promise<T> => (navigator.locks ? (navigator.locks.request(CHAVE, f) as Promise<T>) : f())
