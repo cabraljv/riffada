@@ -19,6 +19,7 @@ App de navegador para aprender guitarra com cara de rock e metal. O roadmap é u
 - **Turnê**: 50 lições em 6 palcos. Na primeira visita você marca o que já sabe.
 - **Tocar**: as notas vêm na sua direção numa pista de seis cordas. O app ouve a guitarra pelo microfone ou por uma pedaleira ou placa USB e diz se cada nota saiu certa, fora do tempo ou trocada e, no acorde, qual corda falhou. No fim, oferece treinar só o trecho que falhou.
 - **Do seu jeito**: a pista pode ser vertical ou horizontal, e o acorde pode aparecer com o número das casas ou só com o nome. Dez notas em cheio seguidas e a pista pega fogo. Tudo se escolhe no Colete ou na própria tela de tocar.
+- **Som da guitarra**: com cabo ou USB, o app devolve a guitarra no fone, com 12 pedaleiras prontas ou a que você montar com 12 pedais (overdrive, fuzz, chorus, eco, reverb e outros).
 - **Antes da música**: o afinador confere as seis cordas (vale 30 minutos, ou até a música pedir outra afinação) e vem uma carta para cada acorde. A música só abre depois que cada um soou duas vezes.
 - **Linha do tempo**: tocando, clique, arraste ou use as setas para voltar ou avançar a qualquer compasso.
 - **Músicas**: 58 prontas, por nível. Para uma nova, traga a cifra do Cifra Club: troca de tom, capotraste, metrônomo, rolagem, letra com os acordes, versão fácil com o que você já sabe e tablaturas tocáveis.
