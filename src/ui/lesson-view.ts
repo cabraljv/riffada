@@ -1,6 +1,6 @@
 import type { Lesson, Spot, Step } from '../data/types'
 import type { Note } from '../music/chart'
-import type { Marks } from './fingers'
+import type { Marks } from '../three/fingers'
 import { chordMarks, fretRange } from './Guitar3D'
 
 /** "5:3:3 6:0" → notas (corda:casa:dedo). */

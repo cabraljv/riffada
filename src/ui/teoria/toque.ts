@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { banda, nota, sequencia, tocador, type Banda, type Faixa, type Roteiro, type Toque, type Voz } from '../../audio/teoria-sons'
+import { banda, nota, sequencia, tocador, type Roteiro, type Toque } from '../../audio/teoria-sons'
+import type { Banda, Faixa, Voz } from '../../music/trecho'
 import { useLatest, useReducedMotion } from '../hooks'
 
 /** O que está soando agora. Muda por nota, não por quadro. */

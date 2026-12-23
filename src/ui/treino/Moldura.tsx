@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import type { Exercicio } from '../../data/exercicios'
-import { JUIZ, type Feito, type Juiz, type Tentativa } from '../../music/evolucao'
+import { JUIZ, type Feito } from '../../music/evolucao'
+import type { Juiz } from '../../tipos/modo'
+import type { Tentativa } from '../../tipos/salvo'
 import { InputButton } from '../InputPicker'
 import { Evolucao } from './Evolucao'
 

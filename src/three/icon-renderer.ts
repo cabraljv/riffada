@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import type { IconName } from '../data/types'
+import type { IconName } from '../tipos/icone'
 import { Kit } from './icon-kit'
 import { ICONS } from './icons'
 

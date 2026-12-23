@@ -1,4 +1,4 @@
-import { FINGER_COLORS, type Marks } from './fingers'
+import { FINGER_COLORS, type Marks } from '../three/fingers'
 
 const NOME = ['', 'Indicador', 'Médio', 'Anelar', 'Mínimo']
 const lista = (cordas: number[]) => cordas.map((s) => 6 - s).sort((a, b) => b - a).map((n) => `${n}ª`).join(' e ')

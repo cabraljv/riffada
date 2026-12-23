@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { juntar } from '../src/conta/juntar'
-import { EMPTY, type ImportedSong, type Save } from '../src/state/progress'
+import { EMPTY } from '../src/state/progress'
+import type { ImportedSong, Save } from '../src/tipos/salvo'
 
 const s = (p: Partial<Save>): Save => ({ ...EMPTY, ...p })
 const licao = (palhetas: number, em: number, status: 'feita' | 'sabia' = 'feita') => ({ status, palhetas, em })

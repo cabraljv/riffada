@@ -1,10 +1,12 @@
 import { useEffect } from 'react'
 import { engine } from './audio/engine'
-import { comCertezaCabo, guitarraEm, inputs, mic, type AudioInput } from './audio/mic'
+import { comCertezaCabo, guitarraEm, inputs, mic } from './audio/mic'
 import { ligar } from './conta/conta'
-import { useTela } from './log/useTela'
+import { useTela } from './ui/useTela'
 import { rankFor } from './data/rewards'
-import type { IconName } from './data/types'
+import type { AudioInput } from './tipos/som'
+import type { IconName } from './tipos/icone'
+import { dayKey, streak } from './regras/dias'
 import { Chords } from './pages/Chords'
 import { LessonPage } from './pages/LessonPage'
 import { Onboarding } from './pages/Onboarding'
@@ -17,7 +19,6 @@ import { ScaleLab, Theory, TheoryLessonPage } from './pages/Theory'
 import { Tour } from './pages/Tour'
 import { Vest } from './pages/Vest'
 import { href, useRoute } from './router'
-import { dayKey, streak } from './state/progress'
 import { useGravacao } from './state/gravacao'
 import { useStore, type Notice } from './state/store'
 import { Icon } from './ui/Icon'
@@ -37,8 +38,8 @@ const NAV: { rota: string; nome: string; icon: IconName }[] = [
 function Status() {
   const { fas, dias, meta } = useStore()
   const r = rankFor(fas)
-  const days = streak(dias)
-  const minutes = Math.floor((dias[dayKey()] ?? 0) / 60)
+  const days = streak(dias, Date.now())
+  const minutes = Math.floor((dias[dayKey(Date.now())] ?? 0) / 60)
   return (
     <a className="status" href={href('colete')} aria-label={`${r.nome}, ${fas} fãs, ${days} dias seguidos, ${minutes} de ${meta} minutos hoje`}>
       <span className="status-rank"><strong>{r.nome}</strong><span className="meter"><i style={{ transform: `scaleX(${r.progress})` }} /></span></span>

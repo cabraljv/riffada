@@ -4,7 +4,8 @@ Ficam em `tests/` e rodam no Vitest. Escolha o tipo mais barato que prova o que 
 
 | Quero provar | Como | Exemplo |
 | --- | --- | --- |
-| Uma regra | Função pura, sem mock | `braco.test.ts`, `treino.test.ts` |
+| Uma regra | Função pura, sem mock | `braco.test.ts`, `regras.test.ts` |
+| Quanto o app paga por cada ação | O store com o relógio parado | `premios-store.test.ts` |
 | Que o app ouve certo | Fita sintetizada com `grava` e `escuta` | `judge.test.ts`, `parcial.test.ts` |
 | Que uma lição é tocável | O guitarrista simulado toca o chart inteiro | `licoes.test.ts` |
 | O comportamento de uma tela | happy-dom com o áudio trocado | `preparo.test.tsx`, `linha.test.tsx` |

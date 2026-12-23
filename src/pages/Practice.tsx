@@ -4,10 +4,12 @@ import { lessonById } from '../data/curriculum'
 import { chaveDe, exercicio, EXERCICIOS, GRUPOS, type Exercicio } from '../data/exercicios'
 import { log } from '../log/log'
 import { LIBRARY, voicingFor } from '../music/chords'
-import { alvo, type Tentativa } from '../music/evolucao'
-import { grooveChart, pairForToday } from '../music/setlist'
+import { alvo } from '../music/evolucao'
+import { grooveChart, pairForToday } from '../regras/setlist'
 import { go, href } from '../router'
-import { dayKey, rustyChords } from '../state/progress'
+import type { Tentativa } from '../tipos/salvo'
+import { dayKey } from '../regras/dias'
+import { rustyChords } from '../regras/memoria'
 import { getSave, useStore } from '../state/store'
 import { Ampli } from '../ui/Ampli'
 import { ChangeDrill, changeKey } from '../ui/ChangeDrill'
@@ -57,11 +59,11 @@ function ExerciseRow({ e }: { e: Exercicio }) {
 export function Practice() {
   const save = useStore()
   const plan = useStore((s) => s.planSetlist)
-  const today = dayKey()
+  const today = dayKey(Date.now())
   useEffect(() => plan(), [plan, today, save.setlist.plano])
   const list = (save.setlist.dia === today && save.setlist.plano) || VAZIO
   const done = save.setlist.dia === today ? save.setlist.feitos : []
-  const rusty = rustyChords(save.chords)
+  const rusty = rustyChords(save.chords, Date.now())
   const minutes = Math.floor((save.dias[today] ?? 0) / 60)
   const next = list.find((i) => !done.includes(i.id))
   return (
@@ -153,7 +155,7 @@ function Metronome() {
 function Trocas({ e, args, onSair }: { e: Exercicio; args: string[]; onSair: () => void }) {
   const chords = useStore((s) => s.chords)
   const check = useStore((s) => s.checkSetlist)
-  const [pair, setPair] = useState<[string, string]>(() => (args.length === 2 ? [args[0], args[1]] : pairForToday(getSave())))
+  const [pair, setPair] = useState<[string, string]>(() => (args.length === 2 ? [args[0], args[1]] : pairForToday(getSave(), Date.now())))
   const list = useStore((s) => s.treinos[chaveDe('trocas', changeKey(...pair))]) ?? VAZIO
   const [round, setRound] = useState(0)
   const all = LIBRARY.flatMap((g) => g.acordes)
@@ -205,7 +207,7 @@ function ExercisePage({ e, args }: { e: Exercicio; args: string[] }) {
     const last = recentes(e, getSave().treinos)[0]?.slice(e.id.length + 1)
     return (e.variantes?.some((v) => v.id === last) && last) || (e.variantes?.find((v) => !v.acordes || v.acordes.every((c) => known[c])) ?? e.variantes?.[0])?.id
   })
-  const [foco] = useState(() => (args[0] === 'ferrugem' ? rustyChords(getSave().chords) : args[0] === 'foco' ? args.slice(1).filter((c) => voicingFor(c)) : []))
+  const [foco] = useState(() => (args[0] === 'ferrugem' ? rustyChords(getSave().chords, Date.now()) : args[0] === 'foco' ? args.slice(1).filter((c) => voicingFor(c)) : []))
   useEffect(() => {
     log.contexto({ exercicio: e.id, ...(variante ? { variante } : {}) })
     return () => log.contexto({})

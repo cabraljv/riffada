@@ -1,5 +1,6 @@
-import type { Drums, Note, Technique, Tone } from '../music/chart'
+import type { Drums, Note, Technique } from '../music/chart'
 import { midiToFreq, TUNING } from '../music/theory'
+import type { Tone } from '../tipos/som'
 import { ampli } from './ampli'
 
 type Voice = { src: AudioBufferSourceNode; gain: GainNode }

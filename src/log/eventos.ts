@@ -1,7 +1,6 @@
 import type { Reason, Verdict } from '../audio/judge'
 import type { Deslize } from '../audio/parcial'
-import type { Juiz } from '../music/evolucao'
-import type { Mode } from '../audio/modo'
+import type { Juiz, Mode } from '../tipos/modo'
 
 /**
  * Tudo que o app registra sobre o treino. Os eventos só são acrescentados, nunca reescritos.

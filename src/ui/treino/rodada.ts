@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { sorteia, type Ritmos } from '../../music/cartas'
+import { sorteia } from '../../music/cartas'
 import { chaveDe, type Exercicio } from '../../data/exercicios'
 import { log } from '../../log/log'
-import type { Tentativa } from '../../music/evolucao'
+import type { Ritmos, Tentativa } from '../../tipos/salvo'
 import { useStore } from '../../state/store'
 import { useLatest, useWakeLock } from '../hooks'
 

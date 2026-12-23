@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import type { Guitar } from '../data/rewards'
 import type { Spot } from '../data/types'
-import { FINGER_COLORS, type Marker, type Marks } from '../ui/fingers'
+import { FINGER_COLORS, type Marker, type Marks } from './fingers'
 import { disposeTree } from './geometry'
 import { buildGuitar, FRETS, fretX, pressX, SCALE, stringY, STRING_Z, type StringMesh } from './guitar-model'
 

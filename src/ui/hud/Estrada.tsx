@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { explain, type Outcome, type Verdict } from '../../audio/judge'
+import { FINGER_COLORS } from '../../three/fingers'
 import { Dedos } from '../Dedos'
-import { FINGER_COLORS } from '../fingers'
 import { Glyph } from '../Glyph'
 import { Guitar3D } from '../Guitar3D'
 import { useLatest, useMedia } from '../hooks'

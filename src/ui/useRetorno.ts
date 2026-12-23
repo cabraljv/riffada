@@ -2,8 +2,8 @@ import { useEffect } from 'react'
 import { engine } from '../audio/engine'
 import { mic, micError } from '../audio/mic'
 import { retorno } from '../audio/retorno'
-import type { Save } from '../state/progress'
 import { useStore } from '../state/store'
+import type { Save } from '../tipos/salvo'
 
 /** Só com um aparelho escolhido pelo nome: o "padrão do sistema" pode virar o microfone do notebook quando o cabo sai. */
 export const podeRetornar = (s: Pick<Save, 'cabo' | 'entrada'>) => s.cabo && !!s.entrada.id

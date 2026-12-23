@@ -1,6 +1,6 @@
 import { highestFret, lowestFret, voicingFor, type Voicing } from '../music/chords'
 import { spokenChord } from '../music/theory'
-import { FINGER_COLORS } from './fingers'
+import { FINGER_COLORS } from '../three/fingers'
 import { useStore } from '../state/store'
 
 /** Diagrama tradicional de acorde, com a mesma cor de dedo do 3D. */

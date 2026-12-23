@@ -1,19 +1,7 @@
-import type { Mode } from '../audio/modo'
+import type { Juiz } from '../tipos/modo'
+import type { Tentativa, Treinos } from '../tipos/salvo'
 
-/** Quem disse que saiu certo: a guitarra ouvida, a batida no ritmo, a tela tocada ou a própria pessoa. */
-export type Juiz = Mode | 'tela'
-export type Tentativa = {
-  em: number
-  /** bpm da volta limpa mais rápida, quantidade por minuto ou porcentagem. 0 é "nada limpo". */
-  v: number
-  juiz: Juiz
-  /** Certas e total, quando o app contou. */
-  de?: [number, number]
-  /** O que muda a dificuldade e precisa aparecer na lista: "6 acordes". */
-  obs?: string
-}
 export type Medida = { unidade: 'bpm' | 'min' | 'pct'; inicio: number; meta: number }
-export type Treinos = Record<string, Tentativa[]>
 
 export const LIMITE = 40
 export const JUIZ: Record<Juiz, string> = {

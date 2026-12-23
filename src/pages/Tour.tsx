@@ -1,8 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
-import { LESSONS, stageOf, STAGES } from '../data/curriculum'
+import { LESSONS, nextLesson, stageOf, STAGES } from '../data/curriculum'
 import type { Lesson, Stage } from '../data/types'
 import { go, href } from '../router'
-import { nextLesson } from '../state/progress'
 import { useStore } from '../state/store'
 import { useWidth } from '../ui/hooks'
 import { Guitar3D } from '../ui/Guitar3D'
@@ -86,7 +85,7 @@ function LessonSheet({ lesson, onClose }: { lesson: Lesson; onClose: () => void 
 
 export function Tour() {
   const lessons = useStore((s) => s.lessons)
-  const next = nextLesson({ lessons })
+  const next = nextLesson(lessons)
   const [open, setOpen] = useState<Lesson | null>(null)
   const cover = useMemo(() => lessonCover(next ?? LESSONS[LESSONS.length - 1]), [next])
   const learned = LESSONS.filter((l) => lessons[l.id]).length

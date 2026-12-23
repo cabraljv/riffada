@@ -4,9 +4,10 @@ import { engine } from '../../audio/engine'
 import { chaveDe, type Exercicio } from '../../data/exercicios'
 import { lentas, TETO } from '../../music/cartas'
 import { LIBRARY } from '../../music/chords'
-import { alvo, type Feito, type Juiz } from '../../music/evolucao'
+import { alvo, type Feito } from '../../music/evolucao'
 import { spokenChord } from '../../music/theory'
-import { rustyChords } from '../../state/progress'
+import type { Juiz } from '../../tipos/modo'
+import { rustyChords } from '../../regras/memoria'
 import { log } from '../../log/log'
 import { getSave, useStore } from '../../state/store'
 import { ChordDiagram } from '../ChordDiagram'
@@ -55,7 +56,7 @@ export function Cartas({ e, variante, foco, onSair }: { e: Exercicio; variante: 
   const [ritmos, setRitmos] = useState(() => getSave().ritmos)
   const deck = useLista(baralho)
   const pesados = useMemo(() => {
-    const rusty = rustyChords(getSave().chords)
+    const rusty = rustyChords(getSave().chords, Date.now())
     return Object.fromEntries(Object.entries(ritmos).filter(([k]) => !rusty.includes(k)))
   }, [ritmos])
   const mesa = useBaralho(deck, pesados)

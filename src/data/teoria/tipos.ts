@@ -1,7 +1,8 @@
-import type { Banda, Faixa } from '../../audio/teoria-sons'
 import type { Drums } from '../../music/chart'
 import type { ChordTail, ScaleId } from '../../music/escalas'
-import type { IconName, PatchShape } from '../types'
+import type { Banda, Faixa } from '../../music/trecho'
+import type { IconName } from '../../tipos/icone'
+import type { PatchShape } from '../types'
 
 /** Som para ouvir: lista de grupos de notas (midi) tocados em sequência. */
 export type Clip = number[][]
