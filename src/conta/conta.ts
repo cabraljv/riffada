@@ -137,8 +137,9 @@ export function donoDiferente(nome: string): string | null {
 
 async function vincular(nome: string, novo: boolean) {
   const v = lerVinculo()
-  if (v && v.nome !== nome) {
-    // Trocar de conta: o treino da anterior já está no servidor e não se mistura com o desta.
+  if (v && v.nome !== nome && !novo) {
+    // Entrar em outra conta: o treino da anterior já está no servidor e não se mistura com o desta.
+    // Conta nova é diferente: nasce vazia, então leva o que está aqui em vez de jogar fora.
     await log.apagar()
     useStore.getState().reset()
   }
