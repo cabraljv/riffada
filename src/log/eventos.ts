@@ -32,6 +32,8 @@ export type Evento =
   | { tipo: 'ferramenta'; nome: string; ms: number; dados?: Record<string, number | string> }
 
 export type Registro = Evento & {
+  /** Identidade do evento: reenviar ao servidor não duplica. */
+  eid: string
   versao: number
   /** Momento em milissegundos. */
   t: number

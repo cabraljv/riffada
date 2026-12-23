@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { mic } from './audio/mic'
+import { ligar } from './conta/conta'
 import { useTela } from './log/useTela'
 import { rankFor } from './data/rewards'
 import type { IconName } from './data/types'
@@ -81,6 +82,7 @@ function Page({ route }: { route: string[] }) {
 export function App() {
   const route = useRoute()
   useTela()
+  useEffect(ligar, [])
   const started = useStore((s) => s.comecou)
   const input = useStore((s) => s.entrada)
   useEffect(() => void mic.select(input.id ? input : null).catch(() => {}), [input])

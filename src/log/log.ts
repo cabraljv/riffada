@@ -61,7 +61,7 @@ class Log {
       this.sessao()
     }
     this.visto = t
-    this.fila.push({ ...e, versao: VERSAO, t, sid: this.sid, em: { rota: location.hash.replace(/^#\/?/, '').split('/').slice(0, 3).join('/'), ...this.extra } })
+    this.fila.push({ ...e, eid: id(), versao: VERSAO, t, sid: this.sid, em: { rota: location.hash.replace(/^#\/?/, '').split('/').slice(0, 3).join('/'), ...this.extra } })
     if (!this.timer) this.timer = window.setTimeout(() => void this.gravar(), 2000)
   }
 
@@ -122,6 +122,14 @@ class Log {
   eventos = <T extends Evento['tipo']>(tipo: T, desde = 0) =>
     this.ler('eventos', (s) => s.index('tipo').getAll(IDBKeyRange.bound([tipo, desde], [tipo, Infinity])) as IDBRequest<Extract<Registro, { tipo: T }>[]>, [])
   tudo = () => this.ler<Registro[]>('eventos', (s) => s.getAll() as IDBRequest<Registro[]>, [])
+
+  /** Próximos eventos depois de uma posição, para mandar ao servidor aos poucos. */
+  async proximos(depois: number, max: number): Promise<{ ate: number; lista: Registro[] }> {
+    const faixa = IDBKeyRange.lowerBound(depois, true)
+    const chaves = await this.ler('eventos', (s) => s.getAllKeys(faixa, max) as IDBRequest<number[]>, [])
+    const lista = chaves.length ? await this.ler('eventos', (s) => s.getAll(IDBKeyRange.bound(chaves[0], chaves[chaves.length - 1])) as IDBRequest<Registro[]>, []) : []
+    return { ate: chaves[chaves.length - 1] ?? depois, lista }
+  }
 
   /** Um evento por linha (JSONL): abre em pandas, DuckDB ou planilha sem preparo. */
   async exportar(): Promise<Blob> {
