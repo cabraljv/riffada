@@ -11,6 +11,8 @@ const TETO = 1600
  * e a corda mais fraca acima de 0,39. Reclamar de quem tocou certo é pior do que deixar passar um deslize leve.
  */
 const ESTRANHA = 0.5
+/** Nota sozinha tem menos corda para comparar, e o próprio ataque suja mais. */
+const ESTRANHA_SO = 0.7
 const FRACA = 0.3
 
 /** Harmônicos desta nota que nenhuma das outras também produz: só eles provam que ela soou. */
@@ -56,7 +58,7 @@ export function deslize(notes: Pick<Note, 'string' | 'fret'>[], antes: Float32Ar
     return f.length < 2 ? [] : [{ ...x, midi, forca: mediana(f.slice(0, 5).map((y) => pico(novo, y))) / ref }]
   })
   const forte = Math.max(0, ...suspeitas.map((x) => x.forca))
-  if (forte > ESTRANHA) {
+  if (forte > (notes.length > 1 ? ESTRANHA : ESTRANHA_SO)) {
     // A nota grave traz junto os harmônicos da aguda; o contrário não acontece. Entre as fortes, é a mais grave.
     const x = suspeitas.filter((s) => s.forca > forte * 0.7).reduce((a, b) => (b.midi < a.midi ? b : a))
     return { corda: 6 - x.string, como: x.como }
