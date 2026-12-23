@@ -1,0 +1,133 @@
+import type { Tone } from '../music/chart'
+import { ampli } from './ampli'
+
+/** "auto" segue a música aberta; "direto" não mexe no som, para quando a pedaleira já manda ele pronto. */
+export type Timbre = 'auto' | Tone | 'direto'
+export type Ajuste = { ligado: boolean; timbre: Timbre; volume: number }
+
+/**
+ * Cala o chiado entre as notas e nivela a entrada, porque cada pedaleira manda um volume e a distorção
+ * depende dele. Roda na thread de áudio, sem guardar som: não acrescenta atraso.
+ */
+export const PORTA = `registerProcessor('porta', class extends AudioWorkletProcessor {
+  static get parameterDescriptors() { return [{ name: 'limiar', defaultValue: 0.004, minValue: 0, maxValue: 1, automationRate: 'k-rate' }] }
+  constructor() { super(); this.nivel = 0; this.pico = 0.15; this.abre = 0; this.ganho = 1; this.segura = 0 }
+  process(inputs, outputs, p) {
+    const out = outputs[0][0]
+    const ch = inputs[0]
+    if (!ch[0]) { out.fill(0); return true }
+    const limiar = p.limiar[0]
+    const cai = Math.exp(-1 / (0.02 * sampleRate))
+    const abre = 1 - Math.exp(-1 / (0.001 * sampleRate))
+    const fecha = 1 - Math.exp(-1 / (0.06 * sampleRate))
+    const lento = Math.exp(-1 / (3 * sampleRate))
+    for (let i = 0; i < out.length; i++) {
+      let x = 0
+      for (let c = 0; c < ch.length; c++) x += ch[c][i]
+      const a = Math.abs(x)
+      this.nivel = Math.max(a, this.nivel * cai)
+      if (this.nivel > limiar) this.segura = 0.08 * sampleRate
+      else if (this.nivel < limiar * 0.6 && this.segura > 0) this.segura--
+      const alvo = this.segura > 0 ? 1 : 0
+      this.abre += (alvo - this.abre) * (alvo ? abre : fecha)
+      if (alvo) this.pico = Math.max(a, 0.02, this.pico * lento)
+      this.ganho += (Math.min(12, 0.6 / this.pico) - this.ganho) * 0.0005
+      out[i] = x * this.ganho * this.abre
+    }
+    return true
+  }
+})`
+
+/** Com muita distorção o chiado cresce junto: a porta fecha mais cedo. */
+const LIMIAR: Record<Exclude<Timbre, 'auto'>, number> = { limpo: 0.003, crunch: 0.004, metal: 0.007, direto: 0 }
+
+/** O som da própria guitarra, de volta para o fone de quem toca. */
+class Retorno {
+  private ctx: AudioContext | null = null
+  private porta: AudioWorkletNode | null = null
+  private fonte: AudioNode | null = null
+  private saida: GainNode | null = null
+  private canal: { timbre: Exclude<Timbre, 'auto'>; entrada: GainNode; mistura: GainNode } | null = null
+  private musica: Tone = 'crunch'
+  private ajuste: Ajuste = { ligado: false, timbre: 'auto', volume: 0.8 }
+  /** Atraso que a entrada diz ter, em segundos. */
+  private entrada = 0
+
+  /** Qual timbre está valendo agora. */
+  get timbre() {
+    return this.ajuste.timbre === 'auto' ? this.musica : this.ajuste.timbre
+  }
+
+  /** Atraso aproximado da corda até o fone, em ms. null enquanto não há som passando. */
+  get atraso() {
+    return this.ctx && this.porta ? Math.round((this.entrada + this.ctx.baseLatency + (this.ctx.outputLatency || 0)) * 1000) : null
+  }
+
+  ajustar(a: Ajuste) {
+    this.ajuste = a
+    this.aplicar()
+  }
+  /** A música aberta pede este som. */
+  tocar(tone: Tone) {
+    this.musica = tone
+    this.aplicar()
+  }
+
+  /** Chamado pela entrada de áudio quando abre, com o módulo da porta já carregado. */
+  conectar(ctx: AudioContext, fonte: AudioNode, latencia = 0) {
+    this.soltar()
+    this.ctx = ctx
+    this.fonte = fonte
+    this.entrada = latencia
+    this.aplicar()
+  }
+  soltar() {
+    if (this.porta) this.fonte?.disconnect(this.porta)
+    this.porta?.disconnect()
+    this.canal?.mistura.disconnect()
+    this.saida?.disconnect()
+    this.ctx = this.fonte = this.porta = this.saida = this.canal = null
+  }
+
+  private aplicar() {
+    const { ctx, fonte } = this
+    if (!ctx || !fonte) return
+    if (!this.ajuste.ligado) {
+      if (this.porta) fonte.disconnect(this.porta)
+      this.porta?.disconnect()
+      this.canal?.mistura.disconnect()
+      this.porta = this.canal = null
+      return
+    }
+    if (!this.porta) {
+      this.porta = new AudioWorkletNode(ctx, 'porta', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] })
+      fonte.connect(this.porta)
+    }
+    // Direto na saída: o limitador do resto do app olha o som antes de soltar, e isso atrasaria a guitarra.
+    this.saida ??= new GainNode(ctx, { gain: 0 })
+    this.saida.connect(ctx.destination)
+    this.saida.gain.setTargetAtTime(this.ajuste.volume, ctx.currentTime, 0.02)
+    this.trocar(ctx, this.porta, this.timbre)
+  }
+
+  private trocar(ctx: AudioContext, porta: AudioWorkletNode, timbre: Exclude<Timbre, 'auto'>) {
+    if (this.canal?.timbre === timbre) return
+    const velho = this.canal
+    const mistura = new GainNode(ctx, { gain: 0 })
+    mistura.connect(this.saida!)
+    const entrada = timbre === 'direto' ? mistura : ampli(ctx, timbre, mistura, true)
+    porta.connect(entrada)
+    porta.parameters.get('limiar')!.value = LIMIAR[timbre]
+    mistura.gain.setTargetAtTime(timbre === 'direto' ? 0.7 : 1, ctx.currentTime, 0.01)
+    this.canal = { timbre, entrada, mistura }
+    if (!velho) return
+    // Some devagar para não estalar; depois a porta deixa de alimentar o canal velho.
+    velho.mistura.gain.setTargetAtTime(0, ctx.currentTime, 0.01)
+    setTimeout(() => {
+      porta.disconnect(velho.entrada)
+      velho.mistura.disconnect()
+    }, 120)
+  }
+}
+
+export const retorno = new Retorno()

@@ -3,6 +3,7 @@ import type { AudioInput } from '../audio/mic'
 import { limpaRitmos, type Ritmos } from '../music/cartas'
 import { limpaTreinos, type Treinos } from '../music/evolucao'
 import type { SetItem } from '../music/setlist'
+import type { Ajuste } from '../audio/retorno'
 import type { Mode } from '../audio/modo'
 
 export type Versao = 'facil' | 'power' | 'original'
@@ -36,12 +37,14 @@ export type Save = {
   entrada: AudioInput
   /** Guitarra ligada por cabo: o app pode tocar a guia sem se ouvir. */
   cabo: boolean
+  /** Som da guitarra de volta no fone do computador. */
+  retorno: Ajuste
   avaliar: Mode
 }
 
 export const EMPTY: Save = {
   v: 1, comecou: false, lessons: {}, chords: {}, trocas: {}, fas: 0, dias: {}, metas: {}, trofeus: {},
-  musicas: [], teoria: {}, setlist: { dia: '', feitos: [] }, treinos: {}, ritmos: {}, guitarra: 'sangria', canhoto: false, capo: false, meta: 15, entrada: { id: '', nome: '' }, cabo: false, avaliar: 'livre',
+  musicas: [], teoria: {}, setlist: { dia: '', feitos: [] }, treinos: {}, ritmos: {}, guitarra: 'sangria', canhoto: false, capo: false, meta: 15, entrada: { id: '', nome: '' }, cabo: false, retorno: { ligado: false, timbre: 'auto', volume: 0.8 }, avaliar: 'livre',
 }
 
 const DAY = 86_400_000

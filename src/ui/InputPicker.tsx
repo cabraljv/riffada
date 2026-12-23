@@ -3,6 +3,7 @@ import { detectPitch } from '../audio/detect'
 import { inputs, mic, micError, type AudioInput } from '../audio/mic'
 import { freqToMidi, noteName } from '../music/theory'
 import { useStore } from '../state/store'
+import { Ampli } from './Ampli'
 import { Icon } from './Icon'
 import { Sheet } from './Sheet'
 
@@ -98,6 +99,7 @@ export function InputSheet({ onClose }: { onClose: () => void }) {
             <span>{quiet ? 'Nada chegando. Confira o volume da guitarra e da pedaleira.' : 'Ouvindo você. Som limpo é o que o app entende melhor.'}</span>
           </div>
         )}
+        <Ampli />
         <button className="btn" onClick={onClose}>Pronto</button>
       </div>
     </Sheet>

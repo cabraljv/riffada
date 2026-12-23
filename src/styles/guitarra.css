@@ -109,3 +109,6 @@
 .beats i { width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--jeans-3); transition: transform 0.12s, background 0.12s; }
 .beats i.on { background: var(--enxofre); transform: scale(1.4); }
 .beats i.on:first-child { background: var(--sangue); }
+.ampli { display: grid; gap: 0.8rem; justify-items: center; width: 100%; max-width: 32rem; }
+.ampli .segmented { flex-wrap: wrap; justify-content: center; }
+.ampli label:not(.switch) { display: grid; gap: 0.35rem; width: 100%; font-weight: 600; }

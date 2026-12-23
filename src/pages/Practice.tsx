@@ -9,6 +9,7 @@ import { grooveChart, pairForToday } from '../music/setlist'
 import { go, href } from '../router'
 import { dayKey, rustyChords } from '../state/progress'
 import { getSave, useStore } from '../state/store'
+import { Ampli } from '../ui/Ampli'
 import { ChangeDrill, changeKey } from '../ui/ChangeDrill'
 import { Glyph } from '../ui/Glyph'
 import { usePracticeClock } from '../ui/hooks'
@@ -113,6 +114,7 @@ export function Practice() {
         <div className="tools">
           <a href={href('treino', 'afinador')}><Icon name="afinador" size={96} /><strong>Afinador</strong></a>
           <a href={href('treino', 'metronomo')}><Icon name="metronomo" size={96} /><strong>Metrônomo</strong></a>
+          <a data-precisa="aparelho" href={href('treino', 'amplificador')}><Icon name="amp" size={96} /><strong>Amplificador</strong></a>
         </div>
       </section>
     </div>
@@ -233,7 +235,7 @@ function ExercisePage({ e, args }: { e: Exercicio; args: string[] }) {
   )
 }
 
-const FERRAMENTAS: Record<string, string> = { afinador: 'Afinador', metronomo: 'Metrônomo' }
+const FERRAMENTAS: Record<string, string> = { afinador: 'Afinador', metronomo: 'Metrônomo', amplificador: 'Amplificador' }
 
 export function PracticeTool({ tool, args }: { tool: string; args: string[] }) {
   usePracticeClock()
@@ -253,6 +255,7 @@ export function PracticeTool({ tool, args }: { tool: string; args: string[] }) {
         </div>
       )}
       {tool === 'metronomo' && <Metronome />}
+      {tool === 'amplificador' && <div className="lesson-single"><Icon name="amp" size={150} loop /><p>Ligue a guitarra no computador e toque à vontade.</p><Ampli /><InputButton listening={false} /></div>}
       {e && <ExercisePage e={e} args={args} />}
       {!e && !FERRAMENTAS[tool] && <><p>Não achei este exercício.</p><a className="btn self-center" href={href('treino')}>Voltar para o treino</a></>}
     </div>
