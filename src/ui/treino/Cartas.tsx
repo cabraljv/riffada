@@ -148,7 +148,9 @@ export function Cartas({ e, variante, foco, onSair }: { e: Exercicio; variante: 
 
   if (fase === 'antes') {
     const known = Object.keys(chords)
-    const more = LIBRARY.flatMap((g) => g.acordes).filter((c) => !known.includes(c))
+    // Um acorde em foco aparece mesmo sem estar entre os conhecidos.
+    const main = [...new Set([...(known.length ? known : PRIMEIROS), ...foco])]
+    const more = LIBRARY.flatMap((g) => g.acordes).filter((c) => !main.includes(c))
     const toggle = (c: string) => setBaralho((d) => (d.includes(c) ? d.filter((x) => x !== c) : [...d, c]))
     const chip = (c: string) => <button key={c} className="pill" aria-pressed={baralho.includes(c)} onClick={() => toggle(c)}>{c}</button>
     return (
@@ -156,8 +158,8 @@ export function Cartas({ e, variante, foco, onSair }: { e: Exercicio; variante: 
         <Avaliador juiz={ouvir ? 'mic' : 'livre'} opcoes={['mic', 'livre']} onChange={(j) => setOuvir(j === 'mic')} />
         <fieldset className="deck">
           <legend>{baralho.length} acordes no baralho</legend>
-          <div className="pills">{(known.length ? known : PRIMEIROS).map(chip)}</div>
-          <details><summary>Acordes que você ainda não marcou</summary><div className="pills">{more.filter((c) => known.length || !PRIMEIROS.includes(c)).map(chip)}</div></details>
+          <div className="pills">{main.map(chip)}</div>
+          <details><summary>Acordes que você ainda não marcou</summary><div className="pills">{more.map(chip)}</div></details>
         </fieldset>
         <div className="start-at">
           <div className="segmented" role="radiogroup" aria-label="Duração">
