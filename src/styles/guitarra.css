@@ -108,5 +108,26 @@
 .beats i.on { background: var(--enxofre); transform: scale(1.4); }
 .beats i.on:first-child { background: var(--sangue); }
 .ampli { display: grid; gap: 0.8rem; justify-items: center; width: 100%; max-width: 32rem; }
-.ampli .segmented { flex-wrap: wrap; justify-content: center; }
+.ampli .segmented { flex-wrap: wrap; justify-content: center; justify-self: center; }
 .ampli label:not(.switch) { display: grid; gap: 0.35rem; width: 100%; font-weight: 600; }
+.ampli-largo { max-width: 72rem; }
+.sheet:has(.pedais) { max-width: 76rem; }
+.ampli-largo > label:not(.switch) { max-width: 32rem; }
+.ampli h3 { margin-top: 0.6rem; }
+/* Sem usar .pill: a janela abre dentro da barra de tocar, que esconde e move as dela. */
+.prontas { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
+.prontas button { min-height: 2.75rem; padding: 0 0.9rem; border-radius: 1.5rem; font-weight: 650; background: var(--jeans-0); color: var(--giz); }
+.prontas button:hover { color: var(--osso); }
+.prontas button[aria-pressed='true'] { background: var(--osso); color: var(--tinta); }
+/* Com o som ligado, a chamada já cumpriu o papel: a pedaleira inteira cabe na tela. */
+.page-tool .lesson-single:has(.pedais) > :is(.icon, p) { display: none; }
+/* Cada pedal é uma caixa: pisa em cima para ligar, gira embaixo para dosar. */
+.pedais { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11rem, calc(50% - 0.3rem)), 1fr)); gap: 0.6rem; width: 100%; }
+.pedal { display: grid; grid-template-rows: 1fr auto; background: var(--jeans-0); border-radius: 0.9rem; padding: 0.3rem 0.3rem 0.1rem; }
+.pedal button { display: grid; align-content: start; gap: 0.15rem; padding: 0.6rem 2rem 0.4rem 0.7rem; text-align: left; border-radius: 0.65rem; position: relative; }
+.pedal button:hover { background: var(--jeans-1); }
+.pedal button::after { content: ''; position: absolute; top: 0.95rem; right: 0.8rem; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--jeans-1); box-shadow: inset 0 0 0 1.5px var(--jeans-3); }
+.pedal button[aria-pressed='true']::after { background: var(--sangue); box-shadow: 0 0 0.6rem var(--sangue); }
+.pedal small { color: var(--giz); line-height: 1.25; }
+.pedal input { width: calc(100% - 1.4rem); margin: 0 0.7rem; }
+.pedal input:disabled { opacity: 0.3; }

@@ -1,7 +1,5 @@
 import type { Ajuste, Timbre, Tone } from '../tipos/som'
-import { ampli } from './ampli'
-
-/** "auto" segue a música aberta; "direto" não mexe no som, para quando a pedaleira já manda ele pronto. */
+import { ANTES, corrente, ligados, SUJOS, type Corrente } from './pedais'
 
 /**
  * Cala o chiado entre as notas e nivela a entrada, porque cada pedaleira manda um volume e a distorção
@@ -58,7 +56,7 @@ class Retorno {
   private porta: AudioWorkletNode | null = null
   private fonte: AudioNode | null = null
   private saida: GainNode | null = null
-  private canal: { timbre: Exclude<Timbre, 'auto'>; entrada: GainNode; mistura: GainNode } | null = null
+  private canal: { chave: string; som: Corrente; mistura: GainNode } | null = null
   private musica: Tone = 'crunch'
   private ajuste: Ajuste = { ligado: false, timbre: 'auto', volume: 0.8 }
   /** Por que a guitarra não está saindo, para mostrar nos ajustes. */
@@ -106,6 +104,7 @@ class Retorno {
     this.porta?.port.postMessage('fim')
     this.porta?.disconnect()
     this.canal?.mistura.disconnect()
+    this.canal?.som.fim()
     this.porta = this.canal = null
   }
 
@@ -125,23 +124,31 @@ class Retorno {
   }
 
   private trocar(ctx: AudioContext, porta: AudioWorkletNode, timbre: Exclude<Timbre, 'auto'>) {
-    if (this.canal?.timbre === timbre) return
+    const pedais = this.ajuste.pedais ?? {}
+    const usados = ligados(pedais)
+    const chave = [timbre, ...usados].join()
+    // Os mesmos pedais: só giraram um botão, e remontar tudo cortaria o som.
+    if (this.canal?.chave === chave) return this.canal.som.ajusta(pedais)
     const velho = this.canal
     const mistura = new GainNode(ctx, { gain: 0 })
     mistura.connect(this.saida!)
-    const entrada = timbre === 'direto' ? mistura : ampli(ctx, timbre, mistura, true)
-    porta.connect(entrada)
-    porta.parameters.get('nivela')!.value = timbre === 'direto' ? 0 : 1
-    if (timbre !== 'direto') porta.parameters.get('limiar')!.value = LIMIAR[timbre]
+    const som = corrente(ctx, timbre, pedais, mistura)
+    porta.connect(som.entrada)
+    // Os pedais de antes do amplificador também dependem do volume que chega.
+    const intocado = timbre === 'direto' && !usados.some((p) => ANTES.includes(p))
+    porta.parameters.get('nivela')!.value = intocado ? 0 : 1
+    const limpo = timbre === 'direto' ? 'limpo' : timbre
+    porta.parameters.get('limiar')!.value = Math.max(LIMIAR[limpo], usados.some((p) => SUJOS.includes(p)) ? 0.006 : 0)
     mistura.gain.setTargetAtTime(timbre === 'direto' ? 0.7 : 1, ctx.currentTime, 0.01)
-    this.canal = { timbre, entrada, mistura }
+    this.canal = { chave, som, mistura }
     if (!velho) return
     // Some devagar para não estalar; depois a porta deixa de alimentar o canal velho.
     velho.mistura.gain.setTargetAtTime(0, ctx.currentTime, 0.01)
     setTimeout(() => {
       velho.mistura.disconnect()
+      velho.som.fim()
       // Se nesse meio tempo o som foi desligado, a porta já soltou tudo.
-      if (this.porta === porta) porta.disconnect(velho.entrada)
+      if (this.porta === porta) porta.disconnect(velho.som.entrada)
     }, 120)
   }
 }
