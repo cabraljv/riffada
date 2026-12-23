@@ -1,11 +1,12 @@
 import { useMemo, useRef, useState } from 'react'
 import { engine } from '../audio/engine'
-import { FIGURAS, rng, round, theoryById, THEMES, THEORY, themeOf, type Card, type Demo } from '../data/teoria'
+import { FIGURAS, nextTheoryAfter, rng, round, theoryById, THEMES, THEORY, themeOf, type Card, type Demo } from '../data/teoria'
 import { DEGREES, FLATS, frequency, harmonicField, MAJOR_KEYS, mod12, pitch, SCALES, scalePitches, spellScale, type ScaleId } from '../music/escalas'
 import { log } from '../log/log'
 import { go, href } from '../router'
 import { useStore, type Reward } from '../state/store'
 import { Clock } from '../ui/Clock'
+import { Corda } from '../ui/Corda'
 import { Exercise, Listen } from '../ui/Exercise'
 import { Figura } from '../ui/Figura'
 import { Glyph } from '../ui/Glyph'
@@ -13,6 +14,7 @@ import { usePracticeClock } from '../ui/hooks'
 import { Icon } from '../ui/Icon'
 import { Patch, Picks } from '../ui/Patch'
 import { Piano, type Mark } from '../ui/Piano'
+import { Pulsos } from '../ui/Pulsos'
 
 const marksOf = (list: number[], first?: number): Partial<Record<number, Mark>> => Object.fromEntries(list.map((p) => [p, p === first ? 'dado' : 'sel']))
 
@@ -48,6 +50,8 @@ function DemoView({ d }: { d: Demo }) {
   if (d.t === 'piano') return <Piano marks={marksOf(d.notas)} label="Notas em destaque no teclado" />
   if (d.t === 'relogio') return <Clock marks={marksOf(d.notas, d.notas[0])} path={d.ligar ? d.notas : []} closed label="Notas em destaque no relógio" />
   if (d.t === 'onda') return <Wave />
+  if (d.t === 'corda') return <Corda />
+  if (d.t === 'pulsos') return <Pulsos linhas={d.linhas} />
   if (d.t === 'passos') return <><Steps root={d.tonica} id={d.escala} /><Clock marks={marksOf(scalePitches(pitch(d.tonica), d.escala), pitch(d.tonica))} path={scalePitches(pitch(d.tonica), d.escala)} label="A escala no relógio" /></>
   return <ul className="figures">{FIGURAS.map((f) => <li key={f.nome}><Figura tempos={f.tempos} size={56} /><strong>{f.nome}</strong><span>{{ 0.5: '½', 0.25: '¼' }[f.tempos] ?? f.tempos} {f.tempos > 1 ? 'tempos' : 'tempo'}</span></li>)}</ul>
 }
@@ -59,7 +63,7 @@ function CardView({ c, onNext, last }: { c: Card; onNext: () => void; last: bool
       <div className="lesson-side">
         <h2>{c.titulo}</h2>
         {c.texto.map((t) => <p key={t}>{t}</p>)}
-        {c.ouvir && <div className="row">{c.ouvir.map((o) => <Listen key={o.nome} clip={o.clip}>{o.nome}</Listen>)}</div>}
+        {c.ouvir && <div className="row">{c.ouvir.map((o) => <Listen key={o.nome} clip={o.clip} passo={o.passo}>{o.nome}</Listen>)}</div>}
         <button className="btn" onClick={onNext}>{last ? 'Ir para os exercícios' : 'Continuar'}</button>
       </div>
     </div>
@@ -90,7 +94,7 @@ export function TheoryLessonPage({ id }: { id: string }) {
     setI(cards.length)
   }
   if (reward) {
-    const next = lesson && THEORY[THEORY.indexOf(lesson) + 1]
+    const next = lesson && nextTheoryAfter(id, seen)
     return (
       <div className="finish">
         {lesson ? <Patch icon={lesson.icon} shape={lesson.patch} color={themeOf(id).cor} state="feita" size={200} sewing /> : <Icon name="relogio" size={180} loop />}

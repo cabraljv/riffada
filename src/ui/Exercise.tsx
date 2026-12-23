@@ -12,15 +12,15 @@ type Verdict = 'certo' | 'errado' | null
 type Of<T extends Question['t']> = Extract<Question, { t: T }>
 type Part<T extends Question['t']> = { q: Of<T>; verdict: Verdict; answer: (ok: boolean) => void }
 
-export const Listen = ({ clip, children = 'Ouvir' }: { clip: Clip; children?: ReactNode }) => (
-  <button type="button" className="btn btn-line" onClick={() => engine.clip(clip)}><Glyph name="som" /> {children}</button>
+export const Listen = ({ clip, passo, children = 'Ouvir' }: { clip: Clip; passo?: number; children?: ReactNode }) => (
+  <button type="button" className="btn btn-line" onClick={() => engine.clip(clip, passo)}><Glyph name="som" /> {children}</button>
 )
 
 function Escolha({ q, verdict, answer }: Part<'escolha'>) {
   const [picked, setPicked] = useState(-1)
   return (
     <>
-      {q.ouvir && <Listen clip={q.ouvir}>{verdict ? 'Ouvir de novo' : 'Ouvir'}</Listen>}
+      {q.ouvir && <Listen clip={q.ouvir} passo={q.passo}>{verdict ? 'Ouvir de novo' : 'Ouvir'}</Listen>}
       <div className="options">
         {q.opcoes.map((o, i) => (
           <button key={o} disabled={!!verdict} className={!verdict ? '' : i === q.certa ? 'right' : i === picked ? 'wrong' : ''} onClick={() => { setPicked(i); answer(i === q.certa) }}>{o}</button>
@@ -59,6 +59,7 @@ function Teclado({ q, verdict, answer }: Part<'teclado'>) {
   if (slip !== null) marks[slip] = 'errado'
   return (
     <>
+      {q.ouvir && <Listen clip={q.ouvir}>{verdict ? 'Ouvir de novo' : 'Ouvir'}</Listen>}
       <Piano marks={marks} label="Teclado de resposta" onKey={press} />
       {q.alvo.length > 1 && <p className="muted" aria-live="polite">{got.length} de {q.alvo.length} notas{q.ordem && got.length ? `: ${got.map((p) => SHARPS[p]).join(' ')}` : ''}</p>}
     </>
@@ -156,7 +157,7 @@ export function Exercise({ q, onNext, last }: { q: Question; onNext: (ok: boolea
   const answer = (ok: boolean) => {
     took.current = tempoVisivel() - t0
     setVerdict(ok ? 'certo' : 'errado')
-    if (ok && !(q.t === 'escolha' && q.ouvir)) engine.clip([[76], [83]], 0.09)
+    if (ok && !('ouvir' in q && q.ouvir)) engine.clip([[76], [83]], 0.09)
   }
   useEffect(() => {
     if (verdict) next.current?.focus({ preventScroll: true })

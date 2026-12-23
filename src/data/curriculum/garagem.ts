@@ -46,6 +46,31 @@ export const garagem: Stage = {
       ],
     },
     {
+      id: 'ler-tab', titulo: 'Ler tablatura tocando', resumo: 'Dos números para a primeira melodia', icon: 'fita', patch: 'escudo', minutos: 8,
+      steps: [
+        { t: 'ler', titulo: 'Onde, mas não quando', texto: ['A tablatura diz onde apertar, mas quase nunca diz o ritmo. Ouça a música antes: os números mostram o lugar, o ouvido mostra a hora.', 'Letras entre os números são técnicas: h e p são ligados, b é bend, a barra / é slide e PM pede para abafar com a palma. Cada uma tem sua lição na turnê.'], dica: 'Leia da esquerda para a direita, um pedaço curto por vez. Decore quatro notas, toque, e só então pegue as próximas.', foco: 'mao', marcas: '5:3:3 4:2:2 4:3:3' },
+        { t: 'quiz', pergunta: 'Há um 3 na segunda linha, contando de baixo para cima. O que você toca?', opcoes: ['A 2ª corda na casa 3', 'A 5ª corda na casa 3', 'A 3ª corda na casa 2'], certa: 1, explica: 'A linha de baixo é a 6ª corda, a mais grossa. A segunda de baixo para cima é a 5ª, e o número é a casa.' },
+        { t: 'tocar', titulo: 'Frère Jacques', texto: 'Canção francesa antiga. Cada pedacinho aparece duas vezes, então dá para corrigir na segunda.', chart: riff('5:3*1 4:0*1 4:2*1 5:3*1 5:3*1 4:0*1 4:2*1 5:3*1 4:2*1 4:3*1 3:0*2 4:2*1 4:3*1 3:0*2 3:0 3:2 3:0 4:3 4:2*1 5:3*1 3:0 3:2 3:0 4:3 4:2*1 5:3*1 5:3*1 6:3*1 5:3*2 5:3*1 6:3*1 5:3*2', { bpm: 80, drums: 'lento', tone: 'limpo' }) },
+      ],
+    },
+    {
+      id: 'metronomo', titulo: 'Tocar com o clique', resumo: 'Fazer amizade com o metrônomo', icon: 'relogio', patch: 'losango', minutos: 8,
+      steps: [
+        { t: 'ler', titulo: 'O clique some quando você acerta', texto: ['O metrônomo dá um clique por batida. A velocidade se mede em bpm, batidas por minuto: a 60 bpm vem uma por segundo.', 'Se a sua nota cai junto, ela cobre o clique e ele some. Se você ouve os dois separados, está adiantando ou atrasando.'], dica: 'Bata o pé junto. O pé segura o tempo enquanto a cabeça cuida das casas.', foco: 'captadores' },
+        { t: 'tocar', titulo: 'Uma por clique', texto: 'Aqui não tem bateria, só o clique. Tente fazer ele sumir.', chart: riff('6:0*1 6:0*1 6:0*1 6:0*1 5:0*1 5:0*1 5:0*1 5:0*1', { bpm: 70, repeat: 3, drums: 'nenhuma', tone: 'crunch' }) },
+        { t: 'tocar', titulo: 'Duas por clique', texto: 'Palheta para baixo no clique e para cima no meio do caminho. As duas com o mesmo tamanho.', chart: riff('6:0 6:0 6:0 6:0 6:0 6:0 6:0 6:0 5:0 5:0 5:0 5:0 5:0 5:0 5:0 5:0', { bpm: 66, repeat: 3, drums: 'nenhuma', tone: 'crunch' }) },
+        { t: 'tocar', titulo: 'O silêncio também conta', texto: 'Nos buracos, encoste a mão nas cordas e continue contando. Voltar na hora certa é o desafio.', chart: riff('6:0*1 6:0*1 r*2 6:0*1 r*1 6:0*1 r*1', { bpm: 72, repeat: 4, drums: 'nenhuma', tone: 'crunch' }) },
+      ],
+    },
+    {
+      id: 'cordas-mudas', titulo: 'Calar as outras cordas', resumo: 'Metade do som limpo é silêncio', icon: 'fone', patch: 'caixao', minutos: 7,
+      steps: [
+        { t: 'ler', titulo: 'As duas mãos fazem silêncio', texto: ['Com distorção, uma corda solta esquecida vira zumbido. Tocar limpo é acertar a nota e calar o resto.', 'A palma da mão direita descansa nas cordas mais grossas que a sua. O indicador da esquerda encosta de leve nas mais finas. Encostar não é apertar: a corda fica muda, sem fazer nota.'], dica: 'Teste com o volume alto e sem tocar nada. Se a guitarra ronca, falta mão nas cordas.', foco: 'mao', marcas: '4:2:1' },
+        { t: 'tocar', titulo: 'Nota e silêncio', texto: 'Toque num tempo e cale no outro: alivie o dedo sem tirar da corda, e a nota para na hora.', chart: riff('5:3*1 r*1 5:3*1 r*1 5:2*1 r*1 5:2*1 r*1', { bpm: 76, repeat: 3, tone: 'crunch' }) },
+        { t: 'tocar', titulo: 'Pulando cordas', texto: 'Quando a nota nova entra, a antiga já tem que estar calada. Vá devagar e escute as sobras.', chart: riff('6:3*1 4:2*1 5:2*1 3:0*1 6:0*1 4:2*1 5:3*1 4:0*1', { bpm: 66, repeat: 3, drums: 'lento', tone: 'crunch' }) },
+      ],
+    },
+    {
       id: 'como-treinar', titulo: 'Como treinar', resumo: 'Quinze minutos por dia vencem três horas no domingo', icon: 'metronomo', patch: 'circulo', minutos: 5,
       steps: [
         { t: 'ler', titulo: 'Pouco e todo dia', texto: ['Seus dedos aprendem enquanto você dorme. Quinze minutos por dia rendem mais do que uma maratona no fim de semana.', 'Monte a sessão assim: 2 minutos de aquecimento, 5 de troca de acordes, 3 de batida e 5 de música. A página Treino já monta isso para você.'], dica: 'Deixe a guitarra no suporte, à vista. Guitarra na capa não é tocada.' },
