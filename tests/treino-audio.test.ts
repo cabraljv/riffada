@@ -31,10 +31,10 @@ describe('escada pela guitarra', () => {
       }
     }, 60_000)
   }
-  it('uma nota errada a cada quatro não passa', () => {
-    for (const e of EXERCICIOS) if (e.tipo === 'escada' && chartDe(e).events[0].notes.length === 1) {
+  it('uma nota ou batida errada a cada três não passa', () => {
+    for (const e of EXERCICIOS) if (e.tipo === 'escada') {
       const c = chartDe(e)
-      expect(foiLimpa(volta(c, e.medida.inicio, (i) => i % 4 === 1), c.events.length), e.nome).toBe(false)
+      expect(foiLimpa(volta(c, e.medida.inicio, (i) => i % 3 === 1), c.events.length), e.nome).toBe(false)
     }
   }, 60_000)
 })
