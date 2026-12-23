@@ -1,0 +1,69 @@
+# Arquitetura
+
+O app roda inteiro no navegador. A API guarda uma cópia do treino para quem cria conta; sem ela, tudo continua funcionando.
+
+## Camadas
+
+Cada pasta só importa das que estão abaixo dela.
+
+```
+main.tsx, App.tsx        abre o app, escolhe a tela, adota a guitarra ligada no cabo
+  pages/                 uma tela por rota
+    ui/                  componentes e hooks
+      three/             guitarra e ícones 3D
+      conta/             login e sincronização
+        log/             registro de treino (IndexedDB)
+          state/         progresso (Zustand + localStorage)
+            data/        lições, músicas, exercícios, prêmios
+            audio/       som, microfone, avaliação
+              music/     notas, acordes, cifra, evolução: regra pura
+```
+
+O que cada uma pode importar está em `tests/arquitetura.test.ts`, que falha se alguém furar. A lista `DIVIDA` guarda as exceções que já existiam; o [plano](plano-refactoring.md) diz quando cada uma sai.
+
+| Pasta | Pode | Não pode |
+| --- | --- | --- |
+| `music` | funções puras sobre notas, tempo e progresso | React, navegador, Zustand |
+| `data` | conteúdo escrito à mão e buscas nele | guardar estado |
+| `audio` | Web Audio, detecção e avaliação | saber que tela está aberta |
+| `state` | guardar e ler o progresso | desenhar |
+| `ui` | desenhar e reagir | conter regra que daria para testar sem tela |
+| `pages` | montar a tela da rota | ser importada por `ui` |
+
+## Do dedo ao resultado
+
+```
+guitarra ─► mic ─► quadros de 8192 amostras ─► Judge ─► Outcome ─► tela
+             │     com nível e palhetada         ▲          └────► log
+             └─► retorno (som no fone)           │
+Chart ─► Transport ─► engine (banda e guia) ─────┘
+          relógio do áudio
+```
+
+1. `audio/mic.ts` abre a entrada uma vez e a divide entre quem estiver ouvindo. Um AudioWorklet entrega blocos seguidos de 1024 amostras, cada um com o horário exato.
+2. `audio/transport.ts` agenda a banda e diz em que tempo da música estamos, sempre pelo relógio do áudio ([ADR 2](adr/0002-relogio-do-audio.md)).
+3. `audio/judge.ts` compara o que soou com o `Chart` e aprende o atraso do aparelho. Não sabe de onde vem o som: nos testes, vem de uma fita sintetizada.
+4. `ui/usePlayer.ts` liga tudo à tela.
+
+O que muda a cada quadro (posição da música, medidor) passa por `Signal` ou direto no DOM, sem renderizar o React.
+
+### Escutar a guitarra
+
+Componentes usam `useEscuta(on, onFrame, onErro)`, que abre a entrada, fecha ao sair e avisa por `onErro` se ela não abrir ou se o cabo sair no meio. Dois lugares falam direto com `mic`: `usePlayer`, até a fase 3 do plano, e `useRetorno`, que só mantém a entrada aberta para o som no fone. Ver [ADR 8](adr/0008-um-caminho-para-o-microfone.md).
+
+## Onde o treino fica
+
+| O quê | Onde | Quem cuida |
+| --- | --- | --- |
+| Progresso (`Save`) | `localStorage` | `state/store.ts` |
+| Cada nota tocada e o resumo por habilidade | IndexedDB | `log/log.ts` |
+| Afinação conferida | `localStorage`, só deste aparelho | `state/afinacao.ts` |
+| Vínculo com a conta | `localStorage` | `conta/conta.ts` |
+
+Com conta, `conta.ts` junta o progresso em três vias (a última cópia comum, a daqui e a do servidor) e manda os eventos em lotes. O servidor recusa quem não leu a última versão, e o app junta de novo ([ADR 1](adr/0001-funciona-sem-servidor.md)).
+
+`mudanca.ts` traz o treino do endereço antigo antes de o app carregar.
+
+## API
+
+Um pacote Go só, em `api/`, com um arquivo por assunto: `conta.go`, `progresso.go`, `eventos.go`, `leitura.go`, `limites.go`. O formato dos eventos existe nos dois lados; `api/testdata` tem os casos que os testes do app e da API conferem.
