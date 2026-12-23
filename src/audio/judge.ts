@@ -17,10 +17,13 @@ const GREAT = 0.075
 /** Até aqui dá para dizer "a nota estava certa, mas fora do tempo". */
 const REACH = 0.3
 
+/** Segundos depois da batida para dizer que uma corda falhou. */
+const CONFIRMA = 0.36
+
 /** A palhetada aconteceu em algum ponto do bloco que a revelou: em média, no meio dele. */
 export const ONSET_BACK = 0.012
 
-type Heard = { off: number; at: number; raw: number; wrong: Map<string, number>; right: number; before: Float32Array | null; certa?: Outcome; fechada?: boolean }
+type Heard = { off: number; at: number; raw: number; wrong: Map<string, number>; right: number; before: Float32Array | null; certa?: Outcome; fechada?: boolean; /** Uma corda parece ter falhado: falta confirmar. */ duvida?: boolean }
 
 /**
  * Corda grave do acorde anterior soando por baixo: F5 seguido de C5 continua com cara de F5. Se tudo que entrou agora
@@ -167,7 +170,6 @@ export class Judge {
     // O que soar daqui em diante é desta nota: a errada de antes não pode pegar carona na certa de agora.
     this.heard.forEach((h, k) => h && k !== i && !this.outcomes[k] && (h.certa ? this.settle(k, h.certa) : (h.fechada = true)))
     this.heard[i] = { off, at: now, raw: at, wrong: new Map(), right: 0, before: null }
-    if (Math.abs(off) <= WINDOW) this.learn(off)
   }
 
   /**
@@ -204,12 +206,24 @@ export class Judge {
       const since = now - h.at
       if (h.certa) {
         // Já se sabe que era esta. Quando a janela só tiver som novo, dá para olhar corda por corda.
-        if (since >= samples.length / rate + 0.015) this.settle(i, this.detalhe(e, h, samples, rate))
+        if (since < samples.length / rate + 0.015) continue
+        // Mão devagar leva 0,1 s para passar pelas cordas, e a última ainda não encheu a janela. Se algo parece ter
+        // falhado, a leitura que vale é a de depois.
+        if (h.duvida && since < CONFIRMA) continue
+        const o = this.detalhe(e, h, samples, rate)
+        if (o.deslize && !h.duvida) h.duvida = true
+        else this.settle(i, o)
         continue
       }
       if (e.notes.length === 1) this.single(i, e, h, since, samples, rate)
       else this.many(i, e, h, since, samples, rate)
     }
+  }
+
+  /** Só a nota certa ensina o atraso: aprender com a errada, num trecho cheio, empurrava o relógio até nada mais bater. */
+  private acertou(h: Heard) {
+    h.certa = this.timed(h.off)
+    if (Math.abs(h.off) <= WINDOW) this.learn(h.off)
   }
 
   private single(i: number, e: ChartEvent, h: Heard, since: number, samples: Float32Array, rate: number) {
@@ -221,7 +235,7 @@ export class Judge {
     if (!n) return
     const bent = e.tech === 'b' && n.midi - target > 0 && n.midi - target <= 2
     if (n.ok || bent) {
-      if (++h.right >= 2) h.certa = this.timed(h.off)
+      if (++h.right >= 2) this.acertou(h)
       return
     }
     // O espectro às vezes dá o nome do harmônico. Com uma nota só soando clara, o período dela não se engana.
@@ -238,7 +252,7 @@ export class Judge {
     // Corda solta de antes ainda vibrando suja o som: olha também só o que entrou agora.
     const fresh = gained(h.before!, own)
     if (looksLike(e, chromaOf(own, rate / SNAP), CHORD_OK * 0.7) || looksLike(e, chromaOf(fresh, rate / SNAP), CHORD_OK) || (e.chord && encaixa(e.chord, chromaOf(own, rate / SNAP), chromaOf(fresh, rate / SNAP)))) {
-      h.certa = this.timed(h.off)
+      this.acertou(h)
       return
     }
     const other = e.chord ? this.otherChord(e.chord, samples, rate) : null
