@@ -1,5 +1,5 @@
 import { DEGREES, dominantOf, FIFTHS, harmonicField, mod12, pitch, SCALES, scalePitches, spellChord, spellScale } from '../../music/escalas'
-import { caminho, choice, cifras, com, int, KEYS, pick, raiz, run, shuffle } from './ajuda'
+import { caminho, choice, cifras, com, int, KEYS, pick, raiz, run, shuffle, tex } from './ajuda'
 import type { Theme } from './tipos'
 
 /** Tons de guitarra, com poucos acidentes. */
@@ -71,7 +71,7 @@ export const progressoes: Theme = {
       ],
       perguntas: {
         compasso: (r) => { const k = pick(r, ABERTOS); const n = int(r, 0, 11); const c = setimas(k); return com(choice(r, `Blues básico em ${k}. Que acorde toca no compasso ${n + 1}?`, c[BLUES[n]], [c[0], c[3], c[4], c[1]], `Três frases: ${[0, 4, 8].map((i) => BLUES.slice(i, i + 4).map((g) => c[g]).join(' ')).join(', depois ')}.`), cifras(BLUES.map((g) => c[g]), { passo: 0.36 })) },
-        contar: (r) => { const g = pick(r, [0, 3, 4]); return com({ t: 'numero', pergunta: `No blues básico, quantos dos doze compassos ficam no ${DEGREES[g]}7?`, certa: BLUES.filter((x) => x === g).length, explica: 'São 8 no I, 3 no IV e 1 no V: 8 + 3 + 1 = 12.' }, { clip: DOZE, passo: 0.36, nomes: BLUES.map((x) => DEGREES[x]) }) },
+        contar: (r) => { const g = pick(r, [0, 3, 4]); return com({ t: 'numero', pergunta: `No blues básico, quantos dos doze compassos ficam no ${DEGREES[g]}7?`, certa: BLUES.filter((x) => x === g).length, explica: tex`São 8 no I, 3 no IV e 1 no V: $8 + 3 + 1 = \dest{12}$.` }, { clip: DOZE, passo: 0.36, nomes: BLUES.map((x) => DEGREES[x]) }) },
         fim: (r) => { const k = pick(r, ABERTOS); const c = setimas(k); const certa = BLUES.slice(8).map((g) => c[g]); return com({ t: 'montar', pergunta: `Monte a última frase do blues básico em ${k}`, pecas: shuffle(r, certa), certa, explica: `V IV I I: ${certa.join(' ')}. A tensão chega no compasso 9 e desce até a casa.` }, cifras(certa, RODA)) },
         'nota-azul': (r) => { const k = pick(r, [...ABERTOS, 'B']); return { t: 'teclado', pergunta: `Toque a nota azul de ${k}`, alvo: [mod12(pitch(k) + 6)], ordem: false, dado: [pitch(k)], explica: `Seis semitons acima de ${k}, entre a 4ª e a 5ª: ${spellScale(k, 'blues')[3]}.` } },
         escala: (r) => { const k = pick(r, ABERTOS); return { t: 'relogio', pergunta: `Marque as seis notas da escala de blues de ${k}`, alvo: scalePitches(pitch(k), 'blues'), dado: [pitch(k)], explica: `${spellScale(k, 'blues').join(' ')}. Passos 3 2 1 1 3 2.` } },
