@@ -13,7 +13,8 @@ import { ChordDiagram } from '../ChordDiagram'
 import { Glyph } from '../Glyph'
 import { LevelBars } from '../InputPicker'
 import { Avaliador, Fim, Preparo } from './Moldura'
-import { useBaralho, useEscuta, useEspaco, useGuardar, useLista, useOuvir, useRelogio } from './rodada'
+import { useBaralho, useEspaco, useGuardar, useLista, useRelogio } from './rodada'
+import { useEscuta, useOuvir } from '../useEscuta'
 
 const VAZIO: never[] = []
 const PRIMEIROS = ['Em', 'E', 'Am']

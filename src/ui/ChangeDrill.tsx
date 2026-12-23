@@ -11,7 +11,8 @@ import { Glyph } from './Glyph'
 import { chordMarks, fretRange, Guitar3D, type GuitarHandle } from './Guitar3D'
 import { useLatest } from './hooks'
 import { InputButton } from './InputPicker'
-import { useEscuta, useOuvir, useRelogio } from './treino/rodada'
+import { useRelogio } from './treino/rodada'
+import { useEscuta, useOuvir } from './useEscuta'
 
 export const changeKey = (a: string, b: string) => [a, b].sort().join(' / ')
 
