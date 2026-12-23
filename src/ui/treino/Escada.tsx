@@ -6,6 +6,7 @@ import { BPM_MAX, BPM_MIN, erros, ERROS, foiLimpa, juizDe, melhorVolta, novaEsca
 import { alvo, largada, type Feito, type Juiz } from '../../music/evolucao'
 import { log } from '../../log/log'
 import { useStore } from '../../state/store'
+import { BotaoAmpli } from '../Ampli'
 import { Glyph } from '../Glyph'
 import { Estrada } from '../hud/Estrada'
 import type { Mode } from '../../audio/modo'
@@ -160,7 +161,7 @@ export function Escada({ e, variante, onSair }: { e: ExercicioEscada; variante?:
         <span className="lives" title="Erros que ainda cabem"><Picks n={ERROS - erros(s.voltas)} size={24} /></span>
       </div>
       <p className={`ladder-says ${last && !mudo ? (last.limpa ? 'ok' : 'no') : ''}`} aria-live="polite">{says}</p>
-      <Estrada canGuide={mode !== 'mic' || cable} input={mode === 'mic' ? <InputButton listening={playing} /> : null}
+      <Estrada canGuide={mode !== 'mic' || cable} input={<>{mode === 'mic' && <InputButton listening={playing} />}<BotaoAmpli /></>}
         s={{ ...hud, c: { ...c, toggle: playing ? c.toggle : go, step: (d) => setS({ ...s, bpm: Math.min(teto, Math.max(BPM_MIN, s.bpm + d * PASSO)) }), slowest: playing || s.bpm <= BPM_MIN, fastest: playing || s.bpm >= teto, loop: false, setLoop: () => {} } }} />
       {mode === 'toque' && playing && <button className="tap-pad" onPointerDown={tap}>Bata aqui no ritmo<span className="only-mouse">, ou use a barra de espaço</span></button>}
       {ask && (

@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { sliceChart, type Chart } from '../music/chart'
 import { log } from '../log/log'
 import { useStore } from '../state/store'
+import { BotaoAmpli } from './Ampli'
 import { Glyph } from './Glyph'
 import { Estrada } from './hud/Estrada'
 import type { Mode } from '../audio/modo'
@@ -24,7 +25,7 @@ export function Player({ chart: full, onDone, onEvent, children }: Props) {
   const cable = useStore((s) => s.cabo)
   const { hud, last, result, error, tap, start, setMode, setSpeed, stop } = usePlayer(chart, part ? { trecho: [part.from, part.to] } : { onEvent })
   const { tally, playing, c } = hud
-  const input = c.mode === 'mic' ? <InputButton listening={playing} /> : null
+  const input = <>{c.mode === 'mic' && <InputButton listening={playing} />}<BotaoAmpli /></>
   const again = <button className="link" onClick={() => void start()}><Glyph name="repetir" size={18} /> Tocar outra vez</button>
   const spot = result?.spot
   const done = (score: number) => onDone(score, { mode: c.mode, bpm: Math.round(chart.bpm * c.speed), ...(result?.score == null ? {} : { de: [tally.otimo + tally.bom, tally.otimo + tally.bom + tally.erro] as [number, number] }) })

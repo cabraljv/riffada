@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { engine } from '../audio/engine'
 import { EMPTY_TALLY, Judge, ONSET_BACK, worstSpot, type Outcome, type Spot, type Tally, type Verdict } from '../audio/judge'
 import { mic, micError } from '../audio/mic'
+import { retorno } from '../audio/retorno'
 import { log } from '../log/log'
 import { useStore } from '../state/store'
 import { Transport } from '../audio/transport'
@@ -104,6 +105,8 @@ export function usePlayer(chart: Chart, { onEvent, trecho, onPlay }: Opcoes = {}
     frame.emit(0)
   }, [halt, frame])
   useEffect(() => () => halt(), [halt])
+  // A guitarra no fone já fica com o som da música assim que ela abre.
+  useEffect(() => retorno.tocar(chart.tone), [chart.tone])
   const fresh = useCallback(() => {
     setResult(null)
     setTally(EMPTY_TALLY)
