@@ -156,7 +156,7 @@ function Find({ step, onDone }: { step: Extract<Step, { t: 'ache' }>; onDone: Do
         <p aria-live="polite">{over ? (miss === 0 ? 'Todas de primeira.' : `Com ${miss} ${miss === 1 ? 'erro' : 'erros'} no caminho.`) : msg || (ouvindo ? 'Toque na sua guitarra ou direto na guitarra 3D.' : 'Toque direto na guitarra 3D.')}</p>
         <div className="string-check">{step.alvos.map((_, k) => <span key={k} className={k < i ? 'ok' : k === i ? 'now' : ''}>{k < i ? <Glyph name="certo" size={18} /> : k + 1}</span>)}</div>
         {!over && ouvir && <InputButton listening={ouvindo} trocavel />}
-        {surdo && <p className="error" role="alert">{surdo}</p>}
+        {surdo && <><p className="error" role="alert">{surdo}</p><button className="pill" onClick={() => setSurdo('')}>Tentar de novo</button></>}
         {over && <button className="btn" onClick={() => onDone(Math.max(0.4, 1 - miss * 0.12))}>Continuar</button>}
       </div>
     </div>
