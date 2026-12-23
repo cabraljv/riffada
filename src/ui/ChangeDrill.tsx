@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { CHORD_OK, chordMatch, chroma } from '../audio/detect'
+import { ChordEar } from '../audio/chord-ear'
 import { engine } from '../audio/engine'
-import { mic, micError } from '../audio/mic'
+import { chaveDe } from '../data/exercicios'
 import { chordNotes } from '../music/chart'
 import { log } from '../log/log'
 import { useStore } from '../state/store'
@@ -9,6 +9,8 @@ import { ChordDiagram } from './ChordDiagram'
 import { Glyph } from './Glyph'
 import { chordMarks, fretRange, Guitar3D, type GuitarHandle } from './Guitar3D'
 import { useLatest } from './hooks'
+import { InputButton } from './InputPicker'
+import { useEscuta, useOuvir, useRelogio } from './treino/rodada'
 
 export const changeKey = (a: string, b: string) => [a, b].sort().join(' / ')
 
@@ -19,10 +21,11 @@ export function ChangeDrill({ pair, seconds = 60, goal, tip, onDone }: { pair: [
   const best = useStore((s) => s.trocas[key] ?? 0)
   const record = useStore((s) => s.recordChange)
   const practiced = useStore((s) => s.practiced)
+  const guardar = useStore((s) => s.logAttempt)
   const [state, setState] = useState<'pronto' | 'valendo' | 'fim'>('pronto')
-  const [left, setLeft] = useState(seconds)
   const [count, setCount] = useState(0)
-  const [useMic, setUseMic] = useState(false)
+  const [useMic, setUseMic] = useOuvir()
+  const [ear] = useState(() => new ChordEar())
   const [prize, setPrize] = useState<{ recorde: boolean; fas: number } | null>(null)
   const [error, setError] = useState('')
   const guitar = useRef<GuitarHandle>(null)
@@ -35,8 +38,17 @@ export function ChangeDrill({ pair, seconds = 60, goal, tip, onDone }: { pair: [
     return (r[1] <= 4 ? [1, 4] : r) as [number, number]
   }, [a, b])
 
+  const listening = useEscuta(state === 'valendo' && useMic, (f) => {
+    if (ear.feed(f, ref.current.now, [])?.ok) ref.current.change()
+  }, (msg) => {
+    setError(msg)
+    setState('pronto')
+  })
+  // O minuto só corre com a entrada aberta: a pergunta de permissão não come o tempo.
+  const running = state === 'valendo' && (!useMic || listening)
+
   const change = () => {
-    if (state !== 'valendo') return
+    if (!running) return
     guitar.current?.strum(chordNotes(now), !useMic)
     times.current.push(Math.round(performance.now()))
     setCount((c) => c + 1)
@@ -51,44 +63,23 @@ export function ChangeDrill({ pair, seconds = 60, goal, tip, onDone }: { pair: [
     practiced(b, clean)
     const t = times.current
     log.ev({ tipo: 'troca', de: a, para: b, como: useMic ? 'ouvido' : 'toque', trocas: n, segundos: seconds, intervalos: t.slice(1).map((x, k) => x - t[k]) })
+    if (n > 0) guardar(chaveDe('trocas', key), { v: Math.round((n * 60) / seconds), juiz: useMic ? 'mic' : 'livre' }, false)
     setPrize(record(key, n))
   }
-  const end = useLatest(finish)
+  const left = useRelogio(running, seconds, finish, () => {
+    setError('O minuto parou porque você saiu da tela.')
+    setState('pronto')
+  })
 
+  // Um clique por segundo dá o pulso; ouvindo a guitarra ele atrapalharia.
   useEffect(() => {
-    if (state !== 'valendo') return
-    const t0 = performance.now()
+    if (!running || useMic) return
     let click = Math.ceil(engine.now)
     const id = setInterval(() => {
-      const rest = seconds - (performance.now() - t0) / 1000
-      setLeft(Math.max(0, rest))
-      while (!useMic && click < engine.now + 0.2) engine.click(click++, false)
-      if (rest <= 0) end.current()
+      while (click < engine.now + 0.2) engine.click(click++, false)
     }, 100)
     return () => clearInterval(id)
-  }, [state, seconds, end, useMic])
-
-  useEffect(() => {
-    if (state !== 'valendo' || !useMic) return
-    let stop: (() => void) | null = null
-    let gone = false
-    let good = 0
-    let last = 0
-    mic.listen((f) => {
-      if (f.at - last < 0.05) return
-      last = f.at
-      good = f.level > 0.008 && chordMatch(chroma(f.samples, f.rate), ref.current.now) >= CHORD_OK ? good + 1 : 0
-      if (good === 2) ref.current.change()
-    }).then((s) => (gone ? s() : (stop = s)), (e) => {
-      setError(micError(e))
-      setUseMic(false)
-      setState('pronto')
-    })
-    return () => {
-      gone = true
-      stop?.()
-    }
-  }, [state, useMic, ref])
+  }, [running, useMic])
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -112,7 +103,7 @@ export function ChangeDrill({ pair, seconds = 60, goal, tip, onDone }: { pair: [
     setError('')
     times.current = []
     setCount(0)
-    setLeft(seconds)
+    ear.reset()
     setPrize(null)
     setState('valendo')
   }
@@ -130,7 +121,7 @@ export function ChangeDrill({ pair, seconds = 60, goal, tip, onDone }: { pair: [
         {state === 'fim' && prize ? (
           <div className="player-result" role="status">
             <h3>{count} trocas em {seconds} segundos</h3>
-            <p>{prize.recorde ? 'Novo recorde seu.' : `Seu recorde é ${best}.`} {count >= goal ? 'Meta batida.' : `A meta desta lição é ${goal}, mas ela pode esperar.`} Você ganhou {prize.fas} fãs.</p>
+            <p>{prize.recorde ? 'Novo recorde seu.' : `Seu recorde é ${best}.`} {count >= goal ? 'Meta batida.' : `A meta é ${goal}, e ela pode esperar.`} Você ganhou {prize.fas} fãs.</p>
             <div className="row">
               <button className="btn btn-line" onClick={begin}><Glyph name="repetir" /> De novo</button>
               <button className="btn" onClick={() => onDone(Math.min(1, 0.4 + (0.6 * count) / goal))}>Continuar</button>
@@ -138,7 +129,7 @@ export function ChangeDrill({ pair, seconds = 60, goal, tip, onDone }: { pair: [
           </div>
         ) : state === 'valendo' ? (
           <>
-            <div className="drill-score"><strong>{count}</strong><span>{Math.ceil(left)} s</span></div>
+            <div className="drill-score"><strong>{count}</strong><span>{running ? `${Math.ceil(left)} s` : 'Abrindo a entrada'}</span></div>
             <div className="meter"><i style={{ transform: `scaleX(${left / seconds})` }} /></div>
             {useMic ? <p className="hint">Toque o {now}. O app conta sozinho quando reconhece.</p> : <button className="tap-pad" onPointerDown={change} onKeyDown={(e) => { if (e.key === 'Enter') change() }}>Troquei para {other}</button>}
           </>
@@ -147,6 +138,7 @@ export function ChangeDrill({ pair, seconds = 60, goal, tip, onDone }: { pair: [
             <p className="tip">{tip}</p>
             <p>Bata um acorde, troque, bata o outro. A cada troca limpa, toque no botão ou na barra de espaço. Meta: {goal} trocas.{best > 0 && ` Seu recorde: ${best}.`}</p>
             <label data-precisa="aparelho" className="switch"><input type="checkbox" checked={useMic} onChange={(e) => setUseMic(e.target.checked)} /> Contar ouvindo a guitarra</label>
+            {useMic && <InputButton listening={false} />}
             <button className="btn" onClick={begin}>Começar o minuto</button>
           </>
         )}

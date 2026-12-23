@@ -3,6 +3,9 @@ import { persist } from 'zustand/middleware'
 import { LESSONS, lessonById } from '../data/curriculum'
 import { THEORY } from '../data/teoria'
 import { GUITARS, rankFor, TROPHIES, type Trophy } from '../data/rewards'
+import { anota } from '../music/cartas'
+import { feito, guarda, type Feito, type Tentativa } from '../music/evolucao'
+import { setlist as planToday } from '../music/setlist'
 import { dayKey, EMPTY, picksFor, streak, totalSeconds, type ImportedSong, type Save } from './progress'
 
 export type Notice = { id: number; tipo: 'trofeu'; trofeu: Trophy } | { id: number; tipo: 'nivel'; nome: string } | { id: number; tipo: 'guitarra'; nome: string } | { id: number; tipo: 'meta'; fas: number }
@@ -22,6 +25,10 @@ type State = Save & {
   editSong: (id: string, p: Partial<ImportedSong>) => void
   removeSong: (id: string) => void
   checkSetlist: (item: string) => void
+  planSetlist: () => void
+  /** Guarda a tentativa e devolve o que ela significou. `fas: false` quando o prêmio já saiu por outro caminho. */
+  logAttempt: (key: string, t: Omit<Tentativa, 'em'>, prize?: boolean) => { feito: Feito; fas: number }
+  logCards: (cards: { chave: string; s: number }[]) => void
   set: (p: Partial<Pick<Save, 'guitarra' | 'canhoto' | 'capo' | 'meta' | 'entrada' | 'cabo' | 'avaliar'>>) => void
   restore: (s: Save) => void
   reset: () => void
@@ -169,9 +176,26 @@ export const useStore = create<State>()(
         checkSetlist: (item) => {
           const { setlist } = get()
           const dia = dayKey()
-          const feitos = setlist.dia === dia ? setlist.feitos : []
-          if (!feitos.includes(item)) set({ setlist: { dia, feitos: [...feitos, item] } })
+          const now = setlist.dia === dia ? setlist : { dia, feitos: [] }
+          if (!now.feitos.includes(item)) set({ setlist: { ...now, feitos: [...now.feitos, item] } })
         },
+        planSetlist: () => {
+          const { setlist } = get()
+          const dia = dayKey()
+          if (setlist.dia === dia && setlist.plano) return
+          set({ setlist: { dia, feitos: setlist.dia === dia ? setlist.feitos : [], plano: planToday(getSave()) } })
+        },
+        logAttempt: (key, t, prize = true) => {
+          const { treinos } = get()
+          const list = treinos[key] ?? []
+          const novo = { ...t, em: Date.now() }
+          const f = feito(list, novo)
+          const fas = prize ? 10 + (f === 'recorde' ? 10 : f === 'primeira' ? 5 : 0) : 0
+          set({ treinos: { ...treinos, [key]: guarda(list, novo) } })
+          if (prize) award(fas)
+          return { feito: f, fas }
+        },
+        logCards: (cards) => set({ ritmos: cards.reduce((r, c) => anota(r, c.chave, c.s), get().ritmos) }),
         set: (p) => set(p),
         restore: (s) => set({ ...s, avisos: [] }),
         reset: () => set({ ...EMPTY, avisos: [] }),

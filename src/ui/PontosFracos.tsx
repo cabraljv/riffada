@@ -22,6 +22,7 @@ const nome = (h: Habilidade) => {
   const resto = h.k.slice(h.k.indexOf(':') + 1)
   if (h.k.startsWith('acorde:')) return `${resto}, ${spokenChord(resto)}`
   if (h.k.startsWith('troca:')) return `Troca de ${resto.replace('>', ' para ')}`
+  if (h.k.startsWith('nota:')) return `${resto.split('/')[1]} na ${resto[0]}ª corda`
   return theoryById(resto.split('#')[0])?.titulo ?? resto
 }
 /** O detalhe mais útil: o que soa no lugar, ou se é questão de tempo. */
@@ -38,7 +39,7 @@ function porque(h: Habilidade): string {
 export function PontosFracos({ titulo = 'Onde você mais erra', max = 6 }: { titulo?: string; max?: number }) {
   const all = useHabilidades()
   if (!all) return null
-  const lista = [...fracos(all, 'acorde'), ...fracos(all, 'troca'), ...fracos(all, 'teoria', 5, 0.7)].sort((a, b) => recente(a) - recente(b)).slice(0, max)
+  const lista = [...fracos(all, 'acorde'), ...fracos(all, 'troca'), ...fracos(all, 'nota', 5), ...fracos(all, 'teoria', 5, 0.7)].sort((a, b) => recente(a) - recente(b)).slice(0, max)
   if (!lista.length) return null
   return (
     <section>

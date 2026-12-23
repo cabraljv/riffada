@@ -34,6 +34,17 @@ describe('juntar dois aparelhos', () => {
     expect(juntar(s({}), s({ entrada: cube, cabo: true }), s({ canhoto: true, meta: 30, entrada: { id: 'z', nome: 'outro' } }))).toMatchObject({ canhoto: true, meta: 30, entrada: cube, cabo: true })
     expect(juntar(s({ meta: 30 }), s({ meta: 45 }), s({ meta: 30 })).meta).toBe(45)
   })
+  it('histórico de treino: une as tentativas dos dois, sem repetir', () => {
+    const t = (em: number, v: number) => ({ em, v, juiz: 'mic' as const })
+    const base = s({ treinos: { aranha: [t(1, 60)] } })
+    const r = juntar(base, s({ treinos: { aranha: [t(1, 60), t(5, 70)] } }), s({ treinos: { aranha: [t(1, 60), t(3, 65)], galope: [t(2, 80)] } }))
+    expect(r.treinos.aranha.map((x) => x.v)).toEqual([60, 65, 70])
+    expect(r.treinos.galope).toHaveLength(1)
+  })
+  it('plano do dia: junta os feitos e não perde o plano', () => {
+    const plano = [{ id: 'afinar', titulo: 'Afinar', texto: '', minutos: 1, rota: ['treino', 'afinador'], icon: 'afinador' as const }]
+    expect(juntar(null, s({ setlist: { dia: 'd', feitos: ['a'] } }), s({ setlist: { dia: 'd', feitos: ['b'], plano } })).setlist).toEqual({ dia: 'd', feitos: ['a', 'b'], plano })
+  })
   it('junto com ele mesmo não muda nada', () => {
     const x = s({ fas: 50, dias: { a: 10 }, musicas: [musica('m', 1)], lessons: { l: licao(2, 3) }, setlist: { dia: 'd', feitos: ['a'] } })
     expect(juntar(x, x, x)).toEqual(x)

@@ -149,4 +149,7 @@ SELECT conta_id, 'teoria:' || (dados ->> 'habilidade'), t, NULL, NULL, dados -> 
 FROM eventos WHERE tipo = 'teoria' AND jsonb_typeof(dados -> 'certa') = 'boolean' AND jsonb_typeof(dados -> 'habilidade') = 'string'
 UNION ALL
 SELECT conta_id, 'acorde:' || (dados ->> 'acorde'), t, NULL, NULL, dados -> 'ok' = 'true', false, NULL, dados ->> 'soou', NULL, NULL
-FROM eventos WHERE tipo = 'acorde' AND dados ->> 'como' = 'ouvido' AND jsonb_typeof(dados -> 'ok') = 'boolean' AND jsonb_typeof(dados -> 'acorde') = 'string';
+FROM eventos WHERE tipo = 'acorde' AND dados ->> 'como' = 'ouvido' AND jsonb_typeof(dados -> 'ok') = 'boolean' AND jsonb_typeof(dados -> 'acorde') = 'string'
+UNION ALL
+SELECT conta_id, 'nota:' || (dados ->> 'corda') || '/' || (dados ->> 'nota'), t, NULL, NULL, dados -> 'ok' = 'true', false, NULL, dados ->> 'soou', NULL, NULL
+FROM eventos WHERE tipo = 'braco' AND jsonb_typeof(dados -> 'ok') = 'boolean' AND jsonb_typeof(dados -> 'corda') = 'number' AND jsonb_typeof(dados -> 'nota') = 'string';

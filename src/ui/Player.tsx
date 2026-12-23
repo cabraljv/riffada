@@ -14,7 +14,7 @@ const FEEL = [
   { nota: 1, nome: 'Saiu limpo' },
 ]
 const MODES: [Mode, string][] = [['livre', 'Só tocar'], ['toque', 'Bater no ritmo'], ['mic', 'Ouvir minha guitarra']]
-type Props = { chart: Chart; onDone: (score: number) => void; onEvent?: (index: number) => void; children?: ReactNode }
+type Props = { chart: Chart; onDone: (score: number, como: { mode: Mode; bpm: number; de?: [number, number] }) => void; onEvent?: (index: number) => void; children?: ReactNode }
 
 /** Toca um chart na Estrada, avalia e, no fim, oferece treinar só o trecho que falhou. */
 export function Player({ chart: full, onDone, onEvent, children }: Props) {
@@ -22,11 +22,12 @@ export function Player({ chart: full, onDone, onEvent, children }: Props) {
   const part = piece?.of === full ? piece : null
   const chart = useMemo(() => (part ? sliceChart(full, part.from, part.to) : full), [full, part])
   const cable = useStore((s) => s.cabo)
-  const { hud, last, result, error, tap, start, setMode, setSpeed, stop } = usePlayer(chart, part ? undefined : onEvent, useMemo(() => (part ? [part.from, part.to] : undefined), [part]))
+  const { hud, last, result, error, tap, start, setMode, setSpeed, stop } = usePlayer(chart, part ? { trecho: [part.from, part.to] } : { onEvent })
   const { tally, playing, c } = hud
   const input = c.mode === 'mic' ? <InputButton listening={playing} /> : null
   const again = <button className="link" onClick={() => void start()}><Glyph name="repetir" size={18} /> Tocar outra vez</button>
   const spot = result?.spot
+  const done = (score: number) => onDone(score, { mode: c.mode, bpm: Math.round(chart.bpm * c.speed), ...(result?.score == null ? {} : { de: [tally.otimo + tally.bom, tally.otimo + tally.bom + tally.erro] as [number, number] }) })
   const bars = (f: number, t: number) => `os compassos ${f + 1} e ${t}`
   return (
     <div className="player">
@@ -49,9 +50,9 @@ export function Player({ chart: full, onDone, onEvent, children }: Props) {
           ) : result.score === null ? (
             <>
               <h3>Como foi?</h3>
-              <p>Seja honesto. Isso decide o que volta para a revisão.</p>
+              <p>Responda com sinceridade. Isso decide o que volta para a revisão.</p>
               <div className="row">
-                {FEEL.map((f) => <button key={f.nome} className="btn btn-line" onClick={() => { log.ev({ tipo: 'autoavaliacao', tid: last.current, alvo: 'tocar', nota: f.nota }); onDone(f.nota) }}>{f.nome}</button>)}
+                {FEEL.map((f) => <button key={f.nome} className="btn btn-line" onClick={() => { log.ev({ tipo: 'autoavaliacao', tid: last.current, alvo: 'tocar', nota: f.nota }); done(f.nota) }}>{f.nome}</button>)}
               </div>
               {again}
             </>
@@ -60,7 +61,7 @@ export function Player({ chart: full, onDone, onEvent, children }: Props) {
               <h3>{result.score >= 0.85 ? 'Demolidor' : result.score >= 0.55 ? 'Está ganhando corpo' : 'Baixe a velocidade e tente de novo'}</h3>
               <p>{Math.round(result.score * 100)}% no alvo: {tally.otimo} em cheio, {tally.bom} quase no tempo, {tally.erro} {tally.erro === 1 ? 'errada' : 'erradas'}. Maior sequência: {tally.melhor}.</p>
               <div className="row">
-                {part ? <button className="btn" onClick={() => setPiece(null)}>Voltar para a música inteira</button> : <button className="btn" onClick={() => onDone(result.score!)}>Continuar</button>}
+                {part ? <button className="btn" onClick={() => setPiece(null)}>Voltar para a música inteira</button> : <button className="btn" onClick={() => done(result.score!)}>Continuar</button>}
                 {!part && spot && (
                   <button className="btn btn-line" onClick={() => { setSpeed(0.6); setPiece({ ...spot, of: full }) }}>Treinar {bars(spot.from, spot.to)}, devagar</button>
                 )}

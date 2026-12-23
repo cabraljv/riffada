@@ -38,8 +38,15 @@ function useStageView(chart: Chart, index: number) {
 }
 
 type Tentativa = { tid: string; t0: number }
+type Opcoes = {
+  onEvent?: (index: number) => void
+  /** Compassos [de, até) da música, quando o chart é só um pedaço. */
+  trecho?: [number, number]
+  /** Troca o que a barra de espaço faz fora do ritmo, para quem controla as voltas por conta própria. */
+  onToggle?: () => void
+}
 
-export function usePlayer(chart: Chart, onEvent?: (index: number) => void, trecho?: [number, number]) {
+export function usePlayer(chart: Chart, { onEvent, trecho, onToggle }: Opcoes = {}) {
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(0.8)
   const [loop, setLoop] = useState(false)
@@ -63,6 +70,9 @@ export function usePlayer(chart: Chart, onEvent?: (index: number) => void, trech
   const attempt = useRef<Tentativa>(null)
   /** Última tentativa, para ligar a autoavaliação a ela. */
   const last = useRef('')
+  const run = useRef(0)
+  /** Atraso do aparelho já aprendido: vale para a próxima volta no mesmo modo. */
+  const lag = useRef<{ mode: Mode; s: number } | null>(null)
   const latest = useLatest({ onEvent, mode })
   const [frame] = useState(() => new Signal<[number]>())
   const [outcome] = useState(() => new Signal<[number, Outcome | null]>())
@@ -79,6 +89,7 @@ export function usePlayer(chart: Chart, onEvent?: (index: number) => void, trech
 
   const halt = useCallback(() => {
     close(false)
+    run.current++
     transport.current?.stop()
     stopMic.current?.()
     stopMic.current = null
@@ -117,6 +128,7 @@ export function usePlayer(chart: Chart, onEvent?: (index: number) => void, trech
   }, [guide, drums, click, mode, cable, playing])
 
   const start = async () => {
+    const id = ++run.current
     setError('')
     fresh()
     engine.start()
@@ -124,11 +136,20 @@ export function usePlayer(chart: Chart, onEvent?: (index: number) => void, trech
     let listen: ((f: { samples: Float32Array; rate: number; onset: boolean; at: number }) => void) | null = null
     if (mode === 'mic') {
       try {
-        stopMic.current = await mic.listen((f) => {
+        const off = await mic.listen((f) => {
           if (f.onset) touchActivity()
           listen?.(f)
         })
+        // A pessoa pode ter saído da tela enquanto o navegador pedia permissão.
+        if (id !== run.current) return off()
+        stopMic.current = off
+        mic.onLost = () => {
+          if (id !== run.current) return
+          rewind()
+          setError('A entrada de áudio foi desconectada. Ligue o cabo e toque de novo.')
+        }
       } catch (e) {
+        if (id !== run.current) return
         setError(micError(e))
         setMode('livre')
         using = 'livre'
@@ -143,10 +164,12 @@ export function usePlayer(chart: Chart, onEvent?: (index: number) => void, trech
       onEnd: () => {
         judge.current?.expire(Infinity)
         const score = scored && judge.current ? judge.current.score : null
-        close(true)
         const spot = scored && judge.current ? worstSpot(chart.events, judge.current.outcomes, chart.meter, chart.beats / chart.meter) : null
+        const mudo = scored && !judge.current?.awake
+        if (scored && judge.current && !mudo) lag.current = { mode: using, s: judge.current.delay }
+        close(true)
         rewind()
-        setResult({ score, spot, mudo: scored && !judge.current?.awake })
+        setResult({ score, spot, mudo })
       },
     })
     transport.current = t
@@ -163,7 +186,7 @@ export function usePlayer(chart: Chart, onEvent?: (index: number) => void, trech
           })
           setTally(judge.current!.tally)
           setCrowd((c) => Math.min(1, Math.max(0, c + MOOD[o.v])))
-        }, engine.latency)
+        }, lag.current?.mode === using ? lag.current.s : engine.latency)
       : null
     if (using === 'mic') {
       listen = (f) => {
@@ -225,7 +248,7 @@ export function usePlayer(chart: Chart, onEvent?: (index: number) => void, trech
     setSpeed(s)
     transport.current?.setSpeed(s)
   }
-  const keys = useLatest({ toggle, tap, playing, mode })
+  const keys = useLatest({ toggle: onToggle ?? toggle, tap, playing, mode })
   useEffect(() => {
     // Batendo no ritmo, o espaço é sempre batida, mesmo com o foco ainda no botão de tocar.
     const beating = () => keys.current.playing && keys.current.mode === 'toque'

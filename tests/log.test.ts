@@ -11,6 +11,11 @@ const junta = (es: Evento[]) => {
 }
 
 describe('registro de treino', () => {
+  it('nota achada no braço conta, na tela ou ouvida', () => {
+    const e: Evento = { tipo: 'braco', corda: 6, nota: 'G', casa: 3, como: 'tela', ok: false, soou: 'F', ms: 900 }
+    expect(junta([e, { ...e, ok: true, soou: undefined }]).get('nota:6/G')).toMatchObject({ n: 2, certas: 1, soou: { F: 1 } })
+    expect(destino('nota:6/G')).toEqual(['treino', 'notas'])
+  })
   it('uma nota ouvida conta para o acorde, a troca e o ritmo', () => {
     expect(golpes(nota()).map((g) => g.k)).toEqual(['ritmo:guitarra', 'acorde:F', 'troca:C>F'])
     expect(golpes(nota({ anterior: 'F' })).map((g) => g.k)).not.toContain('troca:F>F')
@@ -38,7 +43,7 @@ describe('registro de treino', () => {
     expect(fracos([...junta(Array(3).fill(nota())).values()], 'acorde')).toEqual([])
   })
   it('sabe para onde mandar treinar', () => {
-    expect(destino('acorde:D/F#')).toEqual(['acordes', 'D/F#'])
+    expect(destino('acorde:D/F#')).toEqual(['treino', 'cartas', 'foco', 'D/F#'])
     expect(destino('troca:C>F')).toEqual(['treino', 'trocas', 'C', 'F'])
     expect(destino('teoria:t-maior#0')).toEqual(['teoria', 't-maior'])
     expect(destino('ritmo:toque')).toBeNull()

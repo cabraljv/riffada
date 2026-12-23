@@ -1,0 +1,167 @@
+/* Treino: exercícios repetidos, evolução, escada e cartas. */
+
+/* Lista de exercícios: a mesma linha costurada da setlist, em duas colunas. */
+.practice .rusty .btn { justify-self: start; margin-top: 0.3rem; }
+.practice .chips a { min-height: 2.75rem; min-width: 2.75rem; }
+.repertoire-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 1.8rem 3rem; align-items: start; }
+.repertoire-groups h3 { color: var(--costura); }
+.repertoire .setlist strong { font-size: 1.5rem; }
+.repertoire .setlist li:last-child a { border-bottom: 0; }
+.faisca { flex: none; }
+.faisca polyline { fill: none; stroke: var(--enxofre); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.faisca circle { fill: var(--enxofre); }
+.practice .tools { grid-template-columns: repeat(auto-fit, minmax(9rem, 14rem)); }
+
+/* Antes e depois de treinar */
+.variant-pick { display: flex; }
+.page-tool:has(.rodada, .ladder) .variant-pick { display: none; }
+.variant { display: grid; gap: 0.3rem; font-weight: 600; min-width: 14rem; }
+.prep { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); gap: clamp(1.4rem, 4vw, 3.6rem); align-items: start; }
+.prep-go { display: grid; gap: 1.2rem; justify-items: start; grid-template-columns: minmax(0, 1fr); }
+.prep-go h2 { font-size: clamp(2.3rem, 1.8rem + 2vw, 3.4rem); }
+.who { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.start-at { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.page-tool .stepper button { width: 2.75rem; height: 2.75rem; }
+.page-tool :is(.segmented, .guitar3d-views) button { min-height: 2.75rem; }
+.page-tool .round { min-width: 2.75rem; }
+.feito { color: var(--enxofre); }
+.deck { border: 0; padding: 0; margin: 0; display: grid; gap: 0.6rem; min-width: 0; }
+.deck legend { font-weight: 650; padding: 0 0 0.5rem; }
+.deck .pill { min-width: 3.2rem; background: var(--jeans-2); color: var(--giz); }
+.deck .pill[aria-pressed='true'] { background: var(--osso); color: var(--tinta); }
+.deck summary, .evo-all summary { cursor: pointer; font-weight: 620; min-height: 2.75rem; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; width: fit-content; }
+.deck summary::-webkit-details-marker, .evo-all summary::-webkit-details-marker { display: none; }
+.deck details .pills { max-height: 14rem; overflow-y: auto; padding: 0.3rem; }
+.slowest { display: grid; gap: 0.6rem; }
+.slowest ul { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.slowest li { display: grid; justify-items: center; gap: 0.15rem; padding: 0.6rem 0.8rem; border-radius: 0.9rem; background: var(--jeans-2); min-width: 5.6rem; }
+.slowest strong { font: 650 1.7rem/1 var(--titulo); }
+.slowest small { color: var(--giz); }
+
+/* Evolução */
+.evo { display: grid; gap: 0.7rem; grid-template-columns: minmax(0, 1fr); max-width: 46rem; width: 100%; }
+.evo-facts { display: flex; flex-wrap: wrap; gap: 0.6rem 2.2rem; margin: 0; }
+.evo-facts dt { color: var(--giz); }
+.evo-facts dd { margin: 0; font: 680 2.7rem/1 var(--titulo); display: flex; align-items: baseline; gap: 0.4rem; }
+.evo-facts small { font: 450 1rem var(--texto); color: var(--giz); }
+.evo-next dd { color: var(--enxofre); }
+.evo-box { border-radius: 1rem; background: var(--jeans-0); min-height: 11rem; display: grid; align-items: center; overflow: hidden; }
+.evo-box svg { display: block; touch-action: pan-y; }
+.evo-box svg:focus-visible { outline-offset: -4px; border-radius: 1rem; }
+.evo-empty { padding: 1.4rem; text-align: center; color: var(--giz); justify-self: center; }
+.evo-grid { stroke: var(--jeans-2); stroke-width: 1; }
+.evo-tick { fill: var(--giz); font-size: 13px; font-variant-numeric: tabular-nums; }
+.evo-tick.alvo { fill: var(--osso); }
+.evo-goal { stroke: var(--osso); stroke-width: 1.5; stroke-dasharray: 6 5; opacity: 0.75; }
+.evo-line { fill: none; stroke: var(--enxofre); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.evo-cross { stroke: var(--giz); stroke-width: 1; opacity: 0.5; }
+.evo-p { fill: var(--giz); stroke: var(--jeans-0); stroke-width: 2; }
+.evo-p.forte { fill: var(--enxofre); }
+.evo-p.oco { fill: var(--jeans-0); stroke: var(--giz); stroke-width: 2.4; }
+.evo-p.oco.forte { stroke: var(--enxofre); }
+.evo-p.vazio { fill: none; stroke: var(--giz); stroke-width: 2.4; stroke-linecap: round; }
+.evo-now strong { font-weight: 720; }
+.evo-legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; color: var(--giz); font-size: 0.95rem; }
+.evo-legend li { display: flex; align-items: center; gap: 0.4rem; }
+.evo-all table { width: 100%; border-collapse: collapse; font-size: 0.98rem; font-variant-numeric: tabular-nums; }
+.evo-all :is(th, td) { text-align: left; padding: 0.4rem 0.8rem 0.4rem 0; border-bottom: 1.5px dashed var(--jeans-2); vertical-align: top; }
+.evo-all th { color: var(--giz); font-weight: 600; }
+
+/* Escada */
+.ladder { display: grid; gap: 0.7rem; grid-template-columns: minmax(0, 1fr); }
+.ladder-head { display: flex; align-items: center; gap: 1rem; }
+.rungs { display: flex; gap: 0.35rem; align-items: center; overflow-x: auto; flex: 1; min-width: 0; padding: 0.35rem 0.2rem; scrollbar-width: none; }
+.rungs li { flex: none; display: flex; align-items: center; gap: 0.25rem; padding: 0.25rem 0.7rem; border-radius: 0.5rem; background: var(--jeans-2); font-weight: 700; font-variant-numeric: tabular-nums; }
+.rungs .ok { background: var(--verde); color: var(--tinta); }
+.rungs .no { background: #7d2a2c; }
+.rungs .now { background: none; outline: 2px dashed var(--enxofre); outline-offset: -2px; font: 680 2rem/1 var(--titulo); padding: 0.35rem 0.9rem; }
+.lives { flex: none; }
+.ladder-says { font-weight: 620; min-height: 1.6rem; }
+.ladder-says.ok { color: #5fe0c6; }
+.ladder-says.no { color: #ff9f97; }
+.ladder .estrada { height: clamp(26rem, calc(100dvh - 20.5rem), 42rem); }
+/* A volta já se repete sozinha: o botão de repetir da tela de tocar não vale aqui. */
+.ladder .estrada .pill:last-child { display: none; }
+.ladder .estrada-combo { top: 34%; }
+.ladder .estrada-bar .play { width: 3.2rem; height: 3.2rem; }
+.ladder-ask { display: grid; gap: 0.7rem; padding: 1rem 1.2rem; border-radius: 1rem; background: var(--jeans-2); }
+
+/* Rodada contra o relógio */
+.round-count strong { font: 700 3.4rem/0.9 var(--titulo); margin-right: 0.3rem; }
+.rodada { display: grid; gap: 0.9rem; max-width: 40rem; width: 100%; margin-inline: auto; grid-template-columns: minmax(0, 1fr); }
+.rodada-notas { max-width: none; }
+.round-top { display: flex; align-items: flex-end; justify-content: space-between; }
+.round-left { font-size: 1.4rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.rodada .meter i { transition: transform 0.1s linear; }
+.round-next { text-align: center; justify-self: center; color: var(--giz); }
+.round-next strong { color: var(--osso); font: 650 1.6rem/1 var(--titulo); margin-left: 0.3rem; }
+.round-side { justify-content: center; }
+.round-ear { display: flex; justify-content: center; align-items: center; gap: 0.9rem; min-height: 3.4rem; font-weight: 650; font-size: 1.2rem; }
+
+/* A carta: osso com ponto de costura, como os botões, só que do tamanho da mão. */
+.mesa { position: relative; justify-self: center; width: min(17rem, 74vw); height: clamp(21rem, 47dvh, 23.5rem); perspective: 60rem; }
+.carta { position: absolute; inset: 0; border-radius: 1.3rem; background: var(--osso); color: var(--tinta); display: grid; justify-items: center; align-content: center; gap: 0.5rem; box-shadow: 0 6px 0 #b9ae8c, 0 14px 28px rgb(0 0 0 / 0.4); animation: vira 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.carta::before { content: ''; position: absolute; inset: 9px; border: 2px dashed rgb(22 26 41 / 0.4); border-radius: 0.9rem; pointer-events: none; }
+.carta > strong { font: 700 5.2rem/0.85 var(--titulo); }
+.carta-nome { font-weight: 620; }
+.carta-atras { transform: rotate(4deg) translate(8px, 4px); background: #d6cba9; animation: none; }
+.carta-costas { width: 190px; height: 193px; display: grid; place-items: center; text-align: center; padding: 1rem; font-weight: 620; border-radius: 0.8rem; background: repeating-linear-gradient(45deg, rgb(22 26 41 / 0.09) 0 6px, transparent 6px 14px); }
+.carta-foi { animation: foi 0.5s ease-in both; pointer-events: none; z-index: 1; }
+.carta-foi.pulou { animation-name: cai; }
+.carimbo { position: absolute; top: 1rem; right: 1rem; width: 5rem; height: 5rem; border-radius: 50%; display: grid; place-items: center; background: var(--verde); color: var(--tinta); transform: rotate(-12deg); }
+.pulou .carimbo { background: var(--sangue); }
+@keyframes vira { from { transform: rotateY(88deg); } to { transform: none; } }
+@keyframes foi { 25% { transform: none; opacity: 1; } to { transform: translate(-115%, -8%) rotate(-16deg); opacity: 0; } }
+@keyframes cai { to { transform: translateY(45%) rotate(9deg); opacity: 0; } }
+.carta .diagram .d-fret { stroke: #8f8768; }
+.carta .diagram .d-string { stroke: #4b4e60; }
+.carta .diagram .d-nut, .carta .diagram .d-pos { fill: var(--tinta); }
+.carta .diagram .d-open { stroke: var(--tinta); }
+.carta .diagram .d-mute { stroke: #a81f16; }
+
+/* Braço de apontar */
+.ask-note { display: flex; align-items: baseline; justify-content: center; gap: 1rem; justify-self: center; font-size: 1.2rem; }
+.ask-note strong { font: 700 4.6rem/0.85 var(--titulo); color: var(--enxofre); animation: thump 0.2s ease-out; }
+.ask-help { min-height: 1.6rem; text-align: center; justify-self: center; font-weight: 620; }
+.braco { display: grid; width: 100%; border-radius: 0.8rem; background: linear-gradient(#3a241a, #2a1911); overflow: hidden; }
+.braco.deitado { grid-template-columns: 0.9rem repeat(13, minmax(0, 1fr)); grid-template-rows: repeat(6, 2.9rem) 2rem; padding-right: 0.9rem; }
+.braco.em-pe { grid-template-columns: 2rem repeat(6, minmax(0, 1fr)); grid-auto-rows: 2.75rem; }
+.braco button { position: relative; display: grid; place-items: center; min-width: 0; touch-action: manipulation; opacity: 1; }
+.braco button i { position: absolute; background: #cfc3a0; opacity: 0.75; }
+.deitado button { border-right: 3px solid #a9a28b; }
+.deitado button i { inset: 50% 0 auto; height: var(--grossa); translate: 0 -50%; }
+.em-pe button { border-bottom: 3px solid #a9a28b; }
+.em-pe button i { inset: 0 auto 0 50%; width: var(--grossa); translate: -50% 0; }
+.braco .solta { border-color: var(--osso); border-width: 0; background: rgb(0 0 0 / 0.35); }
+.deitado .solta { border-right-width: 7px; } .em-pe .solta { border-bottom-width: 7px; }
+.braco .pedida { background-color: rgb(255 198 41 / 0.13); }
+.braco .pedida i { background: var(--enxofre); opacity: 1; }
+.braco button::after { content: ''; position: relative; width: min(2.1rem, 76%); aspect-ratio: 1; border-radius: 50%; scale: 0; transition: scale 0.12s; }
+@media (hover: hover) { .braco:not(.so-olhar) button:not(.certo, .errado, .dica):hover::after { scale: 1; background: rgb(239 231 210 / 0.35); } }
+.braco button:is(.certo, .errado, .dica)::after { scale: 1; background: var(--verde); }
+.braco button.errado::after { background: var(--sangue); }
+.braco button.dica::after { background: var(--roxo); }
+.braco :focus-visible { outline-offset: -4px; z-index: 1; }
+.braco-casa { display: grid; place-items: center; color: #a99f86; font-size: 0.92rem; font-weight: 600; background: rgb(0 0 0 / 0.25); }
+.braco-casa.marcada { color: var(--enxofre); font-weight: 800; }
+
+@media (max-width: 899px) {
+  .prep { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 719px) {
+  /* Treinando, a barra de navegação cobria o botão de tocar. A seta do topo volta. */
+  .shell:has(.page-tool) :is(.nav, .status) { display: none; }
+  .content:has(.page-tool) { padding-bottom: 2rem; padding-top: env(safe-area-inset-top); }
+  .page-tool { gap: 1rem; }
+  .page-tool .tool-head h1 { font-size: 2.1rem; }
+  .page-tool .estrada { height: clamp(28rem, calc(100dvh - 12rem), 44rem); }
+  .ladder .estrada { height: clamp(24rem, calc(100dvh - 21rem), 40rem); }
+  .ladder .tap-pad { min-height: 5.5rem; }
+  .start-at .btn-big { flex: 1; }
+  .variant { flex: 1; }
+  .faisca { width: 56px; }
+  .repertoire .setlist a { gap: 0.8rem; }
+  .practice .tools { grid-template-columns: 1fr 1fr; }
+  .ask-note strong { font-size: 3.6rem; }
+  .rodada-notas { gap: 0.5rem; }
+}
