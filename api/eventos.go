@@ -219,7 +219,7 @@ func enfileirar(lote *pgx.Batch, conta string, bruto json.RawMessage, agora time
 	if h.Em == nil {
 		h.Em = map[string]any{}
 	}
-	contexto, err := json.Marshal(semNulo(h.Em))
+	contexto, err := json.Marshal(paraBanco(h.Em))
 	if err != nil || len(contexto) > 2000 {
 		return h.Eid, false
 	}
@@ -260,7 +260,7 @@ func enfileirar(lote *pgx.Batch, conta string, bruto json.RawMessage, agora time
 	for _, k := range []string{"eid", "tipo", "versao", "t", "sid", "em"} {
 		delete(dados, k)
 	}
-	limpo, err := json.Marshal(semNulo(dados))
+	limpo, err := json.Marshal(paraBanco(dados))
 	if err != nil || len(limpo) > 16_000 {
 		return h.Eid, false
 	}
@@ -299,19 +299,25 @@ const completar = `UPDATE tentativas a SET completa = (f.dados ->> 'completa')::
 	FROM eventos f
 	WHERE a.conta_id = $1 AND a.tid = $2 AND a.completa IS NULL AND f.conta_id = a.conta_id AND f.tid = a.tid AND f.tipo = 'fim'`
 
-// semNulo tira o caractere que o Postgres não aceita em jsonb.
-func semNulo(v any) any {
+// paraBanco deixa um valor de evento pronto para o jsonb: sem o caractere que ele não aceita, com textos curtos e
+// sem números absurdos.
+func paraBanco(v any) any {
 	switch x := v.(type) {
+	case float64:
+		if f, ok := numeroRazoavel(x); ok {
+			return f
+		}
+		return nil
 	case string:
 		return cortar(x, 4000)
 	case []any:
 		for i := range x {
-			x[i] = semNulo(x[i])
+			x[i] = paraBanco(x[i])
 		}
 	case map[string]any:
 		limpo := make(map[string]any, len(x))
 		for k, y := range x {
-			limpo[cortar(k, 200)] = semNulo(y)
+			limpo[cortar(k, 200)] = paraBanco(y)
 		}
 		return limpo
 	}

@@ -1,11 +1,12 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { createJSONStorage, persist } from 'zustand/middleware'
 import { LESSONS, lessonById } from '../data/curriculum'
 import { THEORY } from '../data/teoria'
 import { GUITARS, rankFor, TROPHIES, type Trophy } from '../data/rewards'
 import { anota } from '../music/cartas'
 import { feito, guarda, type Feito, type Tentativa } from '../music/evolucao'
 import { setlist as planToday } from '../music/setlist'
+import { cofre, useGravacao } from './gravacao'
 import { igual } from './igual'
 import { dayKey, EMPTY, picksFor, streak, totalSeconds, type ImportedSong, type Save } from './progress'
 
@@ -208,6 +209,8 @@ export const useStore = create<State>()(
     },
     {
       name: SALVO,
+      // Sem localStorage (navegador que bloqueia, testes) o acesso já falha aqui e o progresso vive só na memória.
+      storage: createJSONStorage(() => localStorage && cofre),
       version: 1,
       partialize: (s) => Object.fromEntries(Object.keys(EMPTY).map((k) => [k, s[k as keyof Save]])) as unknown as Save,
     },
@@ -226,6 +229,7 @@ export function adotar(s: Partial<Save>) {
 
 /** Outra aba pode ter treinado: o que está gravado vale mais que a memória desta. */
 export function reler() {
+  if (useGravacao.getState().falhou) return
   try {
     const { state } = JSON.parse(localStorage.getItem(SALVO) ?? '{}') as { state?: Partial<Save> }
     if (state) adotar(state)

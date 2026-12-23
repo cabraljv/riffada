@@ -17,6 +17,7 @@ import { Tour } from './pages/Tour'
 import { Vest } from './pages/Vest'
 import { href, useRoute } from './router'
 import { dayKey, streak } from './state/progress'
+import { useGravacao } from './state/gravacao'
 import { useStore, type Notice } from './state/store'
 import { Icon } from './ui/Icon'
 
@@ -59,8 +60,10 @@ function Notices() {
     return () => clearTimeout(t)
   }, [first, dismiss])
   const v = first && noticeText(first)
+  const cheio = useGravacao((s) => s.falhou)
   return (
     <div className="notices" role="status">
+      {cheio && <a className="notice" href={href('colete')}><Icon name="fita" size={64} /><span><strong>O navegador está sem espaço</strong><small>O treino de agora não está sendo guardado aqui. Baixe um backup no Colete e apague músicas que não usa.</small></span></a>}
       {v && <button key={first.id} className="notice" onClick={() => dismiss(first.id)}><Icon name={v.icon} size={64} playOnMount /><span><strong>{v.titulo}</strong><small>{v.texto}</small></span></button>}
     </div>
   )

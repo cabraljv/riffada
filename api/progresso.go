@@ -17,8 +17,13 @@ type progresso struct {
 }
 
 func (a *API) lerProgresso(w http.ResponseWriter, r *http.Request, c Conta) error {
+	sair, err := a.leituras.entrar(r.Context())
+	if err != nil {
+		return err
+	}
+	defer sair()
 	var p progresso
-	err := a.db.QueryRow(r.Context(), "SELECT versao, dados FROM progresso WHERE conta_id = $1", c.ID).Scan(&p.Versao, &p.Dados)
+	err = a.db.QueryRow(r.Context(), "SELECT versao, dados FROM progresso WHERE conta_id = $1", c.ID).Scan(&p.Versao, &p.Dados)
 	if errors.Is(err, pgx.ErrNoRows) {
 		responder(w, http.StatusOK, progresso{Dados: json.RawMessage("null")})
 		return nil
