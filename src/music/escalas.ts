@@ -8,7 +8,7 @@ export const SPOKEN: Record<string, string> = { C: 'Dó', D: 'Ré', E: 'Mi', F: 
 export const pitch = (name: string) => mod12(NATURAL[LETTERS.indexOf(name[0])] + [...name.slice(1)].reduce((s, c) => s + (c === '♯' ? 1 : -1), 0))
 export const spoken = (name: string) => SPOKEN[name[0]] + (name.slice(1).includes('♯') ? ' sustenido' : name.slice(1).includes('♭') ? ' bemol' : '')
 
-export type ScaleId = 'maior' | 'menor' | 'penta-maior' | 'penta-menor' | 'harmonica' | 'dorico' | 'frigio' | 'lidio' | 'mixolidio' | 'locrio' | 'blues'
+export type ScaleId = 'maior' | 'menor' | 'penta-maior' | 'penta-menor' | 'harmonica' | 'melodica' | 'dorico' | 'frigio' | 'lidio' | 'mixolidio' | 'locrio' | 'blues'
 /** `passos` em semitons; `letras` diz quantas letras avança em cada passo (para grafar certo). */
 export const SCALES: Record<ScaleId, { nome: string; passos: number[]; letras: number[]; clima: string }> = {
   maior: { nome: 'Maior', passos: [2, 2, 1, 2, 2, 2, 1], letras: [1, 1, 1, 1, 1, 1, 1], clima: 'Aberta e luminosa. É a régua com que se mede todo o resto.' },
@@ -17,6 +17,7 @@ export const SCALES: Record<ScaleId, { nome: string; passos: number[]; letras: n
   'penta-menor': { nome: 'Pentatônica menor', passos: [3, 2, 2, 3, 2], letras: [2, 1, 1, 2, 1], clima: 'Cinco notas que sempre funcionam. Quase todo solo de rock.' },
   blues: { nome: 'Blues', passos: [3, 2, 1, 1, 3, 2], letras: [2, 1, 1, 0, 2, 1], clima: 'A pentatônica menor com uma nota "suja" no meio.' },
   harmonica: { nome: 'Menor harmônica', passos: [2, 1, 2, 2, 1, 3, 1], letras: [1, 1, 1, 1, 1, 1, 1], clima: 'Tem um salto de 3 no fim. Som neoclássico e oriental.' },
+  melodica: { nome: 'Menor melódica', passos: [2, 1, 2, 2, 2, 2, 1], letras: [1, 1, 1, 1, 1, 1, 1], clima: 'Começa triste e termina quase maior. Jazz e metal progressivo.' },
   dorico: { nome: 'Dórico', passos: [2, 1, 2, 2, 2, 1, 2], letras: [1, 1, 1, 1, 1, 1, 1], clima: 'Menor com um raio de sol. Rock clássico e funk.' },
   frigio: { nome: 'Frígio', passos: [1, 2, 2, 2, 1, 2, 2], letras: [1, 1, 1, 1, 1, 1, 1], clima: 'Começa com um semitom. Tenso, flamenco e thrash metal.' },
   lidio: { nome: 'Lídio', passos: [2, 2, 2, 1, 2, 2, 1], letras: [1, 1, 1, 1, 1, 1, 1], clima: 'Maior e flutuante. Trilha de filme espacial.' },
@@ -48,6 +49,23 @@ export function spellScale(root: string, id: ScaleId): string[] {
     return name
   })
 }
+
+/** Acordes tirados de uma escala: qual delas e quantas notas, de terça em terça. A chave é o que vem depois da tônica na cifra. */
+const CHORDS = {
+  '': ['maior', 3], m: ['menor', 3], '°': ['locrio', 3], '7M': ['maior', 4], '7': ['mixolidio', 4], m7: ['menor', 4], 'm7(♭5)': ['locrio', 4],
+} as const
+export type ChordTail = keyof typeof CHORDS
+/** Notas do acorde com a grafia certa: E7 tem G♯, nunca A♭. */
+export const spellChord = (root: string, tail: ChordTail) => {
+  const [id, n] = CHORDS[tail]
+  return Array.from({ length: n }, (_, i) => spellScale(root, id)[i * 2])
+}
+/** Distância de cada nota até a tônica, em semitons. */
+export const chordOffsets = (tail: ChordTail) => spellChord('C', tail).map(pitch)
+/** O que cada degrau da escala maior ganha quando o acorde tem quatro notas. */
+export const SEVENTHS: ChordTail[] = ['7M', 'm7', 'm7', '7M', '7', 'm7', 'm7(♭5)']
+/** O acorde que puxa para esta tônica: maior com sétima, uma quinta acima. */
+export const dominantOf = (root: string) => `${spellScale(root, 'maior')[4]}7`
 
 /** Círculo das quintas: de Dó, somando 7. Negativo anda para os bemóis. */
 export const FIFTHS = ['G♭', 'D♭', 'A♭', 'E♭', 'B♭', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F♯']

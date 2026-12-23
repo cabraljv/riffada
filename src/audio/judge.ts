@@ -138,8 +138,8 @@ export class Judge {
       if (this.outcomes[i]) continue
       const e = this.events[i]
       if (!h) {
-        // Ligados e tapping quase não têm ataque: basta a nota aparecer na hora.
-        if (e.tech && 'hpt'.includes(e.tech) && Math.abs(now - this.timeOf(i)) < WINDOW && now > this.timeOf(i) && matches(e, samples, rate)) this.settle(i, { v: 'otimo' })
+        // Ligados, slide e tapping quase não têm ataque: basta a nota aparecer na hora.
+        if (e.tech && 'hpts'.includes(e.tech) && Math.abs(now - this.timeOf(i)) < WINDOW && now > this.timeOf(i) && matches(e, samples, rate)) this.settle(i, { v: 'otimo' })
         continue
       }
       if (h.fechada) continue

@@ -24,13 +24,15 @@ export type Chart = {
   kind: 'acordes' | 'riff'
 }
 
-export type StrumId = 'inteira' | 'baixo4' | 'baixo8' | 'classica' | 'galope' | 'seis' | 'valsa'
+export type StrumId = 'inteira' | 'baixo4' | 'baixo8' | 'classica' | 'vaivem' | 'respiro' | 'galope' | 'seis' | 'valsa'
 type Hit = [number, Stroke, Technique?]
 export const STRUMS: Record<StrumId, { nome: string; meter: number; hits: Hit[] }> = {
   inteira: { nome: 'Uma por compasso', meter: 4, hits: [[0, 'd']] },
   baixo4: { nome: 'Quatro para baixo', meter: 4, hits: [[0, 'd'], [1, 'd'], [2, 'd'], [3, 'd']] },
   baixo8: { nome: 'Punk, oito para baixo', meter: 4, hits: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].map((b) => [b, 'd'] as Hit) },
   classica: { nome: 'Batida clássica do rock', meter: 4, hits: [[0, 'd'], [1, 'd'], [1.5, 'u'], [2.5, 'u'], [3, 'd'], [3.5, 'u']] },
+  vaivem: { nome: 'Baixo e cima sem parar', meter: 4, hits: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].map((b) => [b, b % 1 ? 'u' : 'd'] as Hit) },
+  respiro: { nome: 'Batida com respiro', meter: 4, hits: [[0, 'd'], [1, 'd'], [1.5, 'u'], [2.5, 'u'], [3, 'd']] },
   galope: { nome: 'Galope', meter: 4, hits: [0, 1, 2, 3].flatMap((b) => [[b, 'd', 'pm'], [b + 0.5, 'd', 'pm'], [b + 0.75, 'u', 'pm']] as Hit[]) },
   seis: { nome: 'Balada em seis', meter: 6, hits: [[0, 'd'], [2, 'd'], [3, 'd'], [4, 'u'], [5, 'd']] },
   valsa: { nome: 'Três para baixo', meter: 3, hits: [[0, 'd'], [1, 'd'], [2, 'd']] },
