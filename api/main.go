@@ -61,6 +61,7 @@ func run() error {
 		return fmt.Errorf("COTA_MB: %w", err)
 	}
 	api := novaAPI(db, env("ORIGENS", "https://riffada.cabraljv.dev"), cota<<20)
+	api.gravacoes = env("GRAVACOES", api.gravacoes)
 	go api.faxina(ctx)
 	srv := &http.Server{
 		Addr:              ":" + env("PORTA", "8080"),

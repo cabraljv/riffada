@@ -19,6 +19,8 @@ type API struct {
 	origens map[string]bool
 	cota    int64 // bytes de eventos por conta, no total
 
+	gravacoes string // pasta dos áudios
+
 	entrada   *freio // cadastro e login, por rede
 	porNome   *freio // login, por nome
 	cadastros *freio // contas novas, no servidor inteiro
@@ -35,7 +37,7 @@ type API struct {
 
 func novaAPI(db *pgxpool.Pool, origens string, cota int64) *API {
 	a := &API{
-		db: db, origens: map[string]bool{}, cota: cota,
+		db: db, origens: map[string]bool{}, cota: cota, gravacoes: "/gravacoes",
 		entrada:   novoFreio(10, 10*time.Minute),
 		porNome:   novoFreio(100, 10*time.Minute),
 		cadastros: novoFreio(30, time.Hour),
@@ -69,6 +71,7 @@ func (a *API) rotas() http.Handler {
 	m.HandleFunc("POST /api/eventos", a.comConta(a.receberEventos))
 	m.HandleFunc("GET /api/habilidades", a.comConta(a.habilidades))
 	m.HandleFunc("GET /api/exportar", a.comConta(a.exportar))
+	m.HandleFunc("GET /api/gravacoes/{arquivo}", a.comConta(a.gravacao))
 	return a.proteger(m)
 }
 

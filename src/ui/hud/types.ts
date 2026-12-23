@@ -10,6 +10,8 @@ export type HudState = {
   chart: Chart
   playing: boolean
   count: number
+  /** A gravação está chegando ou sendo esticada para a velocidade pedida. */
+  preparando: boolean
   tally: Tally
   /** Ânimo do público, de 0 a 1. */
   crowd: number

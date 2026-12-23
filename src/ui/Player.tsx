@@ -4,6 +4,7 @@ import { log } from '../log/log'
 import { useStore } from '../state/store'
 import { BotaoAmpli } from './Ampli'
 import { Glyph } from './Glyph'
+import type { Gravacao } from '../audio/gravacao'
 import { Estrada } from './hud/Estrada'
 import type { Mode } from '../tipos/modo'
 import { InputButton } from './InputPicker'
@@ -15,15 +16,17 @@ const FEEL = [
   { nota: 1, nome: 'Saiu limpo' },
 ]
 const MODES: [Mode, string][] = [['livre', 'Só tocar'], ['toque', 'Bater no ritmo'], ['mic', 'Ouvir minha guitarra']]
-type Props = { chart: Chart; onDone: (score: number, como: { mode: Mode; bpm: number; de?: [number, number] }) => void; onEvent?: (index: number) => void; /** Linha do tempo para ir a qualquer ponto. */ linha?: boolean; children?: ReactNode }
+/** A gravação e o botão que a liga e desliga. Desligada, `som` não vem e o chart é o da banda do app. */
+export type ComGravacao = { som?: Gravacao; on: boolean; set: (v: boolean) => void }
+type Props = { chart: Chart; onDone: (score: number, como: { mode: Mode; bpm: number; de?: [number, number] }) => void; onEvent?: (index: number) => void; /** Linha do tempo para ir a qualquer ponto. */ linha?: boolean; gravacao?: ComGravacao; children?: ReactNode }
 
 /** Toca um chart na Estrada, avalia e, no fim, oferece treinar só o trecho que falhou. */
-export function Player({ chart: full, onDone, onEvent, linha, children }: Props) {
+export function Player({ chart: full, onDone, onEvent, linha, gravacao, children }: Props) {
   const [piece, setPiece] = useState<{ from: number; to: number; of: Chart } | null>(null)
   const part = piece?.of === full ? piece : null
   const chart = useMemo(() => (part ? sliceChart(full, part.from, part.to) : full), [full, part])
   const cable = useStore((s) => s.cabo)
-  const { hud, last, result, error, tap, start, setMode, setSpeed, stop } = usePlayer(chart, part ? { trecho: [part.from, part.to] } : { onEvent })
+  const { hud, last, result, error, tap, start, setMode, setSpeed, stop } = usePlayer(chart, { ...(part ? { trecho: [part.from, part.to] } : { onEvent }), gravacao: gravacao?.som })
   const { tally, playing, c } = hud
   const input = <>{c.mode === 'mic' && <InputButton listening={playing} />}<BotaoAmpli /></>
   const again = <button className="link" onClick={() => void start()}><Glyph name="repetir" size={18} /> Tocar outra vez</button>
@@ -38,7 +41,7 @@ export function Player({ chart: full, onDone, onEvent, linha, children }: Props)
         </div>
       )}
       {part && <p className="piece">Treinando só {bars(part.from, part.to)}. <button className="link" onClick={() => setPiece(null)}>Voltar para a música inteira</button></p>}
-      <Estrada s={hud} input={input} canGuide={c.mode !== 'mic' || cable} linha={linha ? { de: part?.from ?? 0 } : undefined} />
+      <Estrada s={hud} input={input} canGuide={c.mode !== 'mic' || cable} linha={linha ? { de: part?.from ?? 0 } : undefined} gravacao={gravacao} />
       {playing && c.mode === 'toque' && <button className="tap-pad" onPointerDown={tap}>Bata aqui no ritmo<span className="only-mouse">, ou use a barra de espaço</span></button>}
       {result && (
         <div className="player-result" role="status">

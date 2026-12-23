@@ -69,7 +69,7 @@ export function useArrangement(names: string[], sound: Chord | null, sheetCapo: 
         {([['facil', 'Fácil'], ['power', 'Power chords'], ['original', 'Original']] as const).map(([m, n]) => <button key={m} role="radio" aria-checked={versao === m} onClick={() => change({ versao: m })}>{n}</button>)}
       </div>
       <div className="tool"><span>Tom</span><Stepper label="Tom" value={key ?? (arr.tom === 0 ? 'Original' : `${arr.tom > 0 ? '+' : '−'}${away}`)} small={diff} onStep={step} /></div>
-      <p className="arrange-capo">{arr.capo ? <><strong>Capotraste na casa {arr.capo}</strong> para soar nesse tom.</> : 'Sem capotraste.'}{arr.tom !== 0 && ' Junto com a gravação não vai bater.'}</p>
+      <p className="arrange-capo">{arr.capo ? <><strong>Capotraste na casa {arr.capo}</strong> para soar nesse tom.</> : 'Sem capotraste.'}{arr.tom !== 0 && ' A gravação original é em outro tom.'}</p>
       {tom !== null && (
         <button className="link" onClick={() => change({ tom: null })}>{versao === 'facil' && !useCapo ? 'Escolher o tom mais fácil para mim' : 'Voltar ao tom da gravação'}</button>
       )}

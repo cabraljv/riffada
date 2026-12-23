@@ -6,7 +6,7 @@ import { log } from '../log/log'
 import type { Chart } from '../music/chart'
 import { useStore } from '../state/store'
 import type { Mode } from '../tipos/modo'
-import { Sessao, type Ajustes } from '../tocar/sessao'
+import { Sessao, type Ajustes, type Gravada } from '../tocar/sessao'
 import type { GuitarHandle } from './Guitar3D'
 import { touchActivity, useLatest, useWakeLock } from './hooks'
 import type { HudState } from './hud/types'
@@ -22,10 +22,12 @@ type Opcoes = {
   trecho?: [number, number]
   /** Troca o que a barra de espaço faz com a música parada, para quem controla as voltas por conta própria. */
   onPlay?: () => void
+  /** Toca junto com ela. O chart precisa trazer as `marcas` da mesma gravação. */
+  gravacao?: Gravada
 }
 
 /** Liga uma Sessao à tela: guarda os ajustes, conta os quadros e repassa os avisos. O que acontece ao tocar está nela. */
-export function usePlayer(chart: Chart, { onEvent, trecho, onPlay }: Opcoes = {}) {
+export function usePlayer(chart: Chart, { onEvent, trecho, onPlay, gravacao }: Opcoes = {}) {
   const [speed, setSpeed] = useState(0.8)
   const [loop, setLoop] = useState(false)
   const [guide, setGuide] = useState(true)
@@ -53,7 +55,17 @@ export function usePlayer(chart: Chart, { onEvent, trecho, onPlay }: Opcoes = {}
   useEffect(() => () => sessao.interrompe(), [sessao])
   // A guitarra no fone já fica com o som da música assim que ela abre.
   useEffect(() => retorno.tocar(chart.tone), [chart.tone])
-  useEffect(() => sessao.troca(chart), [sessao, chart])
+  useEffect(() => sessao.troca(chart, gravacao), [sessao, chart, gravacao])
+  // Com a banda de verdade tocando, a do app só atrapalha, e o natural é a velocidade da música.
+  const comGravacao = !!gravacao
+  const antes = useRef(false)
+  useEffect(() => {
+    if (antes.current === comGravacao) return
+    antes.current = comGravacao
+    setSpeed(comGravacao ? 1 : 0.8)
+    setDrums(!comGravacao)
+    setGuide(!comGravacao)
+  }, [comGravacao])
   // Em segundo plano o navegador segura os relógios e a banda atravessa: melhor parar.
   useEffect(() => {
     const hide = () => document.hidden && sessao.le().tocando && sessao.rebobina()
@@ -89,7 +101,7 @@ export function usePlayer(chart: Chart, { onEvent, trecho, onPlay }: Opcoes = {}
 
   const { marks, frets } = useVista(chart, painel.indice)
   const hud: HudState = {
-    chart, playing, count: painel.contagem, tally: painel.placar, crowd: painel.publico, marks, frets, guitar, frame: sessao.posicao, outcome: sessao.resposta, respostas: painel.respostas, vai,
+    chart, playing, preparando: painel.preparando, count: painel.contagem, tally: painel.placar, crowd: painel.publico, marks, frets, guitar, frame: sessao.posicao, outcome: sessao.resposta, respostas: painel.respostas, vai,
     c: { toggle, speed, step, slowest: at === 0, fastest: at === SPEEDS.length - 1, mode, loop, setLoop, guide, setGuide, drums, setDrums, click, setClick },
   }
   return { hud, last: painel.tentativa, result: painel.resultado, error: painel.erro, tap, start, setMode, setSpeed: (x: number) => setSpeed(x), stop: () => sessao.termina() }
