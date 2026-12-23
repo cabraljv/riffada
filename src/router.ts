@@ -27,3 +27,5 @@ export const href = (...parts: string[]) => `#/${parts.map(encodeURIComponent).j
 export const go = (...parts: string[]) => {
   location.hash = href(...parts)
 }
+/** Vai sem deixar rastro no botão de voltar, para quando o app muda de tela sozinho. */
+export const troca = (...parts: string[]) => location.replace(href(...parts))

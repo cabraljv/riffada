@@ -17,6 +17,8 @@ import { useOuvir } from '../../ui/useEscuta'
 
 /** Tempo para ver que valeu antes de a carta virar. */
 const VIRA = 900
+/** Tempo para comemorar o último acorde antes de a música abrir sozinha: as mãos estão na guitarra, não no mouse. */
+const ABRE = 1500
 
 const Vezes = ({ n }: { n: number }) => <span className="vezes" aria-hidden>{Array.from({ length: VEZES }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}</span>
 
@@ -36,10 +38,11 @@ type Props = {
   children?: ReactNode
 }
 
-/** Antes da música, uma carta por acorde. A música só abre depois que cada um soou duas vezes. */
+/** Antes da música, uma carta por acorde. A música abre sozinha depois que cada um soou duas vezes. */
 export function Aquecimento({ acordes, feitos, onTocou, onIr, afinacao, capo, children }: Props) {
   const [escolha, setEscolha] = useState<string | null>(null)
   const [antes, setAntes] = useState('')
+  const [indo, setIndo] = useState(false)
   const pendentes = faltam(acordes, feitos)
   const atual = escolha && acordes.includes(escolha) ? escolha : (pendentes[0] ?? acordes[0])
   const pronto = !pendentes.length
@@ -56,13 +59,19 @@ export function Aquecimento({ acordes, feitos, onTocou, onIr, afinacao, capo, ch
   const ultima = useRef(-Infinity)
   const ir = useRef<HTMLButtonElement>(null)
   useWakeLock(!pronto)
-  useEffect(() => () => clearTimeout(vira.current), [])
+  // Trocar de versão ou de tom no meio da espera pode trazer acorde novo.
+  useEffect(() => () => {
+    clearTimeout(vira.current)
+    setIndo(false)
+  }, [acordes])
   useEffect(() => {
     if (pronto) ir.current?.focus()
   }, [pronto])
 
   const mostra = (c: string) => {
+    // Quem escolhe um acorde quer tocar mais um pouco: a música espera pelo botão.
     clearTimeout(vira.current)
+    setIndo(false)
     setAntes('')
     setEscolha(c)
   }
@@ -76,6 +85,9 @@ export function Aquecimento({ acordes, feitos, onTocou, onIr, afinacao, capo, ch
     const proximo = seguinte(acordes, { ...feitos, [atual]: n }, atual)
     if (!proximo) {
       if (cabo || !ouvir) engine.jingle('vitoria')
+      clearTimeout(vira.current)
+      setIndo(true)
+      vira.current = window.setTimeout(onIr, ABRE)
       return
     }
     clearTimeout(vira.current)
@@ -104,7 +116,7 @@ export function Aquecimento({ acordes, feitos, onTocou, onIr, afinacao, capo, ch
     <section className="aquece">
       <header>
         <h2>{pronto ? 'Acordes na mão' : 'Primeiro, os acordes'}</h2>
-        <p>{pronto ? 'Todos soaram. Pode ir, ou toque mais algum na lista.' : `Toque cada acorde ${VEZES} vezes para abrir a música.`}</p>
+        <p>{indo ? 'Todos soaram. A música já vai abrir.' : pronto ? 'Todos soaram. Pode ir, ou toque mais algum na lista.' : `Toque cada acorde ${VEZES} vezes para abrir a música.`}</p>
       </header>
       <div className="aquece-lista" role="group" aria-label="Acordes da música">
         {acordes.map((c) => {

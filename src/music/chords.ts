@@ -160,6 +160,12 @@ export function fingerSteps(x: Voicing): { finger: number; text: string; strings
   return steps
 }
 
+/** O acorde seguinte na ordem da biblioteca, dando a volta no fim. Um que não está nela leva ao primeiro. */
+export function proximoAcorde(nome: string): string {
+  const todos = LIBRARY.flatMap((g) => g.acordes)
+  return todos[(todos.indexOf(nome) + 1) % todos.length]
+}
+
 export const LIBRARY: { titulo: string; acordes: string[] }[] = [
   { titulo: 'Primeiros acordes', acordes: ['Em', 'E', 'Am', 'A', 'D', 'Dm', 'G', 'C'] },
   { titulo: 'Power chords', acordes: ['E5', 'F5', 'G5', 'A5', 'B5', 'C5', 'D5'] },
