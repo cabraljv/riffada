@@ -20,6 +20,8 @@ class IconRenderer {
   private jobs = new Set<Job>()
   private raf = 0
   private size = 0
+  /** Navegador sem WebGL: os ícones somem, mas o resto do app continua. */
+  private dead = false
 
   private init() {
     const gl = (this.gl = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }))
@@ -91,12 +93,20 @@ class IconRenderer {
   }
 
   private wake() {
-    if (!this.raf) this.raf = requestAnimationFrame(this.frame)
+    if (!this.raf && !this.dead) this.raf = requestAnimationFrame(this.frame)
   }
 
   private frame = (now: number) => {
     this.raf = 0
     let more = false
+    if (!this.gl) {
+      try {
+        this.init()
+      } catch {
+        this.dead = true
+        return
+      }
+    }
     for (const job of this.jobs) {
       if (!job.seen || (!job.dirty && job.start < 0)) continue
       const b = this.get(job.name)
@@ -117,7 +127,6 @@ class IconRenderer {
   }
 
   private draw(job: Job, b: Built, t: number) {
-    if (!this.gl) this.init()
     const gl = this.gl!
     if (this.size !== job.size) {
       gl.setSize(job.size, job.size, false)
