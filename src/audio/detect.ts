@@ -135,6 +135,8 @@ export class OnsetDetector {
   private mean = 0
   private dev = 0
   private armed = true
+  /** O quanto o som mudou nos últimos blocos, para saber o que é normal neste trecho. */
+  private ultimos: number[] = []
 
   /** `block` são as 1024 amostras mais recentes. */
   feed(block: Float32Array, at: number): boolean {
@@ -155,11 +157,16 @@ export class OnsetDetector {
     const rise = level > this.slow * 1.55
     // Acorde longo morrendo faz as cordas baterem entre si e parece palhetada nova: sem o volume subir, exige mais.
     const burst = rel > Math.max(level > this.slow * 1.02 ? 0.16 : 0.2, this.mean + 3.2 * this.dev)
-    const hit = loud && this.armed && at - this.last > 0.085 && (burst || (rise && rel > 0.1))
+    // Trecho cheio de notas sobe a média e deixaria o ouvido surdo justo nele. O dobro do normal recente também é
+    // palhetada, desde que o volume não esteja caindo.
+    const normal = [...this.ultimos].sort((a, b) => a - b)[this.ultimos.length >> 1] ?? 0
+    const salto = rel > Math.max(0.16, 2 * normal) && level > this.slow * 0.94
+    const hit = loud && this.armed && at - this.last > 0.085 && (burst || salto || (rise && rel > 0.1))
     if (hit) {
       this.last = at
       this.armed = false
-    } else if (rel < Math.max(0.12, this.mean + this.dev)) this.armed = true
+    } else if (rel < Math.max(0.15, this.mean + this.dev)) this.armed = true
+    this.ultimos = [...this.ultimos, rel].slice(-9)
     // O chiado antes da primeira nota muda o tempo todo: aprender com ele deixaria o ouvido surdo no começo.
     if (loud) {
       const err = Math.abs(rel - this.mean)
