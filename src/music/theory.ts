@@ -60,7 +60,7 @@ function quality(raw: string): Quality {
   if (/(sus2|^2)/.test(s)) return 'sus2'
   // Nas cifras brasileiras "C9" quase sempre é o acorde com nona adicionada.
   if (/^(9|add9|\(?add9\)?|\(9\))$/.test(s)) return 'add9'
-  if (/^6/.test(s)) return '6'
+  if (s.startsWith('6')) return '6'
   if (/7|9|13/.test(s)) return '7'
   return 'maj'
 }
