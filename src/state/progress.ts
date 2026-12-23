@@ -1,5 +1,8 @@
 import { LESSONS } from '../data/curriculum'
 import type { AudioInput } from '../audio/mic'
+import { limpaRitmos, type Ritmos } from '../music/cartas'
+import { limpaTreinos, type Treinos } from '../music/evolucao'
+import type { SetItem } from '../music/setlist'
 import type { Mode } from '../ui/hud/types'
 
 export type Versao = 'facil' | 'power' | 'original'
@@ -19,7 +22,12 @@ export type Save = {
   trofeus: Record<string, number>
   musicas: ImportedSong[]
   teoria: Record<string, { palhetas: number; em: number }>
-  setlist: { dia: string; feitos: string[] }
+  /** O plano fica fixo no dia: concluir um item não pode trocar os outros. */
+  setlist: { dia: string; feitos: string[]; plano?: SetItem[] }
+  /** Tentativas de cada exercício, da mais antiga para a mais nova. */
+  treinos: Treinos
+  /** Tempo médio por carta de acorde ou nota do braço. */
+  ritmos: Ritmos
   guitarra: string
   canhoto: boolean
   capo: boolean
@@ -33,7 +41,7 @@ export type Save = {
 
 export const EMPTY: Save = {
   v: 1, comecou: false, lessons: {}, chords: {}, trocas: {}, fas: 0, dias: {}, metas: {}, trofeus: {},
-  musicas: [], teoria: {}, setlist: { dia: '', feitos: [] }, guitarra: 'sangria', canhoto: false, capo: false, meta: 15, entrada: { id: '', nome: '' }, cabo: false, avaliar: 'livre',
+  musicas: [], teoria: {}, setlist: { dia: '', feitos: [] }, treinos: {}, ritmos: {}, guitarra: 'sangria', canhoto: false, capo: false, meta: 15, entrada: { id: '', nome: '' }, cabo: false, avaliar: 'livre',
 }
 
 const DAY = 86_400_000
@@ -85,5 +93,7 @@ export function readBackup(text: string): Save {
     const want = EMPTY[k]
     if (typeof r[k] !== typeof want || r[k] === null || Array.isArray(r[k]) !== Array.isArray(want)) throw new Error('formato')
   }
-  return Object.fromEntries(Object.keys(EMPTY).map((k) => [k, r[k] ?? EMPTY[k as keyof Save]])) as unknown as Save
+  const s = Object.fromEntries(Object.keys(EMPTY).map((k) => [k, r[k] ?? EMPTY[k as keyof Save]])) as unknown as Save
+  const { dia, feitos } = s.setlist
+  return { ...s, treinos: limpaTreinos(s.treinos), ritmos: limpaRitmos(s.ritmos), setlist: { dia, feitos } }
 }

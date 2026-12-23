@@ -40,6 +40,11 @@ export class Judge {
     this.names = uniqueChordNames(events)
   }
 
+  /** Atraso do aparelho aprendido até aqui, em segundos. */
+  get delay() {
+    return this.lag
+  }
+
   private settle(i: number, o: Outcome) {
     if (this.outcomes[i]) return
     this.outcomes[i] = o
