@@ -1,5 +1,3 @@
-node_modules
-.git
-tests
-src
-dev
+*
+!dist
+!deploy/web/nginx.conf

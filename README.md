@@ -2,40 +2,79 @@
 
 App de navegador para aprender guitarra com cara de rock e metal. O roadmap é uma turnê, da garagem ao festival, e cada lição aprendida vira um patch no seu colete.
 
+**https://guitar.cabraljv.dev**
+
+![Roadmap: patches costurados no colete jeans](docs/turne.webp)
+
+| Tocar | Cifra |
+| --- | --- |
+| ![Pista de seis cordas com público e multiplicador](docs/estrada.webp) | ![Letra com acordes, tom, rolagem e metrônomo](docs/cifra.webp) |
+| **Teoria** | **Lição** |
+| ![Escala desenhada como polígono num relógio de doze notas](docs/teoria.webp) | ![Acorde montado dedo por dedo na guitarra 3D](docs/licao.webp) |
+
+<img src="docs/celular.webp" alt="Três telas no celular: tocar, teoria e turnê" width="100%">
+
+## O que tem
+
+- **Turnê**: 35 lições em 6 palcos. Na primeira visita você marca o que já sabe.
+- **Tocar**: as notas vêm na sua direção numa pista de seis cordas. O app ouve a guitarra pelo microfone ou por uma pedaleira ou placa USB e diz se cada nota saiu certa, fora do tempo ou trocada. No fim, oferece treinar só o trecho que falhou.
+- **Músicas**: 13 prontas. Para uma nova, traga a cifra do Cifra Club: troca de tom, capotraste, metrônomo, rolagem, letra com os acordes, versão fácil com o que você já sabe e tablaturas tocáveis.
+- **Treino**: setlist do dia, exercícios repetíveis com evolução ao longo do tempo, afinador e metrônomo.
+- **Teoria**: 16 lições sobre notas, escalas, tons, acordes e ritmo, com a matemática por trás e exercícios gerados na hora (piano, relógio de doze notas, contas, montagem e escuta).
+- **Pontos fracos**: cada nota vira dado. O app mostra o que você mais erra e leva direto para o treino.
+- **Conta opcional**: guarda tudo no servidor e sincroniza entre aparelhos. Sem conta, nada sai do navegador.
+
 ## Rodar
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm test         # teoria, conteúdo, áudio e progresso
-npm run build    # gera dist/, que roda em qualquer servidor estático
+npm test
+npm run build
 ```
 
-O microfone só funciona em `https` ou `localhost`, por regra dos navegadores.
+O microfone só funciona em `https` ou `localhost`, por regra dos navegadores. O app inteiro funciona sem a API.
 
-## O que tem
+Com a API (Go e Postgres):
 
-- **Turnê**: 35 lições em 6 palcos. Na primeira visita você marca o que já sabe, e dá para mudar depois em cada lição.
-- **Guitarra 3D** (three.js): mostra onde vai cada dedo, toca quando você passa a mão nas cordas, tem visão de quem toca e modo canhoto.
-- **Treino**: setlist do dia, afinador, metrônomo, troca de acordes com recorde e aviso de acordes "enferrujando".
-- **Músicas**: 13 prontas. Para uma música nova, cole a cifra ou a tablatura: o app acha o tom mais fácil para os acordes que você já sabe, com ou sem capotraste, ou passa tudo para power chords.
-- **Avaliação**: pelo microfone, batendo no ritmo ou por nota própria.
-- **Progresso**: fãs, níveis, dias seguidos, troféus e guitarras novas. Fica guardado só no navegador; baixe um backup na página Colete.
+```bash
+docker run -d --name guitar-db -p 5432:5432 -e POSTGRES_USER=guitar -e POSTGRES_PASSWORD=guitar postgres:17-alpine
+cd api
+DATABASE_URL="postgres://guitar:guitar@localhost:5432/guitar?sslmode=disable" ORIGENS=http://localhost:5173 PORTA=8088 go run .
+TESTE_DATABASE_URL="postgres://guitar:guitar@localhost:5432/teste?sslmode=disable" go test ./...   # apaga e recria o banco "teste"
+```
+
+O `npm run dev` encaminha `/api` para a porta 8088. As migrações ficam em `api/migracoes` e rodam sozinhas quando a API sobe.
+
+## Publicar
+
+Uma release publica o site e a API em https://guitar.cabraljv.dev:
+
+```bash
+gh release create v0.2.0 --target main --generate-notes
+gh workflow run deploy.yml -f ref=v0.1.0      # voltar para uma versão anterior
+```
+
+O `deploy.yml` testa e compila num runner do GitHub e entrega ao servidor, onde a stack fica descrita em [cabraljv/homelab](https://github.com/cabraljv/homelab) (`home/guitar`).
 
 ## Onde mexer
 
 | Quero | Arquivo |
 | --- | --- |
 | Criar ou editar lições | `src/data/curriculum.ts` |
+| Lições e perguntas de teoria | `src/data/teoria.ts` |
 | Adicionar músicas prontas | `src/data/songs.ts` |
-| Mudar guitarras, níveis e troféus | `src/data/rewards.ts` |
+| Guitarras, níveis e troféus | `src/data/rewards.ts` |
 | Acordes e posições | `src/music/chords.ts` |
-| Modelo 3D da guitarra | `src/three/guitar-model.ts` |
-| Ícones 3D animados | `src/three/icons.ts` |
-| Som, bateria e amplificador | `src/audio/engine.ts` |
+| Leitura de cifra e tablatura | `src/music/cifra.ts` |
+| O que conta como certo ou errado | `src/audio/judge.ts`, `src/audio/detect.ts` |
+| Tela de tocar | `src/ui/hud/Estrada.tsx` |
+| Guitarra e ícones 3D | `src/three/guitar-model.ts`, `src/three/icons.ts` |
+| O que é registrado do treino | `src/log/eventos.ts` |
+| Sincronização entre aparelhos | `src/conta` |
 
-Riffs usam um texto curto, `corda:casa*tempos`. Por exemplo, `6:0. 6:3*1 5:2+4:2*2` é Mi grave abafado, casa 3 por um tempo e duas notas juntas por dois tempos. Os testes conferem se todo acorde soa como o nome dele e se nenhuma lição usa acorde que ainda não foi ensinado.
+Riffs usam um texto curto, `corda:casa*tempos`. Por exemplo, `6:0. 6:3*1 5:2+4:2*2` é Mi grave abafado, casa 3 por um tempo e duas notas juntas por dois tempos.
 
-Com `npm run dev` ligado, `/dev/icones.html?loop` mostra todos os ícones e `/dev/guitarra.html?a=F&f=mao` mostra um acorde no 3D.
+Os testes conferem se todo acorde soa como o nome dele, se nenhuma lição usa acorde que ainda não foi ensinado, se toda pergunta gerada tem resposta certa e se um guitarrista simulado, limpo ou com distorção, é avaliado direito.
 
 As músicas de bandas trazem só a sequência de acordes simplificada, sem letra nem solo. As melodias são de domínio público ou originais.

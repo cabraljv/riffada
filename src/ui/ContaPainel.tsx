@@ -71,7 +71,7 @@ function Formulario({ modo, onClose }: { modo: 'criar' | 'entrar' | 'apagar'; on
         {modo === 'criar' && <p>Só um nome e uma senha. Não há e-mail para recuperar, então guarde a senha.</p>}
         {modo !== 'apagar' && <label>Nome<input autoComplete="username" autoCapitalize="off" spellCheck={false} required minLength={3} maxLength={32} value={nome} onChange={(e) => setNome(e.target.value)} /></label>}
         <label>Senha<input type="password" autoComplete={modo === 'criar' ? 'new-password' : 'current-password'} required minLength={8} value={senha} onChange={(e) => setSenha(e.target.value)} /></label>
-        {outro && <p className="tip">Este navegador guarda o treino de {outro}. Entrar com outro nome troca pelo desta conta. O de {outro} continua no servidor até onde já foi enviado.</p>}
+        {outro && <p className="tip">{modo === 'criar' ? `O treino que está neste navegador, de ${outro}, vai junto para a conta nova.` : `Este navegador guarda o treino de ${outro}. Entrar com outro nome troca pelo desta conta. O de ${outro} continua no servidor até onde já foi enviado.`}</p>}
         {erro && <p className="error" role="alert">{erro}</p>}
         <button className="btn" disabled={indo}>{indo ? 'Um instante…' : modo === 'apagar' ? 'Apagar a conta' : TITULO[modo]}</button>
       </form>
