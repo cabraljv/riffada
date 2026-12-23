@@ -253,7 +253,7 @@ export function PracticeTool({ tool, args }: { tool: string; args: string[] }) {
         <Tuner onAllTuned={() => check('afinar')} onSair={() => go('treino')} pular={{ texto: 'Já está afinada', faz: () => { check('afinar'); go('treino') } }} fim={{ texto: 'Voltar ao treino', faz: () => go('treino') }} />
       )}
       {tool === 'metronomo' && <Metronome />}
-      {tool === 'amplificador' && <div className="lesson-single"><Icon name="amp" size={150} loop /><p>Ligue a guitarra no computador e toque à vontade.</p><Ampli /><InputButton listening={false} /></div>}
+      {tool === 'amplificador' && <div className="lesson-single"><Icon name="amp" size={110} loop /><p>Ligue a guitarra no computador e toque à vontade.</p><Ampli pedaleira /><InputButton listening={false} /></div>}
       {e && <ExercisePage e={e} args={args} />}
       {!e && !FERRAMENTAS[tool] && <><p>Não achei este exercício.</p><a className="btn self-center" href={href('treino')}>Voltar para o treino</a></>}
     </div>
