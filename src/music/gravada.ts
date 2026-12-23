@@ -40,57 +40,71 @@ type Peca = { fase: number; tempos: number; eventos: ChartEvent[] }
  */
 function monta(base: Chart, l: Ligacao, peca: (trecho: number) => Peca): Chart {
   const { meter } = base
-  const seg = l.trechos.map(([trecho, a, b]) => {
-    const grade = Array.from({ length: b - a + 1 }, (_, i) => segundoDe(l.batidas, a + i))
-    return { trecho, de: grade[0], ate: grade[grade.length - 1], grade, ...peca(trecho) }
-  })
+  const seg = l.trechos.map(([trecho, a, b]) => ({ a, b, ...peca(trecho) }))
   // Um salto que cai no meio do compasso deixaria as barras tortas: o compasso cortado vira vazio.
   const fica = seg.filter((c, i) => {
     for (let k = i, fim = c.fase + c.tempos; k < seg.length; k++) {
       if (fim % meter === 0) return true
       const n = seg[k + 1]
-      if (!n || n.de - seg[k].ate > 0.02) return true
+      if (!n || n.a > seg[k].b) return true
       if (n.fase !== fim % meter) return false
       fim += n.tempos
     }
     return true
   })
-  const marcas = [0]
+  /** Tempos da pista em cada meia batida ouvida: um 6/8 pode ter sido contado em dois. */
+  const porMeia = fica.reduce((s, c) => s + c.tempos, 0) / fica.reduce((s, c) => s + c.b - c.a, 0)
+  const ultima = (l.batidas.length - 1) * 2
+  const media = fica.reduce((s, c) => s + segundoDe(l.batidas, c.b) - segundoDe(l.batidas, c.a), 0) / fica.reduce((s, c) => s + c.tempos, 0)
+  /** Segundo de qualquer ponto da gravação, em meias batidas. Fora do que foi ouvido, segue o andamento médio. */
+  const em = (h: number) => {
+    if (h <= 0) return l.batidas[0] + h * porMeia * media
+    if (h >= ultima) return l.batidas[l.batidas.length - 1] + (h - ultima) * porMeia * media
+    const i = Math.floor(h)
+    const [x, y] = [segundoDe(l.batidas, i), segundoDe(l.batidas, i + 1)]
+    return x + (h - i) * (y - x)
+  }
+  /** Tempos vazios entre dois trechos: o bastante para o próximo entrar no ponto certo do compasso. */
+  const vazios = (c: (typeof fica)[number], n: (typeof fica)[number]) => {
+    const resto = (((n.fase - c.fase - c.tempos) % meter) + meter) % meter
+    return resto + Math.max(resto ? 0 : 1, Math.round(((n.a - c.b) * porMeia - resto) / meter)) * meter
+  }
+  // Um vão de uma batida só, esticado para um compasso, faria a pista disparar. O compasso antes dele entra no vão.
+  for (let i = 1; i < fica.length; i++) {
+    const vao = (fica[i].a - fica[i - 1].b) * porMeia
+    if (!vao || vazios(fica[i - 1], fica[i]) <= vao * 1.5) continue
+    let k = i - 1
+    while (k > 0 && fica[k].fase && fica[k - 1].b === fica[k].a) k--
+    if (!k) continue
+    fica.splice(k, i - k)
+    i = k - 1 || 0
+  }
+  const marcas: number[] = []
   const events: ChartEvent[] = []
-  let tempo = 0
-  /** Anda `n` tempos passando pelos segundos de `por`, que são igualmente espaçados na música. */
-  const anda = (n: number, por: number[]) => {
-    for (let k = 1; k <= n; k++) {
-      const x = (k / n) * (por.length - 1)
-      const i = Math.min(por.length - 2, Math.floor(x))
-      marcas.push(por[i] + (x - i) * (por[i + 1] - por[i]))
-    }
-    tempo += n
+  const tempo = () => marcas.length - 1
+  /** Anda `n` tempos, passando pelas batidas que há entre dois pontos. */
+  const anda = (n: number, a: number, b: number) => { for (let k = 1; k <= n; k++) marcas.push(em(a + ((b - a) * k) / n)) }
+
+  // A introdução em compassos inteiros, na velocidade dela. O que sobra antes deles toca durante a contagem.
+  const um = fica[0]
+  let intro = um.fase
+  while (em(um.a - (intro + meter) / porMeia) >= 0) intro += meter
+  marcas.push(em(um.a - intro / porMeia))
+  anda(intro, um.a - intro / porMeia, um.a)
+  let onde = um.a
+  fica.forEach((c, i) => {
+    if (c.a > onde) anda(vazios(fica[i - 1], c), onde, c.a)
+    const t = tempo()
+    events.push(...c.eventos.map((e) => ({ ...e, beat: t + e.beat })))
+    anda(c.tempos, c.a, c.b)
+    onde = c.b
+  })
+  // Até o fim do arquivo, fechando o compasso.
+  while (tempo() % meter || l.segundos - marcas[tempo()] > 0.3) {
+    anda(1, onde, onde + 1 / porMeia)
+    onde += 1 / porMeia
   }
-  const batida = () => {
-    const c = fica[0]
-    return c ? fica.reduce((s, x) => s + x.ate - x.de, 0) / fica.reduce((s, x) => s + x.tempos, 0) : 60 / base.bpm
-  }
-  const media = batida()
-  /** Compassos vazios até o próximo trecho, já terminando no ponto do compasso em que ele entra. */
-  const vazio = (ate: number, fase: number) => {
-    const falta = ate - marcas[tempo]
-    const resto = (((fase - tempo) % meter) + meter) % meter
-    if (falta < 0.02 && !resto) return
-    // A gravação já começa no meio de um compasso: o que falta dele fica antes do segundo zero.
-    if (!tempo && falta < resto * media * 0.5) marcas[0] = ate - resto * media
-    const n = resto + Math.max(resto ? 0 : 1, Math.round((falta / media - resto) / meter)) * meter
-    anda(n || meter, [marcas[tempo], ate])
-  }
-  for (const c of fica) {
-    vazio(c.de, c.fase)
-    events.push(...c.eventos.map((e) => ({ ...e, beat: tempo + e.beat })))
-    anda(c.tempos, c.grade)
-  }
-  if (l.segundos - marcas[tempo] > 0.3) vazio(l.segundos, 0)
-  // A última volta pode acabar no meio de um compasso.
-  while (tempo % meter) anda(1, [marcas[tempo], marcas[tempo] + media])
-  return { ...base, events, beats: tempo, bpm: Math.round(60 / media), marcas }
+  return { ...base, events, beats: tempo(), bpm: Math.round(60 / media), marcas }
 }
 
 /**

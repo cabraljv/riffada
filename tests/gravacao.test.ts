@@ -16,6 +16,8 @@ const ligacao = (t: [number, number, number][], segundos: number): Ligacao => {
   const batidas: number[] = []
   const trechos: Ligacao['trechos'] = t.map(([trecho, de, meia]) => {
     const n = partes[trecho].tempos
+    // No solo a banda continua batendo, uma por segundo.
+    while (batidas.length && de - batidas.at(-1)! > 1.5) batidas.push(batidas.at(-1)! + 1)
     if (Math.abs((batidas.at(-1) ?? -9) - de) > 1e-6) batidas.push(de)
     const a = batidas.length - 1
     for (let i = 1; i <= n; i++) batidas.push(de + i * 2 * meia)
@@ -100,6 +102,27 @@ describe('tocador com gravação', () => {
     expect(audio.cliques.filter((c) => c > at - 0.01).slice(0, 2).map((c) => +(c - at).toFixed(3))).toEqual([0, 2.4])
     t.stop()
   })
+  it('a contagem anda no andamento da música, mesmo largando depois de um trecho torto', () => {
+    // O compasso antes do tempo 8 passa em meio segundo.
+    const torto = { ...p, marcas: [...p.marcas!.slice(0, 5), 4.1, 4.2, 4.3, 4.5, ...[1, 2, 3, 4].map((k) => 4.5 + k)], beats: 12, bpm: 60 }
+    const { t } = abre({ chart: torto })
+    t.play(8)
+    expect([4, 5, 6, 7, 8].map((b) => +(t.timeOf(b) - t.timeOf(4)).toFixed(6))).toEqual([0, 1, 2, 3, 4])
+    audio.now = t.timeOf(6.5)
+    expect(t.beat).toBeCloseTo(6.5, 6)
+    audio.now = t.timeOf(9.5)
+    expect(t.beat).toBeCloseTo(9.5, 6)
+    t.stop()
+  })
+  it('do começo, o que a gravação tem antes do primeiro compasso soa durante a contagem', () => {
+    const c = naGravacao(curta, ligacao([[0, 1.28, 0.5], [1, 3.28, 0.5], [2, 5.28, 0.5]], 9.28))
+    expect(c.marcas![0]).toBeCloseTo(1.28, 6)
+    const { t, toques } = abre({ chart: c })
+    t.play(0)
+    expect(toques[0][1]).toBeCloseTo(0, 6)
+    expect(t.timeOf(0) - toques[0][0]).toBeCloseTo(1.28, 6)
+    t.stop()
+  })
   it('repetindo, a gravação recomeça junto com a pista', () => {
     const { t, toques, anda } = abre({ loop: true })
     t.play(0)
@@ -155,6 +178,11 @@ describe('ligações guardadas', () => {
       const p = naGravacao(chart, l)
       expect(p.marcas, id).toHaveLength(p.beats + 1)
       expect(p.marcas!.every((m, i, a) => !i || m > a[i - 1]), id).toBe(true)
+      // A pista não pode disparar nem travar nos compassos vazios.
+      const passo = 60 / p.bpm
+      const ritmo = p.marcas!.slice(1).map((m, i) => passo / (m - p.marcas![i]))
+      expect(Math.max(...ritmo), id).toBeLessThan(2)
+      expect(Math.min(...ritmo), id).toBeGreaterThan(0.45)
       // Ninguém acompanha uma batida no dobro da velocidade da música.
       if (chart.kind === 'acordes') expect(p.bpm / chart.bpm, id).toBeLessThan(1.6)
     }
