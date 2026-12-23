@@ -9,8 +9,10 @@ vi.mock('../src/ui/Icon', () => ({ Icon: () => null }))
 
 import { EMPTY_TALLY, Judge, type Outcome } from '../src/audio/judge'
 import { chordChart } from '../src/music/chart'
+import { SALVO } from '../src/state/chaves'
 import { EMPTY, readBackup } from '../src/state/progress'
 import { useStore } from '../src/state/store'
+import type { Pista } from '../src/tipos/pista'
 import { Signal } from '../src/tocar/sinal'
 import { AjustesPista } from '../src/ui/hud/AjustesPista'
 import { Estrada } from '../src/ui/hud/Estrada'
@@ -44,19 +46,30 @@ afterEach(async () => {
 })
 
 describe('ajustes da pista', () => {
-  it('quem já usava continua com a pista de antes', () => {
-    expect(useStore.getState().pista).toEqual({ sentido: 'vertical', acorde: 'casas', efeitos: true })
+  it('vem deitada e com o nome do acorde, até num backup de antes de existir a escolha', () => {
+    expect(useStore.getState().pista).toEqual({ sentido: 'horizontal', acorde: 'nome', efeitos: true })
     const { pista: _, ...antigo } = EMPTY
     expect(readBackup(JSON.stringify(antigo)).pista).toEqual(EMPTY.pista)
   })
+  it('o que estava gravado antes passa para o padrão novo, e voltar ao antigo depois vale', async () => {
+    const antiga: Pista = { sentido: 'vertical', acorde: 'casas', efeitos: true }
+    const abre = async (version: number) => {
+      localStorage.setItem(SALVO, JSON.stringify({ state: { ...EMPTY, fas: 90, pista: antiga }, version }))
+      await useStore.persist.rehydrate()
+      expect(useStore.getState().fas).toBe(90)
+      return useStore.getState().pista
+    }
+    expect(await abre(2)).toEqual(EMPTY.pista)
+    expect(await abre(3)).toEqual(antiga)
+  })
   it('cada escolha muda só o que diz e fica guardada', async () => {
     await mostra(<AjustesPista />)
-    await clica('Horizontal')
-    expect(useStore.getState().pista).toEqual({ sentido: 'horizontal', acorde: 'casas', efeitos: true })
-    await clica('Nome do acorde')
+    await clica('Vertical')
+    expect(useStore.getState().pista).toEqual({ sentido: 'vertical', acorde: 'nome', efeitos: true })
+    await clica('Número das casas')
     await act(async () => caixa.querySelector<HTMLElement>('input[type=checkbox]')!.click())
-    expect(useStore.getState().pista).toEqual({ sentido: 'horizontal', acorde: 'nome', efeitos: false })
-    expect([marcado('Horizontal'), marcado('Vertical'), marcado('Nome do acorde')]).toEqual(['true', 'false', 'true'])
+    expect(useStore.getState().pista).toEqual({ sentido: 'vertical', acorde: 'casas', efeitos: false })
+    expect([marcado('Horizontal'), marcado('Vertical'), marcado('Número das casas')]).toEqual(['false', 'true', 'true'])
   })
   it('dá para trocar tocando, sem recomeçar', async () => {
     await estrada()
