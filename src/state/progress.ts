@@ -5,6 +5,7 @@ import type { Save } from '../tipos/salvo'
 export const EMPTY: Save = {
   v: 1, comecou: false, lessons: {}, chords: {}, trocas: {}, fas: 0, dias: {}, metas: {}, trofeus: {},
   musicas: [], teoria: {}, setlist: { dia: '', feitos: [] }, treinos: {}, ritmos: {}, guitarra: 'sangria', canhoto: false, capo: false, meta: 15, entrada: { id: '', nome: '' }, cabo: false, retorno: { ligado: false, timbre: 'auto', volume: 0.8 }, avaliar: 'mic',
+  pista: { sentido: 'vertical', acorde: 'casas', efeitos: true },
 }
 
 /** Confere o básico de um backup antes de aceitar. */

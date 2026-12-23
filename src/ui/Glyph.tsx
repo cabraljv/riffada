@@ -16,6 +16,7 @@ const PATHS = {
   girar: <path d="M4 12c0-2.5 3.6-4.5 8-4.5s8 2 8 4.5-3.6 4.5-8 4.5M14.5 13.5l-3 3 3 3" />,
   expandir: <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />,
   encolher: <path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" />,
+  pista: <path d="M3.5 6h17M3.5 12h4M14.5 12h6M3.5 18h17M7.5 9h7v6h-7z" />,
   lixo: <path d="M5 7h14M9.5 7V4.5h5V7M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5" />,
 }
 export type GlyphName = keyof typeof PATHS
