@@ -24,6 +24,8 @@ export const choice = (r: Rng, pergunta: string, certa: string, erradas: string[
   return { t: 'escolha', pergunta, opcoes, certa: opcoes.indexOf(certa), explica, ...(ouvir ? { ouvir } : {}), ...(passo ? { passo } : {}) }
 }
 export const both = (p: number) => (SHARPS[p] === FLATS[p] ? SHARPS[p] : `${SHARPS[p]} ou ${FLATS[p]}`)
+/** Texto com contas em LaTeX entre cifrões. Cru, para a barra não precisar ser dobrada. */
+export const tex = String.raw
 export const plural = (n: number, um: string, mais: string) => `${n} ${n === 1 ? um : mais}`
 export const run = (root: number, id: ScaleId): Clip => {
   let m = root

@@ -1,3 +1,4 @@
+import { Formula } from './Formula'
 import { useRef, useState } from 'react'
 import { ouvido, soa, tocador, type Roteiro } from '../../audio/teoria-sons'
 import { frequency, FLATS, mod12, SHARPS } from '../../music/escalas'
@@ -41,7 +42,7 @@ export function Onda({ id, trechos }: DemoProps<unknown>) {
         })
         return vivo
       }} />
-      <p><strong>440 × 2<sup>{v}/12</sup> = {numero(f)} Hz, {FLATS[mod12(9 + v)]}</strong></p>
+      <p><strong><Formula tex={String.raw`440 \times 2^{\frac{${v}}{12}} = \dest{${numero(f)}}\,\text{ Hz}`} />, {FLATS[mod12(9 + v)]}</strong></p>
       <label>Semitons acima do Lá 440: {n}<input type="range" min={-12} max={12} value={n} onChange={(e) => muda(+e.target.value)} /></label>
       <Escolhas label="Atalhos" nomes={['Metade: 220', 'Lá 440', 'Dobro: 880']} atual={[-12, 0, 12].indexOf(n)} onEscolhe={(i) => muda([-12, 0, 12][i])} />
     </div>
@@ -65,7 +66,7 @@ export function Degraus({ id }: DemoProps<unknown>) {
           </button>
         ))}
       </div>
-      <p className="leitura" aria-live="off"><strong>220 × 1,0595<sup>{n}</sup> = {numero(220 * 2 ** (n / 12))} Hz</strong><span>{n === 12 ? 'Doze passos depois, exatamente o dobro.' : n === 0 ? 'O ponto de partida.' : `Vezes ${numero(2 ** (n / 12), 3)} desde o começo.`}</span></p>
+      <p className="leitura" aria-live="off"><strong><Formula tex={String.raw`220 \times 1,0595^{${n}} = \dest{${numero(220 * 2 ** (n / 12))}}\,\text{ Hz}`} /></strong><span>{n === 12 ? 'Doze passos depois, exatamente o dobro.' : n === 0 ? 'O ponto de partida.' : `Vezes ${numero(2 ** (n / 12), 3)} desde o começo.`}</span></p>
       <Tocar id={meu} faz={() => { setK(12); tocaFaixa(meu, { nome: '', clip: Array.from({ length: 13 }, (_, i) => [LA + i]), passo: 0.26 }) }}>Subir os doze</Tocar>
     </div>
   )
@@ -187,7 +188,7 @@ export function Distorcao({ id }: DemoProps<unknown>) {
         }
         return on && mexe
       }} />
-      <p className="leitura"><strong>{Math.round(f2)} − {Math.round(f1)} = {Math.round(dif)} Hz</strong><span>{suja ? fala : 'Limpo, só aparecem as duas notas e os harmônicos delas. Agora ligue a distorção.'}</span></p>
+      <p className="leitura"><strong><Formula tex={String.raw`${Math.round(f2)} - ${Math.round(f1)} = \dest{${Math.round(dif)}}\,\text{ Hz}`} /></strong><span>{suja ? fala : 'Limpo, só aparecem as duas notas e os harmônicos delas. Agora ligue a distorção.'}</span></p>
       <Tocar id={meu} faz={() => (on ? tocador.parar() : ouve(k, suja))}>Ouvir</Tocar>
     </div>
   )

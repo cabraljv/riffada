@@ -1,3 +1,4 @@
+import { Formula } from './Formula'
 import { useEffect, useRef, useState } from 'react'
 import { engine } from '../../audio/engine'
 import { Metronome } from '../../audio/metronome'
@@ -122,7 +123,7 @@ export function Andamento({ id }: DemoProps<unknown>) {
       <div className="andamento-topo">
         <div className={`pendulo ${mexe ? '' : 'parado'}`} aria-hidden><div ref={haste}><i style={{ bottom: `${30 + ((220 - bpm) / 180) * 50}%` }} /></div></div>
         <div>
-          <p className="leitura"><strong>60 000 ÷ {bpm} = {batida.toLocaleString('pt-BR', { maximumFractionDigits: 0 })} ms</strong></p>
+          <p className="leitura"><strong><Formula tex={String.raw`\frac{60 000}{${bpm}} = \dest{${Math.round(batida)}}\,\text{ ms}`} /></strong></p>
           <div ref={luz} className="luzes" aria-hidden>{[0, 1, 2, 3].map((i) => <i key={i} />)}</div>
         </div>
       </div>

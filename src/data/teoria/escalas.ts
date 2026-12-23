@@ -1,5 +1,5 @@
 import { FLATS, mod12, pitch, relativeMinor, SCALES, scalePitches, SHARPS, spellScale, type ScaleId } from '../../music/escalas'
-import { choice, com, int, KEYS, pick, plural, raiz, run } from './ajuda'
+import { choice, com, int, KEYS, pick, plural, raiz, run, tex } from './ajuda'
 import type { Theme } from './tipos'
 
 /** Na ordem das rotações da maior. */
@@ -11,7 +11,7 @@ export const escalas: Theme = {
     {
       id: 't-maior', titulo: 'Escala maior', resumo: 'A receita 2 2 1 2 2 2 1', icon: 'estrela', patch: 'escudo',
       cartoes: [
-        { titulo: 'Uma receita de passos', texto: ['Comece em qualquer nota e ande: tom, tom, semitom, tom, tom, tom, semitom. Em números: 2 2 1 2 2 2 1.', 'Some: 2 + 2 + 1 + 2 + 2 + 2 + 1 = 12. Tem que dar 12, senão você não volta para casa.'], demo: { t: 'passos', escala: 'maior', tonica: 'C' } },
+        { titulo: 'Uma receita de passos', texto: ['Comece em qualquer nota e ande: tom, tom, semitom, tom, tom, tom, semitom. Em números: 2 2 1 2 2 2 1.', tex`$$2 + 2 + 1 + 2 + 2 + 2 + 1 = \dest{12}$$ Tem que dar 12, senão você não volta para casa.`], demo: { t: 'passos', escala: 'maior', tonica: 'C' } },
         { titulo: 'Cada letra uma vez', texto: ['Em Fá maior a quarta nota é Si bemol, não Lá sustenido, mesmo sendo a mesma tecla. A regra é usar cada letra uma vez só: F G A B♭ C D E.'], demo: { t: 'passos', escala: 'maior', tonica: 'F' }, ouvir: [{ nome: 'Só a 4ª nota: B♭', clip: [[65], [67], [69], [70], [], [69], [65]], passo: 0.36 }, { nome: 'Se fosse B natural', clip: [[65], [67], [69], [71], [], [69], [65]], passo: 0.36 }] },
       ],
       perguntas: {
@@ -38,7 +38,7 @@ export const escalas: Theme = {
       id: 't-penta', titulo: 'Pentatônicas', resumo: 'Tirar duas notas para nunca errar', icon: 'raio', patch: 'palheta',
       cartoes: [
         { titulo: 'Subtraindo o conflito', texto: ['Na escala maior, os dois semitons são os pontos de atrito. Tire uma nota de cada par, a 4ª e a 7ª, e sobram cinco que combinam entre si.', 'A pentatônica maior é 2 2 3 2 3. Começando na sexta nota, as mesmas cinco viram a pentatônica menor: 3 2 2 3 2.'], demo: { t: 'passos', escala: 'maior', tonica: 'C', compara: ['maior', 'penta-maior'], clima: true }, ouvir: [{ nome: 'As cinco começando em Lá', clip: run(57, 'penta-menor'), passo: 0.3 }, { nome: 'Frase de rock em Lá', clip: [[69], [72], [74], [72], [69], [67], [69], [], [67], [64], [67], [69], [], [], [], []], passo: 0.2, voz: 'crunch', bateria: 'rock', tempo: 0.4 }] },
-        { titulo: 'Preto no branco', texto: ['As cinco teclas pretas do piano formam uma pentatônica: Sol♭ maior, ou Mi♭ menor. Improvise só nas pretas e tudo soa bem.', 'E o complemento de sete é cinco: 7 + 5 = 12. Tirando a escala de Dó maior do relógio, sobra uma pentatônica.'], demo: { t: 'improviso', piano: true, notas: [61, 63, 66, 68, 70, 73, 75], nomes: ['D♭', 'E♭', 'G♭', 'A♭', 'B♭', 'D♭', 'E♭'], base: [[39, 58, 63, 66], [37, 56, 61, 65], [47, 59, 63, 66], [37, 56, 61, 65]], banda: { estilo: 'rock', tempo: 0.5 } } },
+        { titulo: 'Preto no branco', texto: ['As cinco teclas pretas do piano formam uma pentatônica: Sol♭ maior, ou Mi♭ menor. Improvise só nas pretas e tudo soa bem.', tex`$$7 + 5 = \dest{12}$$ Cinco é o que falta em sete: tire a escala de Dó maior do relógio e sobra uma pentatônica.`], demo: { t: 'improviso', piano: true, notas: [61, 63, 66, 68, 70, 73, 75], nomes: ['D♭', 'E♭', 'G♭', 'A♭', 'B♭', 'D♭', 'E♭'], base: [[39, 58, 63, 66], [37, 56, 61, 65], [47, 59, 63, 66], [37, 56, 61, 65]], banda: { estilo: 'rock', tempo: 0.5 } } },
       ],
       perguntas: {
         'maior-relogio': (r) => { const k = pick(r, KEYS); return { t: 'relogio', pergunta: `Marque as cinco notas da pentatônica maior de ${k}`, alvo: scalePitches(pitch(k), 'penta-maior'), dado: [pitch(k)], explica: `${spellScale(k, 'penta-maior').join(' ')}: a escala maior sem a 4ª e a 7ª.` } },
