@@ -26,7 +26,7 @@ App de navegador para aprender guitarra com cara de rock e metal. O roadmap é u
 - **Treino**: setlist do dia e 18 exercícios para repetir, cada um com histórico, recorde e próximo alvo. Volta limpa sobe 5 bpm na escada de velocidade; nas cartas de acorde, a carta vira quando o app reconhece o que você tocou. Também tem afinador e metrônomo.
 - **Teoria**: 30 lições sobre notas, escalas, tons, acordes, progressões, ritmo e ouvido, com a matemática por trás e exercícios gerados na hora (piano, relógio de doze notas, contas, montagem e escuta).
 - **Pontos fracos**: cada nota vira dado. O app mostra o que você mais erra e leva direto para o treino.
-- **Conta opcional**: guarda tudo no servidor e sincroniza entre aparelhos. Sem conta, nada sai do navegador.
+- **Entrada**: crie uma conta só com usuário e senha, entre na sua ou continue como convidado. A conta guarda tudo no servidor e sincroniza entre aparelhos; como convidado, nada sai do navegador.
 
 ## Rodar
 
@@ -108,6 +108,7 @@ Como o código se organiza está em [docs/arquitetura.md](docs/arquitetura.md), 
 | Qual entrada é a guitarra | `src/audio/mic.ts` |
 | Guitarra e ícones 3D | `src/three/guitar-model.ts`, `src/three/icons.ts` |
 | O que é registrado do treino | `src/log/eventos.ts` |
+| Tela de entrada (login, cadastro, convidado) | `src/pages/Entrada.tsx`, `src/ui/FormularioConta.tsx` |
 | Sincronização entre aparelhos | `src/conta` |
 
 Riffs usam um texto curto, `corda:casa*tempos`. Por exemplo, `6:0. 6:3*1 5:2+4:2*2` é Mi grave abafado, casa 3 por um tempo e duas notas juntas por dois tempos.

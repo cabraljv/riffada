@@ -1,13 +1,14 @@
 import { useEffect } from 'react'
 import { engine } from './audio/engine'
 import { comCertezaCabo, guitarraEm, inputs, mic } from './audio/mic'
-import { ligar } from './conta/conta'
+import { ligar, usePorta } from './conta/conta'
 import { useTela } from './ui/useTela'
 import { rankFor } from './data/rewards'
 import type { AudioInput } from './tipos/som'
 import type { IconName } from './tipos/icone'
 import { dayKey, streak } from './regras/dias'
 import { Chords } from './pages/Chords'
+import { Entrada } from './pages/Entrada'
 import { LessonPage } from './pages/LessonPage'
 import { Onboarding } from './pages/Onboarding'
 import { Practice, PracticeTool } from './pages/Practice'
@@ -96,6 +97,7 @@ export function App() {
   useTela()
   useTeclaTelaCheia()
   useEffect(ligar, [])
+  const passou = usePorta((s) => s.passou)
   const started = useStore((s) => s.comecou)
   const input = useStore((s) => s.entrada)
   useEffect(() => void mic.select(input.id ? input : null).catch(() => {}), [input])
@@ -123,6 +125,7 @@ export function App() {
   }, [])
   // Depois da escolha do aparelho: a guitarra precisa abrir já na pedaleira, não no microfone padrão.
   useRetorno()
+  if (!passou) return <main className="bare"><Entrada /></main>
   if (!started) return <main className="bare"><Onboarding /></main>
   if (route[0] === 'teoria' && route[1] && route[1] !== 'laboratorio') return <><main className="bare"><TheoryLessonPage key={route[1]} id={route[1]} /></main><Notices /></>
   if (route[0] === 'licao') return <><main className="bare"><LessonPage key={route[1]} id={route[1]} /></main><Notices /></>

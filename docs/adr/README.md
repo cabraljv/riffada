@@ -15,6 +15,7 @@ Um arquivo por decisão que alguém poderia desfazer sem saber o motivo. Decisã
 | [9](0009-regras-fora-do-store.md) | Regras de progresso fora do store, e tipos no fundo | Aceita |
 | [10](0010-sessao-sem-react.md) | Tocar é uma sessão sem React | Aceita |
 | [11](0011-gravacoes-no-servidor.md) | Gravações no servidor, ligações no repositório | Aceita |
+| [12](0012-porta-de-entrada.md) | O app abre numa porta, e convidado sempre passa | Aceita |
 
 "Registrada depois" quer dizer que a decisão já estava no código e foi escrita em 23 de dezembro de 2026, a partir dele e dos comentários. Se o motivo original for outro, corrija.
 

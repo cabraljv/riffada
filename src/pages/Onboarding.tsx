@@ -1,29 +1,14 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { STAGES } from '../data/curriculum'
 import { useStore } from '../state/store'
-import { chordMarks, Guitar3D } from '../ui/Guitar3D'
 import { Icon } from '../ui/Icon'
 import { Patch } from '../ui/Patch'
 
-/** Primeira visita: a pessoa marca o que já sabe e o roadmap começa dali. */
+/** Primeira visita, logo depois da entrada: a pessoa marca o que já sabe e o roadmap começa dali. */
 export function Onboarding() {
   const begin = useStore((s) => s.begin)
   const [known, setKnown] = useState<string[]>([])
-  const [step, setStep] = useState(0)
-  const marks = useMemo(() => chordMarks('Em'), [])
   const flip = (id: string) => setKnown((k) => (k.includes(id) ? k.filter((x) => x !== id) : [...k, id]))
-  if (step === 0)
-    return (
-      <div className="intro">
-        <div className="intro-guitar"><Guitar3D marks={marks} spot="capa" guides={false} label="Guitarra vermelha em V, com o acorde Mi menor marcado" /></div>
-        <div className="intro-text">
-          <h1>Da garagem ao festival</h1>
-          <p>Um roadmap de guitarra para rock e metal. Cada coisa que você aprende vira um patch no seu colete.</p>
-          <p>Passe o dedo nas cordas. Ela já está ligada.</p>
-          <button className="btn btn-big" onClick={() => setStep(1)}>Montar meu roadmap</button>
-        </div>
-      </div>
-    )
   return (
     <div className="page intro-pick">
       <header className="page-head with-icon">

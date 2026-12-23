@@ -3,7 +3,7 @@ import type { Habilidade } from '../log/eventos'
 import { log } from '../log/log'
 import { aoFaltarEspaco } from '../state/gravacao'
 import { igual } from '../state/igual'
-import { CONTA as CHAVE, SALVO } from '../state/chaves'
+import { CONTA as CHAVE, CONVIDADO, SALVO } from '../state/chaves'
 import { adotar, getSave, reler, useStore } from '../state/store'
 import { completar, documento, juntar, type Documento } from './juntar'
 
@@ -44,6 +44,34 @@ aoFaltarEspaco(() => {
   const v = lerVinculo()
   if (v?.base || v?.pendente) guardar(semBase(v))
 })
+
+const ehConvidado = () => {
+  try {
+    return localStorage.getItem(CONVIDADO) !== null
+  } catch {
+    return false
+  }
+}
+/**
+ * Se a pessoa já passou pela tela de entrada, com conta ou como convidado. Fica separado de `nome` porque a sessão pode
+ * vencer no meio de uma música: isso não pode tirar ninguém da tela, e a entrada só volta na próxima vez que o app abrir.
+ */
+export const usePorta = create<{ passou: boolean }>(() => ({ passou: !!lerVinculo()?.dentro || ehConvidado() }))
+const abrir = (como: 'conta' | 'convidado') => {
+  try {
+    if (como === 'conta') localStorage.removeItem(CONVIDADO)
+    else localStorage.setItem(CONVIDADO, new Date().toISOString())
+  } catch {
+    // Sem lugar para lembrar da escolha, ela vale até fechar o app.
+  }
+  usePorta.setState({ passou: true })
+}
+const fechar = () => {
+  localStorage.removeItem(CONVIDADO)
+  usePorta.setState({ passou: false })
+}
+/** Treinar sem conta: tudo fica só neste navegador. */
+export const continuarConvidado = () => abrir('convidado')
 
 /** Uma aba por vez mexe no vínculo. Fora de https o navegador não tem a trava, e aí só vale para esta aba. */
 const sozinha = <T,>(f: () => Promise<T>): Promise<T> => (navigator.locks ? (navigator.locks.request(CHAVE, f) as Promise<T>) : f())
@@ -186,7 +214,9 @@ async function vincular({ id, nome }: Dono, nova: boolean) {
     guardar(v?.id === id ? { ...v, nome, dentro: true } : { id, nome, dentro: true, enviado: 0, versao: 0, base: null, pendente: null })
   })
   useConta.setState({ nome })
+  // A porta só abre com o treino da conta já aqui: antes disso o app acharia que é a primeira visita.
   await sincronizar()
+  abrir('conta')
 }
 
 export async function criarConta(c: Entrada) {
@@ -195,7 +225,8 @@ export async function criarConta(c: Entrada) {
 export async function entrar(c: Entrada) {
   await vincular(await api<Dono>('POST', 'entrar', { ...c, aparelho: aparelho() }), false)
 }
-export async function sair() {
+/** Sai da conta sem mexer na porta: quem chama decide se ela fecha agora ou depois de limpar o resto. */
+async function encerrar() {
   await sincronizar()
   clearTimeout(timer)
   await sozinha(async () => {
@@ -205,17 +236,23 @@ export async function sair() {
   })
   useConta.setState(FORA)
 }
+export async function sair() {
+  await encerrar()
+  fechar()
+}
 export async function apagarConta(senha: string) {
   await sozinha(async () => {
     await api('POST', 'conta/apagar', { senha })
     localStorage.removeItem(CHAVE)
   })
   useConta.setState(FORA)
+  // O treino continua neste navegador, agora sem conta.
+  abrir('convidado')
 }
 
 /** Apaga o treino deste navegador. Quem tem conta sai dela antes: zerar aqui não pode zerar o servidor. */
 export async function limparAqui() {
-  if (useConta.getState().nome) await sair().catch(() => {})
+  if (useConta.getState().nome) await encerrar().catch(() => {})
   clearTimeout(timer)
   await sozinha(async () => {
     localStorage.removeItem(CHAVE)
@@ -223,6 +260,7 @@ export async function limparAqui() {
     useStore.getState().reset()
   })
   useConta.setState(FORA)
+  fechar()
 }
 
 /** Liga a sincronização: ao abrir, ao mudar algo, ao voltar a rede, ao sair da aba e entre abas. */
@@ -244,10 +282,12 @@ export function ligar() {
   const oculta = () => document.hidden && logo()
   const outraAba = (e: StorageEvent) => {
     if (e.key === SALVO) reler()
+    if (e.key === CONVIDADO && e.newValue) usePorta.setState({ passou: true })
     if (e.key === CHAVE) {
       const w = lerVinculo()
-      if (!w?.dentro) useConta.setState(FORA)
-      else if (useConta.getState().nome !== w.nome) useConta.setState({ nome: w.nome, estado: 'ok' })
+      if (!w?.dentro) return useConta.setState(FORA)
+      if (useConta.getState().nome !== w.nome) useConta.setState({ nome: w.nome, estado: 'ok' })
+      usePorta.setState({ passou: true })
     }
   }
   addEventListener('online', logo)

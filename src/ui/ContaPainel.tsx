@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { apagarConta, contaAnterior, criarConta, donoDiferente, entrar, ErroDaApi, sair, sincronizar, temServidor, useConta } from '../conta/conta'
+import { contaAnterior, sair, sincronizar, temServidor, useConta } from '../conta/conta'
+import { FormularioConta, type Pedido } from './FormularioConta'
 import { Icon } from './Icon'
 import { Sheet } from './Sheet'
 
@@ -10,7 +11,7 @@ export function ContaPainel() {
   const { nome, estado, faltam } = useConta()
   const [ha, setHa] = useState(!!nome)
   const [aviso, setAviso] = useState('')
-  const [modo, setModo] = useState<'criar' | 'entrar' | 'apagar' | null>(null)
+  const [modo, setModo] = useState<Pedido | null>(null)
   useEffect(() => {
     if (!nome) void temServidor().then(setHa)
   }, [nome])
@@ -43,41 +44,17 @@ export function ContaPainel() {
           </>
         )}
       </div>
-      {modo && <Formulario modo={modo} onClose={() => setModo(null)} />}
+      {modo && <Janela modo={modo} onClose={() => setModo(null)} />}
     </section>
   )
 }
 
 const TITULO = { criar: 'Criar conta', entrar: 'Entrar', apagar: 'Apagar a conta?' }
-function Formulario({ modo, onClose }: { modo: 'criar' | 'entrar' | 'apagar'; onClose: () => void }) {
-  const [nome, setNome] = useState('')
-  const [senha, setSenha] = useState('')
-  const [erro, setErro] = useState('')
-  const [indo, setIndo] = useState(false)
-  const outro = modo !== 'apagar' && nome.trim().length > 2 ? donoDiferente(nome) : null
-  const enviar = async () => {
-    setErro('')
-    setIndo(true)
-    try {
-      await (modo === 'criar' ? criarConta({ nome, senha }) : modo === 'entrar' ? entrar({ nome, senha }) : apagarConta(senha))
-      onClose()
-    } catch (e) {
-      setErro(e instanceof ErroDaApi ? e.message : 'Algo falhou aqui no app. Recarregue a página e tente de novo.')
-      setIndo(false)
-    }
-  }
+function Janela({ modo, onClose }: { modo: Pedido; onClose: () => void }) {
   return (
     <Sheet onClose={onClose} label={TITULO[modo]}>
-      <form className="account-form" onSubmit={(e) => { e.preventDefault(); void enviar() }}>
-        <h2>{TITULO[modo]}</h2>
-        {modo === 'apagar' && <p>Sua conta e seu treino saem do servidor na hora, sem volta. As cópias de segurança são apagadas em até 30 dias. O treino deste navegador continua aqui.</p>}
-        {modo === 'criar' && <p>Só um nome e uma senha. Não há e-mail para recuperar, então guarde a senha.</p>}
-        {modo !== 'apagar' && <label>Nome<input autoComplete="username" autoCapitalize="off" spellCheck={false} required minLength={3} maxLength={32} value={nome} onChange={(e) => setNome(e.target.value)} /></label>}
-        <label>Senha<input type="password" autoComplete={modo === 'criar' ? 'new-password' : 'current-password'} required minLength={8} value={senha} onChange={(e) => setSenha(e.target.value)} /></label>
-        {outro && <p className="tip">{modo === 'criar' ? `O treino que está neste navegador, de ${outro}, vai junto para a conta nova.` : `Este navegador guarda o treino de ${outro}. Entrar com outro nome troca pelo desta conta. O de ${outro} continua no servidor até onde já foi enviado.`}</p>}
-        {erro && <p className="error" role="alert">{erro}</p>}
-        <button className="btn" disabled={indo}>{indo ? 'Um instante…' : modo === 'apagar' ? 'Apagar a conta' : TITULO[modo]}</button>
-      </form>
+      <h2 className="account-title">{TITULO[modo]}</h2>
+      <FormularioConta modo={modo} nomeInicial={modo === 'entrar' ? contaAnterior() ?? '' : ''} onPronto={onClose} />
     </Sheet>
   )
 }
