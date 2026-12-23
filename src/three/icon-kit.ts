@@ -1,0 +1,90 @@
+import * as THREE from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { extrude, roundedPolygon, type P } from './geometry'
+
+export type Finish = 'plastico' | 'metal' | 'tecido' | 'luz' | 'vidro'
+const cache = new Map<string, THREE.Material>()
+export function mat(color: string, finish: Finish = 'plastico'): THREE.Material {
+  const key = color + finish
+  let m = cache.get(key)
+  if (!m) {
+    if (finish === 'metal') m = new THREE.MeshStandardMaterial({ color, metalness: 0.95, roughness: 0.28 })
+    else if (finish === 'tecido') m = new THREE.MeshStandardMaterial({ color, roughness: 0.92 })
+    else if (finish === 'luz') m = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.85, roughness: 0.5 })
+    else if (finish === 'vidro') m = new THREE.MeshPhysicalMaterial({ color, transparent: true, opacity: 0.32, roughness: 0.08, clearcoat: 1 })
+    else m = new THREE.MeshPhysicalMaterial({ color, roughness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.25 })
+    cache.set(key, m)
+  }
+  return m
+}
+
+/** Paleta dos objetos: as mesmas linhas de bordado do resto do app. */
+export const C = {
+  osso: '#efe7d2', enxofre: '#ffc629', sangue: '#e5392f', roxo: '#8b5cf6', verde: '#2cc5a5', laranja: '#ff8a2a', rosa: '#ff5b8a',
+  preto: '#23252e', grafite: '#3d4152', jeans: '#4a5a86', madeira: '#b9743a', aco: '#d5d9e2', ouro: '#f2b632', ferrugem: '#b4532a',
+}
+
+type Opt = { at?: [number, number, number]; rot?: [number, number, number]; scale?: number | [number, number, number]; in?: THREE.Object3D }
+export class Kit {
+  root = new THREE.Group()
+  put(geo: THREE.BufferGeometry, m: THREE.Material | THREE.Material[], o: Opt = {}) {
+    const mesh = new THREE.Mesh(geo, m)
+    if (o.at) mesh.position.set(...o.at)
+    if (o.rot) mesh.rotation.set(...o.rot)
+    if (typeof o.scale === 'number') mesh.scale.setScalar(o.scale)
+    else if (o.scale) mesh.scale.set(...o.scale)
+    const solid = !(m instanceof THREE.Material && m.transparent)
+    mesh.castShadow = solid
+    mesh.receiveShadow = true
+    ;(o.in ?? this.root).add(mesh)
+    return mesh
+  }
+  group(o: Opt = {}) {
+    const g = new THREE.Group()
+    if (o.at) g.position.set(...o.at)
+    if (o.rot) g.rotation.set(...o.rot)
+    ;(o.in ?? this.root).add(g)
+    return g
+  }
+  box(w: number, h: number, d: number, m: THREE.Material, o: Opt = {}, r = 0.06) {
+    return this.put(new RoundedBoxGeometry(w, h, d, 4, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), m, o)
+  }
+  cyl(r: number, h: number, m: THREE.Material, o: Opt = {}, r2 = r, seg = 40) {
+    return this.put(new THREE.CylinderGeometry(r2, r, h, seg), m, o)
+  }
+  ball(r: number, m: THREE.Material, o: Opt = {}) {
+    return this.put(new THREE.SphereGeometry(r, 36, 24), m, o)
+  }
+  pill(r: number, len: number, m: THREE.Material, o: Opt = {}) {
+    return this.put(new THREE.CapsuleGeometry(r, len, 8, 20), m, o)
+  }
+  ring(r: number, tube: number, m: THREE.Material, o: Opt = {}, arc = Math.PI * 2) {
+    return this.put(new THREE.TorusGeometry(r, tube, 18, 48, arc), m, o)
+  }
+  lathe(pts: P[], m: THREE.Material, o: Opt = {}) {
+    return this.put(new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 48), m, o)
+  }
+  /** Chapa recortada, centrada na espessura. */
+  plate(pts: P[], r: number | number[], depth: number, m: THREE.Material | THREE.Material[], o: Opt = {}, bevel = 0.04) {
+    return this.shape(roundedPolygon(pts, r), depth, m, o, bevel)
+  }
+  shape(s: THREE.Shape, depth: number, m: THREE.Material | THREE.Material[], o: Opt = {}, bevel = 0.04) {
+    const g = extrude(s, depth, bevel, 4)
+    g.translate(0, 0, -depth / 2)
+    return this.put(g, m, o)
+  }
+  tube(pts: [number, number, number][], r: number, m: THREE.Material, o: Opt = {}) {
+    return this.put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), 48, r, 12), m, o)
+  }
+}
+
+// Curvas de animação: t vai de 0 a 1 e o objeto sempre volta ao repouso.
+export const wave = (t: number, n = 1) => Math.sin(t * Math.PI * 2 * n)
+export const fade = (t: number) => Math.sin(t * Math.PI)
+/** Balanço que perde força. */
+export const wobble = (t: number, n = 3) => Math.sin(t * Math.PI * 2 * n) * (1 - t) ** 1.6
+export const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
+export const span = (t: number, a: number, b: number) => Math.min(1, Math.max(0, (t - a) / (b - a)))
+/** Vai, espera e volta. */
+export const trip = (t: number, a = 0.3, b = 0.7) => ease(span(t, 0, a)) - ease(span(t, b, 1))
+export const hop = (t: number) => Math.abs(Math.sin(t * Math.PI * 2)) * (1 - t)

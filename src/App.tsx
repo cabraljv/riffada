@@ -1,0 +1,97 @@
+import { useEffect } from 'react'
+import { rankFor } from './data/rewards'
+import type { IconName } from './data/types'
+import { Chords } from './pages/Chords'
+import { LessonPage } from './pages/LessonPage'
+import { Onboarding } from './pages/Onboarding'
+import { Practice, PracticeTool } from './pages/Practice'
+import { ImportSong, MySong, SongPage, Songs } from './pages/Songs'
+import { Tour } from './pages/Tour'
+import { Vest } from './pages/Vest'
+import { href, useRoute } from './router'
+import { dayKey, streak } from './state/progress'
+import { useStore, type Notice } from './state/store'
+import { Icon } from './ui/Icon'
+
+const NAV: { rota: string; nome: string; icon: IconName }[] = [
+  { rota: '', nome: 'Turnê', icon: 'van' },
+  { rota: 'treino', nome: 'Treino', icon: 'metronomo' },
+  { rota: 'musicas', nome: 'Músicas', icon: 'vinil' },
+  { rota: 'acordes', nome: 'Acordes', icon: 'braco' },
+  { rota: 'colete', nome: 'Colete', icon: 'colete' },
+]
+
+function Status() {
+  const { fas, dias, meta } = useStore()
+  const r = rankFor(fas)
+  const days = streak(dias)
+  const minutes = Math.floor((dias[dayKey()] ?? 0) / 60)
+  return (
+    <a className="status" href={href('colete')} aria-label={`${r.nome}, ${fas} fãs, ${days} dias seguidos, ${minutes} de ${meta} minutos hoje`}>
+      <span className="status-rank"><strong>{r.nome}</strong><span className="meter"><i style={{ transform: `scaleX(${r.progress})` }} /></span></span>
+      <span><Icon name="ingresso" size={34} /><b>{fas.toLocaleString('pt-BR')}</b><small>fãs</small></span>
+      <span className={days ? '' : 'cold'}><Icon name="fogo" size={34} /><b>{days}</b><small>{days === 1 ? 'dia' : 'dias'}</small></span>
+      <span><Icon name="ampulheta" size={34} /><b>{minutes}/{meta}</b><small>min hoje</small></span>
+    </a>
+  )
+}
+
+function noticeText(n: Notice): { icon: IconName; titulo: string; texto: string } {
+  if (n.tipo === 'trofeu') return { icon: n.trofeu.icon, titulo: n.trofeu.nome, texto: 'Troféu novo no colete.' }
+  if (n.tipo === 'nivel') return { icon: 'estrela', titulo: n.nome, texto: 'Você subiu de nível.' }
+  if (n.tipo === 'guitarra') return { icon: 'guitarra', titulo: n.nome, texto: 'Guitarra nova liberada no colete.' }
+  return { icon: 'fogo', titulo: 'Meta do dia batida', texto: `Mais ${n.fas} fãs.` }
+}
+function Notices() {
+  const first = useStore((s) => s.avisos[0])
+  const dismiss = useStore((s) => s.dismiss)
+  useEffect(() => {
+    if (!first) return
+    const t = setTimeout(() => dismiss(first.id), 4200)
+    return () => clearTimeout(t)
+  }, [first, dismiss])
+  const v = first && noticeText(first)
+  return (
+    <div className="notices" role="status">
+      {v && <button key={first.id} className="notice" onClick={() => dismiss(first.id)}><Icon name={v.icon} size={64} playOnMount /><span><strong>{v.titulo}</strong><small>{v.texto}</small></span></button>}
+    </div>
+  )
+}
+
+function Page({ route }: { route: string[] }) {
+  const [a = '', b, c, d] = route
+  if (a === 'treino') return b ? <PracticeTool key={b} tool={b} args={[c, d].filter(Boolean)} /> : <Practice />
+  if (a === 'musicas') {
+    if (!b) return <Songs />
+    if (b === 'nova') return <ImportSong key="nova" />
+    if (b === 'editar') return <ImportSong key={c} id={c} />
+    if (b === 'minha') return <MySong key={c} id={c} />
+    return <SongPage key={b} id={b} />
+  }
+  if (a === 'acordes') return <Chords name={b || undefined} />
+  if (a === 'colete') return <Vest />
+  return <Tour />
+}
+
+export function App() {
+  const route = useRoute()
+  const started = useStore((s) => s.comecou)
+  if (!started) return <main className="bare"><Onboarding /></main>
+  if (route[0] === 'licao') return <><main className="bare"><LessonPage key={route[1]} id={route[1]} /></main><Notices /></>
+  return (
+    <div className="shell">
+      <nav className="nav" aria-label="Principal">
+        {NAV.map((n) => (
+          <a key={n.rota} href={href(n.rota)} aria-current={(route[0] ?? '') === n.rota ? 'page' : undefined}>
+            <Icon name={n.icon} size={52} /><span>{n.nome}</span>
+          </a>
+        ))}
+      </nav>
+      <div className="content">
+        <Status />
+        <main><Page route={route} /></main>
+      </div>
+      <Notices />
+    </div>
+  )
+}

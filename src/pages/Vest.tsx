@@ -1,0 +1,147 @@
+import { useMemo, useRef, useState } from 'react'
+import { engine } from '../audio/engine'
+import { LESSONS, STAGES } from '../data/curriculum'
+import { GUITARS, rankFor, TROPHIES } from '../data/rewards'
+import { href } from '../router'
+import { dayKey, readBackup, shiftDay, streak, totalSeconds } from '../state/progress'
+import { getSave, useStore } from '../state/store'
+import { Guitar3D } from '../ui/Guitar3D'
+import { Icon } from '../ui/Icon'
+import { Patch } from '../ui/Patch'
+
+const WEEKS = 16
+const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+
+function Calendar({ dias }: { dias: Record<string, number> }) {
+  const goal = useStore((s) => s.meta)
+  const now = Date.now()
+  const back = (WEEKS - 1) * 7 + new Date(now).getDay()
+  const days = Array.from({ length: back + 1 }, (_, i) => shiftDay(now, i - back))
+  const level = (t: number) => {
+    const m = (dias[dayKey(t)] ?? 0) / 60
+    return m < 1 ? 0 : m < goal / 2 ? 1 : m < goal ? 2 : 3
+  }
+  const active = days.filter((d) => level(d) > 0).length
+  return (
+    <figure className="calendar">
+      <div role="img" aria-label={`${active} dias de treino nas últimas ${WEEKS} semanas`}>
+        {days.map((d) => {
+          const x = new Date(d)
+          return <i key={d} className={`l${level(d)}`} title={`${x.getDate()} ${MONTHS[x.getMonth()]}: ${Math.floor((dias[dayKey(d)] ?? 0) / 60)} min`} />
+        })}
+      </div>
+      <figcaption className="muted">Cada ponto é um dia, cada coluna uma semana. Ponto cheio é meta batida.</figcaption>
+    </figure>
+  )
+}
+
+export function Vest() {
+  const s = useStore()
+  const file = useRef<HTMLInputElement>(null)
+  const [msg, setMsg] = useState('')
+  const [show, setShow] = useState(s.guitarra)
+  const rank = rankFor(s.fas)
+  const sewn = LESSONS.filter((l) => s.lessons[l.id])
+  const hours = totalSeconds(s) / 3600
+  const guitar = useMemo(() => GUITARS.find((g) => g.id === show)!, [show])
+  const owned = s.fas >= guitar.fas
+
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(getSave(), null, 2)], { type: 'application/json' }))
+    const a = Object.assign(document.createElement('a'), { href: url, download: `guitarra-${dayKey()}.json` })
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 5000)
+  }
+  const load = async (f?: File) => {
+    if (!f) return
+    try {
+      const save = readBackup(await f.text())
+      if (confirm('Trocar o progresso deste navegador pelo do arquivo?')) {
+        s.restore(save)
+        setMsg('Progresso restaurado.')
+      }
+    } catch {
+      setMsg('Esse arquivo não é um backup deste app. Escolha o .json que você baixou aqui.')
+    }
+  }
+
+  return (
+    <div className="page">
+      <header className="page-head with-icon">
+        <Icon name="colete" size={120} playOnMount />
+        <div>
+          <h1>{rank.nome}</h1>
+          <p>{s.fas.toLocaleString('pt-BR')} fãs. {rank.next ? `Faltam ${(rank.next.fas - s.fas).toLocaleString('pt-BR')} para virar ${rank.next.nome}.` : 'Não há palco maior que o seu.'}</p>
+          <div className="meter meter-big"><i style={{ transform: `scaleX(${rank.progress})` }} /></div>
+        </div>
+      </header>
+
+      <section className="vest" aria-labelledby="t-patches">
+        <h2 id="t-patches">Seus patches</h2>
+        {sewn.length === 0 ? <p>O colete ainda está liso. Cada lição aprendida vira um patch aqui. <a href={href('')}>Ir para a turnê</a></p> : (
+          <div className="vest-patches">
+            {STAGES.flatMap((st) => st.lessons.filter((l) => s.lessons[l.id]).map((l) => (
+              <a key={l.id} href={href('licao', l.id)} aria-label={l.titulo} title={l.titulo}><Patch icon={l.icon} shape={l.patch} color={st.cor} state={s.lessons[l.id].status} size={92} /></a>
+            )))}
+          </div>
+        )}
+      </section>
+
+      <section>
+        <h2>Diário de treino</h2>
+        <dl className="facts">
+          <div data-icon-host><Icon name="fogo" size={64} /><dt>Dias seguidos</dt><dd>{streak(s.dias)}</dd></div>
+          <div data-icon-host><Icon name="ampulheta" size={64} /><dt>Tempo total</dt><dd>{hours < 1 ? `${Math.floor(hours * 60)} min` : `${hours.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h`}</dd></div>
+          <div data-icon-host><Icon name="chifres" size={64} /><dt>Acordes</dt><dd>{Object.keys(s.chords).length}</dd></div>
+          <div data-icon-host><Icon name="raio" size={64} /><dt>Recorde de trocas</dt><dd>{Math.max(0, ...Object.values(s.trocas))}</dd></div>
+        </dl>
+        <Calendar dias={s.dias} />
+      </section>
+
+      <section>
+        <h2>Suas guitarras</h2>
+        <div className="rack">
+          <div className="rack-stage"><Guitar3D guitar={show} spot="inteira" guides={false} label={`Guitarra ${guitar.nome}`} /></div>
+          <div className="rack-list">
+            {GUITARS.map((g) => (
+              <button key={g.id} aria-pressed={show === g.id} onClick={() => { setShow(g.id); if (s.fas >= g.fas) s.set({ guitarra: g.id }) }}>
+                <i style={{ background: g.cor, borderColor: g.borda }} />
+                <span><strong>{g.nome}</strong><small>{s.guitarra === g.id ? 'Em uso' : s.fas >= g.fas ? 'Tocar com esta' : `Com ${g.fas.toLocaleString('pt-BR')} fãs`}</small></span>
+                {s.fas < g.fas && <Icon name="cadeado" size={36} />}
+              </button>
+            ))}
+          </div>
+          {!owned && <p className="muted">Você pode olhar, mas só leva quando tiver {guitar.fas.toLocaleString('pt-BR')} fãs.</p>}
+        </div>
+      </section>
+
+      <section>
+        <h2>Troféus</h2>
+        <ul className="trophies">
+          {TROPHIES.map((t) => (
+            <li key={t.id} className={s.trofeus[t.id] ? 'won' : ''} data-icon-host>
+              <Icon name={t.icon} size={72} /><strong>{t.nome}</strong><small>{t.como}</small>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="settings">
+        <h2>Ajustes</h2>
+        <label className="switch"><input type="checkbox" checked={s.canhoto} onChange={(e) => s.set({ canhoto: e.target.checked })} /> Sou canhoto (espelha a guitarra)</label>
+        <label className="switch"><input type="checkbox" checked={s.capo} onChange={(e) => s.set({ capo: e.target.checked })} /> Tenho capotraste</label>
+        <label>Meta por dia
+          <select value={s.meta} onChange={(e) => s.set({ meta: +e.target.value })}>{[5, 10, 15, 20, 30, 45, 60].map((m) => <option key={m} value={m}>{m} minutos</option>)}</select>
+        </label>
+        <p>Seu progresso fica guardado só neste navegador. Baixe um backup para levar para outro aparelho.</p>
+        <div className="row">
+          <button className="btn btn-line" onClick={download}>Baixar backup</button>
+          <button className="btn btn-line" onClick={() => file.current?.click()}>Restaurar backup</button>
+          <button className="link danger" onClick={() => { if (confirm('Apagar todo o progresso deste navegador? Isso não tem volta.')) { engine.silence(); s.reset(); location.hash = '' } }}>Apagar tudo</button>
+        </div>
+        <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { void load(e.target.files?.[0]); e.target.value = '' }} />
+        {msg && <p role="status">{msg}</p>}
+      </section>
+    </div>
+  )
+}
