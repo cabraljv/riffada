@@ -51,6 +51,7 @@ function DemoView({ d }: { d: Demo }) {
   if (d.t === 'relogio') return <Clock marks={marksOf(d.notas, d.notas[0])} path={d.ligar ? d.notas : []} closed label="Notas em destaque no relógio" />
   if (d.t === 'onda') return <Wave />
   if (d.t === 'corda') return <Corda />
+  if (d.t === 'quadro') return <dl className="chord-table">{d.linhas.map((l) => <div key={l.nome}><dt>{l.nome}</dt>{l.acordes.map((a, i) => <dd key={i}>{a}</dd>)}</div>)}</dl>
   if (d.t === 'pulsos') return <Pulsos linhas={d.linhas} />
   if (d.t === 'passos') return <><Steps root={d.tonica} id={d.escala} /><Clock marks={marksOf(scalePitches(pitch(d.tonica), d.escala), pitch(d.tonica))} path={scalePitches(pitch(d.tonica), d.escala)} label="A escala no relógio" /></>
   return <ul className="figures">{FIGURAS.map((f) => <li key={f.nome}><Figura tempos={f.tempos} size={56} /><strong>{f.nome}</strong><span>{{ 0.5: '½', 0.25: '¼' }[f.tempos] ?? f.tempos} {f.tempos > 1 ? 'tempos' : 'tempo'}</span></li>)}</ul>

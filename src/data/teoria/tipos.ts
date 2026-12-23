@@ -24,6 +24,8 @@ export type Demo =
   | { t: 'corda' }
   /** Notas iguais agrupadas por acentos. `tempos` é quanto dura a linha inteira. */
   | { t: 'pulsos'; linhas: Pulso[] }
+  /** Linhas de acordes, uma embaixo da outra. */
+  | { t: 'quadro'; linhas: { nome: string; acordes: string[] }[] }
 export type Pulso = { nome: string; grupos: number[]; tempos: number }
 export type Card = { titulo: string; texto: string[]; demo?: Demo; ouvir?: { nome: string; clip: Clip; passo?: number }[] }
 export type TheoryLesson = {

@@ -28,6 +28,7 @@
 .piano button:active:not(:disabled) { transform: translateY(3px); }
 .piano button:disabled { opacity: 1; }
 .piano :focus-visible { z-index: 2; }
+.piano .black.sel, .piano .black.dado { box-shadow: 0 0 0 2px var(--jeans-0); }
 .piano .sel { background: var(--enxofre); color: var(--tinta); }
 .piano .dado { background: var(--roxo); color: var(--tinta); }
 .piano .certo { background: var(--verde); color: var(--tinta); }
@@ -56,7 +57,12 @@
 .wave strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
 .wave p { max-width: none; }
 .wave circle { fill: var(--osso); }
-.harmonics { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
+.harmonics { display: flex; gap: 0.4rem; justify-content: center; }
+.harmonics .pill { padding: 0; width: 3.1rem; }
+.chord-table { display: grid; gap: 0.6rem; margin: 0; width: 100%; max-width: 30rem; }
+.chord-table div { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.chord-table dt { flex: 1 0 100%; color: var(--giz); font-weight: 600; }
+.chord-table dd { flex: 1; margin: 0; padding: 0.7rem 0; border-radius: 0.7rem; background: var(--jeans-2); text-align: center; font-size: 1.25rem; font-weight: 700; }
 .pulses { display: grid; gap: 1.3rem; width: 100%; max-width: 36rem; }
 .pulses li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; align-items: center; }
 .pulses strong { display: block; margin-bottom: 0.35rem; }
