@@ -1,5 +1,6 @@
 import type { Drums, Note, Technique, Tone } from '../music/chart'
 import { midiToFreq, TUNING } from '../music/theory'
+import { ampli } from './ampli'
 
 type Voice = { src: AudioBufferSourceNode; gain: GainNode }
 
@@ -41,15 +42,6 @@ export function pluckSamples(midi: number, rate: number, seconds = 3.6): Float32
   return out
 }
 
-function curve(drive: number) {
-  const c = new Float32Array(2048)
-  for (let i = 0; i < c.length; i++) {
-    const x = (i / (c.length - 1)) * 2 - 1
-    c[i] = Math.tanh(x * drive + 0.12) - Math.tanh(0.12)
-  }
-  return c
-}
-
 class AudioEngine {
   ctx: AudioContext | null = null
   private master!: GainNode
@@ -60,6 +52,8 @@ class AudioEngine {
   private buffers = new Map<number, AudioBuffer>()
   private voices: (Voice | null)[] = [null, null, null, null, null, null]
   private trecho: GainNode | null = null
+  /** Pede ao navegador o menor atraso possível, para quem ouve a própria guitarra por aqui. Só vale antes do primeiro som. */
+  aoVivo = false
   tone: Tone = 'crunch'
 
   /** Precisa ser chamado dentro de um toque ou clique (regra dos navegadores). */
@@ -81,7 +75,7 @@ class AudioEngine {
   private build() {
     const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession
     if (session) session.type = 'playback'
-    const ctx = (this.ctx = new AudioContext({ latencyHint: 'interactive' }))
+    const ctx = (this.ctx = new AudioContext({ latencyHint: this.aoVivo ? 0 : 'interactive' }))
     const limiter = new DynamicsCompressorNode(ctx, { threshold: -10, ratio: 8, attack: 0.003, release: 0.15 })
     this.master = new GainNode(ctx, { gain: 0.8 })
     this.master.connect(limiter).connect(ctx.destination)
@@ -100,19 +94,7 @@ class AudioEngine {
     const send = new GainNode(ctx, { gain: 0.1 })
     this.guitarOut.connect(send).connect(room).connect(this.master)
 
-    const amp = (pre: number, drive: number, post: number, dark: number) => {
-      const input = new GainNode(ctx, { gain: pre })
-      const tight = new BiquadFilterNode(ctx, { type: 'highpass', frequency: drive > 6 ? 130 : 70 })
-      const shaper = new WaveShaperNode(ctx, { curve: curve(drive), oversample: '4x' })
-      const scoop = new BiquadFilterNode(ctx, { type: 'peaking', frequency: 520, Q: 0.8, gain: drive > 6 ? -5 : -1 })
-      const bite = new BiquadFilterNode(ctx, { type: 'peaking', frequency: 2300, Q: 0.9, gain: 4 })
-      const cab = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: dark, Q: 0.8 })
-      const cab2 = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: dark * 1.15, Q: 0.5 })
-      input.connect(tight).connect(shaper).connect(scoop).connect(bite).connect(cab).connect(cab2)
-        .connect(new GainNode(ctx, { gain: post })).connect(this.guitarOut)
-      return input
-    }
-    this.inputs = { limpo: amp(0.5, 1, 0.75, 6200), crunch: amp(0.8, 4, 0.34, 4800), metal: amp(1.3, 14, 0.27, 4300) }
+    this.inputs = { limpo: ampli(ctx, 'limpo', this.guitarOut), crunch: ampli(ctx, 'crunch', this.guitarOut), metal: ampli(ctx, 'metal', this.guitarOut) }
 
     this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
     const nd = this.noise.getChannelData(0)

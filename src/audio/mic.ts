@@ -1,5 +1,6 @@
 import { OnsetDetector, rms } from './detect'
 import { engine } from './engine'
+import { PORTA, retorno } from './retorno'
 
 export type MicFrame = { samples: Float32Array; rate: number; level: number; onset: boolean; at: number }
 export type AudioInput = { id: string; nome: string }
@@ -35,7 +36,7 @@ const TAP = `registerProcessor('escuta', class extends AudioWorkletProcessor {
 })`
 let tapReady: Promise<void> | null = null
 const loadTap = (ctx: AudioContext) =>
-  (tapReady ??= ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' }))).catch((e: unknown) => {
+  (tapReady ??= ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([TAP, '\n', PORTA], { type: 'text/javascript' }))).catch((e: unknown) => {
     // Falhou uma vez: a próxima tentativa carrega de novo.
     tapReady = null
     throw e
@@ -97,7 +98,7 @@ class Mic {
     if (!navigator.mediaDevices?.getUserMedia) throw new DOMException('sem microfone', 'NotSupportedError')
     setSession('play-and-record')
     // Os filtros de voz do navegador destroem o som da guitarra.
-    const raw = { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+    const raw = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, latency: { ideal: 0 } }
     const want = await this.resolve()
     this.stream = await navigator.mediaDevices.getUserMedia({ audio: { ...raw, ...(want ? { deviceId: { exact: want } } : {}) } })
     this.stream.getAudioTracks()[0]?.addEventListener('ended', () => {
@@ -109,6 +110,7 @@ class Mic {
     this.source = ctx.createMediaStreamSource(this.stream)
     this.node = new AudioWorkletNode(ctx, 'escuta', { numberOfOutputs: 0 })
     this.source.connect(this.node)
+    retorno.conectar(ctx, this.source, (this.stream.getAudioTracks()[0]?.getSettings?.() as { latency?: number } | undefined)?.latency)
     const buf = new Float32Array(KEEP)
     const ear = new OnsetDetector()
     this.node.port.onmessage = (e: MessageEvent<{ b: Float32Array; at: number }>) => {
@@ -131,6 +133,7 @@ class Mic {
 
   private close() {
     if (this.node) this.node.port.onmessage = null
+    retorno.soltar()
     this.source?.disconnect()
     this.stream?.getTracks().forEach((t) => t.stop())
     this.stream = this.source = this.node = null

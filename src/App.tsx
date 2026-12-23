@@ -20,6 +20,7 @@ import { dayKey, streak } from './state/progress'
 import { useGravacao } from './state/gravacao'
 import { useStore, type Notice } from './state/store'
 import { Icon } from './ui/Icon'
+import { useRetorno } from './ui/useRetorno'
 
 const NAV: { rota: string; nome: string; icon: IconName }[] = [
   { rota: '', nome: 'Turnê', icon: 'van' },
@@ -89,6 +90,7 @@ export function App() {
   const route = useRoute()
   useTela()
   useEffect(ligar, [])
+  useRetorno()
   const started = useStore((s) => s.comecou)
   const input = useStore((s) => s.entrada)
   useEffect(() => void mic.select(input.id ? input : null).catch(() => {}), [input])
