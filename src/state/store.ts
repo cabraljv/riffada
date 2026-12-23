@@ -31,7 +31,7 @@ type State = Save & {
   removeSong: (id: string) => void
   checkSetlist: (item: string) => void
   planSetlist: () => void
-  /** Guarda a tentativa e devolve o que ela significou. `prize: false` quando o prêmio já saiu por outro caminho. */
+  /** Stores the attempt and returns what it meant. `prize: false` when the reward was already given some other way. */
   logAttempt: (key: string, t: Omit<Attempt, 'at'>, prize?: boolean) => { feat: Feat; fans: number }
   logCards: (cards: { key: string; s: number }[]) => void
   set: (p: Partial<Pick<Save, 'guitar' | 'leftHanded' | 'capo' | 'goal' | 'input' | 'cable' | 'monitor' | 'judging' | 'highway' | 'volumes'>>) => void
@@ -46,8 +46,8 @@ export const useStore = create<State>()(
   persist(
     (set, get) => {
       /**
-       * Grava o que mudou, soma fãs e confere os prêmios. Zero fãs também confere: um dia a mais ou um acorde novo
-       * rende troféu sem render fãs.
+       * Writes what changed, adds fans and checks the awards. Zero fans is checked too: one more day or a new chord
+       * can earn a trophy without earning fans.
        */
       const applyAwards = (changes: Partial<Save>, fans: number, now: number, before: Award[] = []) => {
         const s = get()
@@ -136,7 +136,7 @@ export const useStore = create<State>()(
     },
     {
       name: SAVE_KEY,
-      // Sem localStorage (navegador que bloqueia, testes) o acesso já falha aqui e o progresso vive só na memória.
+      // Without localStorage (a browser that blocks it, tests) the access fails right here and the progress lives only in memory.
       storage: createJSONStorage(() => localStorage && safeStorage),
       // Saves from before this version had other names, and take-old-data.ts already moved them.
       version: 1,
@@ -148,20 +148,20 @@ export const useStore = create<State>()(
 export const getSave = (): Save =>
   Object.fromEntries(Object.keys(EMPTY).map((k) => [k, useStore.getState()[k as keyof Save]])) as unknown as Save
 
-/** Troca só o que mudou de verdade: refazer uma lista igual reiniciaria a música que está tocando. */
+/** Replaces only what really changed: rebuilding an equal list would restart the song that is playing. */
 export function adoptSave(s: Partial<Save>) {
   const here = getSave()
   const fresh = Object.entries(s).filter(([k, v]) => k in EMPTY && !equal(v, here[k as keyof Save]))
   if (fresh.length) useStore.setState(Object.fromEntries(fresh))
 }
 
-/** Outra aba pode ter treinado: o que está gravado vale mais que a memória desta. */
+/** Another tab may have practiced: what is stored counts more than the memory of this one. */
 export function rereadSave() {
   if (useStorageStatus.getState().failed) return
   try {
     const { state } = JSON.parse(localStorage.getItem(SAVE_KEY) ?? '{}') as { state?: Partial<Save> }
     if (state) adoptSave(state)
   } catch {
-    // Gravação estragada: fica o que está na memória.
+    // Damaged data: keep what is in memory.
   }
 }

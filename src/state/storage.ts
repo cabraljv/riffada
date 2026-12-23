@@ -1,11 +1,11 @@
 import { create } from 'zustand'
 import type { StateStorage } from 'zustand/middleware'
 
-/** O navegador recusou gravar: o que está na memória é mais novo que o que está guardado. */
+/** The browser refused to write: what is in memory is newer than what is stored. */
 export const useStorageStatus = create(() => ({ failed: false }))
 
 let freeSpace = () => {}
-/** Quem guarda coisas que dá para refazer se oferece para soltar espaço antes de o progresso ficar sem lugar. */
+/** Whoever stores things that can be made again offers to free space before the progress runs out of room. */
 export const onOutOfSpace = (f: () => void) => {
   freeSpace = f
 }
@@ -19,7 +19,7 @@ const attempt = (k: string, v: string) => {
   }
 }
 
-/** localStorage que não estoura na mão de quem está treinando. */
+/** A localStorage that does not blow up on someone in the middle of practice. */
 export const safeStorage: StateStorage = {
   getItem: (k) => localStorage.getItem(k),
   removeItem: (k) => localStorage.removeItem(k),

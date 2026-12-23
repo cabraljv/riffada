@@ -3,7 +3,7 @@ import type { Chart } from '../music/chart'
 import type { Marks } from '../three/fingers'
 import { chordMarks, fretRange } from './Guitar3D'
 
-/** Dedos do evento atual e contorno do próximo; casas que a câmera deve mostrar. */
+/** The fingers of the current event, the outline of the next one, and the frets the camera should show. */
 export function useGuitarView(chart: Chart, index: number) {
   const marks = useMemo<Marks>(() => {
     const at = Math.max(0, index)

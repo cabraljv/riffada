@@ -1,16 +1,16 @@
 import type { Paces } from '../types/save'
 
-/** Carta esquecida na mesa não vira uma média de minutos. */
+/** A card forgotten on the table must not become an average of minutes. */
 export const CEILING = 12
 
-/** Média móvel: o que você fez agora pesa mais do que o mês passado. */
+/** Moving average: what you did just now weighs more than last month. */
 export function recordPace(r: Paces, key: string, seconds: number): Paces {
   const s = Math.min(CEILING, Math.max(0.2, seconds))
   const old = r[key]
   return { ...r, [key]: { s: Math.round((old ? old.s + (s - old.s) * 0.4 : s) * 100) / 100, n: Math.min(999, (old?.n ?? 0) + 1) } }
 }
 
-/** Peso de cada carta no sorteio: lenta aparece mais, até cinco vezes; nova conta como lenta. */
+/** Weight of each card in the draw: slow ones come up more, up to five times as often; a new one counts as slow. */
 export function weights(deck: string[], r: Paces): number[] {
   const seen = deck.flatMap((c) => (r[c] ? [r[c].s] : []))
   const mean = seen.length ? seen.reduce((a, b) => a + b, 0) / seen.length : 1
@@ -20,7 +20,7 @@ export function weights(deck: string[], r: Paces): number[] {
   })
 }
 
-/** Sorteia a próxima sem repetir a atual nem, havendo cartas de sobra, a anterior a ela. */
+/** Draws the next card without repeating the current one or, when there are cards to spare, the one before it. */
 export function draw(deck: string[], r: Paces, lastDrawn: string[] = [], rnd: () => number = Math.random): string {
   const recent = lastDrawn.slice(deck.length >= 4 ? -2 : -1)
   const pool = deck.filter((c) => !recent.includes(c))
@@ -35,7 +35,7 @@ export function draw(deck: string[], r: Paces, lastDrawn: string[] = [], rnd: ()
   return from[from.length - 1]
 }
 
-/** As mais lentas desta rodada, com o tempo médio de cada uma. */
+/** The slowest cards of this round, with the average time of each one. */
 export function slowest(plays: { key: string; s: number }[], howMany = 3): { key: string; s: number }[] {
   const by = new Map<string, number[]>()
   for (const j of plays) by.set(j.key, [...(by.get(j.key) ?? []), j.s])

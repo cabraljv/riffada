@@ -4,27 +4,33 @@ import { slip, type Slip } from './slip'
 import { CHORD_OK, chordMatch, chroma, chromaOf, detectPitch, gained, newborn, noteDistance, SNAP, snapshot } from './detect'
 
 export type Verdict = 'perfect' | 'good' | 'miss'
-/** Por que uma nota não foi perfeita. */
+/** Why a note was not perfect. */
 export type Reason = 'early' | 'late' | 'note' | 'silence' | 'partial'
-/** `ms` é o desvio do tempo certo: positivo é atraso. `deslize` diz qual corda falhou quando o motivo é "parcial". */
+/**
+ * `ms` is the offset from the right time: positive is late. `slip` tells which string failed when the reason is
+ * "partial".
+ */
 export type Outcome = { v: Verdict; reason?: Reason; heardAs?: string; ms?: number; slip?: Slip }
-/** `parcial` é a parte de `bom` em que o tempo estava certo, mas uma corda falhou. */
-export type Tally = { perfect: number; good: number; partial: number; miss: number; combo: number; best: number; /** Quantas em cheio seguidas: uma quase no tempo já zera. */ perfectStreak: number }
+/** `partial` is the share of `good` where the timing was right but a string failed. */
+export type Tally = { perfect: number; good: number; partial: number; miss: number; combo: number; best: number; /** How many spot on in a row: one that is only nearly on time already resets it. */ perfectStreak: number }
 export const EMPTY_TALLY: Tally = { perfect: 0, good: 0, partial: 0, miss: 0, combo: 0, best: 0, perfectStreak: 0 }
 
 export const WINDOW = 0.17
 const GREAT = 0.075
-/** Até aqui dá para dizer "a nota estava certa, mas fora do tempo". */
+/** Up to here it is possible to say "the note was right, but off the beat". */
 const REACH = 0.3
 
-/** A palhetada aconteceu em algum ponto do bloco que a revelou: em média, no meio dele. */
+/** Seconds after the strum to say that a string failed. */
+const CONFIRM = 0.36
+
+/** The stroke happened somewhere in the block that revealed it: on average, in the middle. */
 export const ONSET_BACK = 0.012
 
-type Heard = { off: number; at: number; raw: number; wrong: Map<string, number>; right: number; before: Float32Array | null; settled?: Outcome; closed?: boolean }
+type Heard = { off: number; at: number; raw: number; wrong: Map<string, number>; right: number; before: Float32Array | null; settled?: Outcome; closed?: boolean; /** A string seems to have failed: it still has to be confirmed. */ doubt?: boolean }
 
 /**
- * Corda grave do acorde anterior soando por baixo: F5 seguido de C5 continua com cara de F5. Se tudo que entrou agora
- * é do acorde pedido e nenhuma nota dele falta, a troca foi feita.
+ * A low string from the previous chord ringing underneath: F5 followed by C5 still looks like F5. If everything that
+ * just came in belongs to the chord asked for and none of its notes is missing, the change was made.
  */
 function fits(chord: string, todo: Float32Array, fresh: Float32Array): boolean {
   const tones = chordTones(parseChordName(chord)!)
@@ -33,22 +39,22 @@ function fits(chord: string, todo: Float32Array, fresh: Float32Array): boolean {
 
 const nameOf = (e: ChartEvent) => e.chord ?? noteName(noteMidi(e.notes[0]))
 
-/** Compara o que a pessoa toca com o tempo e a altura de cada evento do chart. */
+/** Compares what the person plays with the time and the pitch of each event in the chart. */
 export class Judge {
   readonly outcomes: (Outcome | undefined)[]
   private heard: (Heard | undefined)[]
   private names: string[]
-  /** Últimas notas ouvidas, com o horário sem correção. */
+  /** Last notes heard, with the uncorrected time. */
   private log: { raw: number; name: string }[] = []
   private misses = 0
-  /** Notas que ficaram para trás quando a pessoa avançou na linha do tempo: nem certas nem erradas. */
+  /** Notes left behind when the person moved ahead on the timeline: neither right nor wrong. */
   private passedOver = new Set<number>()
-  /** Já chegou algum som ou toque? Silêncio desde o começo é cabo solto, não erro. */
+  /** Has any sound or tap arrived yet? Silence from the start is a loose cable, not a mistake. */
   awake = false
   tally: Tally = { ...EMPTY_TALLY }
   /**
-   * `timeOf` recebe o índice do evento e devolve o horário dele em segundos.
-   * `lag` é o atraso inicial do aparelho (fone Bluetooth passa fácil de 100 ms).
+   * `timeOf` takes the index of the event and returns its time in seconds. `lag` is the initial delay of the device
+   * (Bluetooth headphones easily go over 100 ms).
    */
   constructor(private events: ChartEvent[], private timeOf: (i: number) => number, private onOutcome: (i: number, o: Outcome) => void, private lag = 0) {
     this.outcomes = Array(events.length)
@@ -75,8 +81,8 @@ export class Judge {
   }
 
   /**
-   * A música vai continuar a partir do evento `i`. O que vem dali em diante será tocado de novo e perde a resposta
-   * antiga; o que ficou para trás sem resposta foi pulado, não errado.
+   * The song will go on from event `i`. What comes from there on will be played again and loses its old answer; what
+   * was left behind with no answer was skipped, not missed.
    */
   seek(i: number) {
     this.heard.forEach((h, k) => k < i && h?.settled && this.settle(k, h.settled))
@@ -94,7 +100,7 @@ export class Judge {
       partial: count((o) => o.reason === 'partial'), combo: 0, best: this.tally.best, perfectStreak: 0,
     }
   }
-  /** Quantas notas a pessoa pulou e não voltou para tocar. */
+  /** How many notes the person skipped and did not come back to play. */
   get skipped() {
     return this.passedOver.size
   }
@@ -119,7 +125,7 @@ export class Judge {
     return best
   }
 
-  /** Toque na tela ou tecla: só o tempo conta. */
+  /** A tap on the screen or a key: only the timing counts. */
   tap(at: number) {
     this.awake = true
     const now = at - this.lag
@@ -134,8 +140,8 @@ export class Judge {
   }
 
   /**
-   * Se quase tudo está errado mas as notas ouvidas batem com a música num outro atraso,
-   * quem está fora é o relógio do aparelho, não a pessoa.
+   * If almost everything is wrong but the notes heard match the song at some other delay, it is the clock of the device
+   * that is off, not the person.
    */
   private recalibrate() {
     if (this.misses < 3 || this.log.length < 4) return
@@ -155,31 +161,30 @@ export class Judge {
     this.misses = 0
   }
 
-  /** Palhetada ouvida na entrada de áudio. O atraso que sobra é aprendido aos poucos. */
+  /** A stroke heard on the audio input. The delay that is left is learned little by little. */
   onset(at: number) {
     this.awake = true
     const now = at - this.lag
     const i = this.nearest(now, REACH, (k) => this.isOpen(k) && (!this.heard[k] || this.isBrush(k)))
     if (i < 0) return
     const off = now - this.timeOf(i)
-    // Uma palhetada muito perto de um evento já respondido é eco ou nota a mais, não a próxima nota.
+    // A stroke very close to an event already answered is an echo or an extra note, not the next one.
     if (Math.abs(off) > WINDOW && this.nearest(now, 0.12, (k) => k !== i) >= 0) return
-    // O que soar daqui em diante é desta nota: a errada de antes não pode pegar carona na certa de agora.
+    // Whatever sounds from here on belongs to this note: the wrong one from before cannot ride on the right one of now.
     this.heard.forEach((h, k) => h && k !== i && !this.outcomes[k] && (h.settled ? this.settle(k, h.settled) : (h.closed = true)))
     this.heard[i] = { off, at: now, raw: at, wrong: new Map(), right: 0, before: null }
-    if (Math.abs(off) <= WINDOW) this.learn(off)
   }
 
   /**
-   * Som cedo demais que não era a nota pedida: costuma ser o dedo saindo da corda. Ainda dá tempo de a nota
-   * verdadeira chegar, e é ela que vale.
+   * A sound far too early that was not the note asked for: usually the finger leaving the string. There is still time
+   * for the real note to arrive, and that is the one that counts.
    */
   private isBrush(i: number) {
     const h = this.heard[i]
     return !!h && h.off < -WINDOW && !h.settled
   }
 
-  /** Som captado agora: confere se a nota ou o acorde esperado está soando. */
+  /** Sound captured now: checks whether the expected note or chord is sounding. */
   hear(samples: Float32Array, rate: number, at: number) {
     const now = at - this.lag
     for (let i = 0; i < this.events.length; i++) {
@@ -187,7 +192,7 @@ export class Judge {
       if (!this.isOpen(i)) continue
       const e = this.events[i]
       if (!h) {
-        // Ligados, slide e tapping quase não têm ataque: basta a nota aparecer na hora.
+        // Hammer-ons, pull-offs, slides and tapping have almost no attack: the note only has to show up on time.
         if (e.tech && 'hpts'.includes(e.tech) && Math.abs(now - this.timeOf(i)) < WINDOW && now > this.timeOf(i) && matches(e, samples, rate)) this.settle(i, { v: 'perfect' })
         continue
       }
@@ -199,17 +204,32 @@ export class Judge {
           continue
         }
       }
-      // Guarda como estava o som logo antes desta palhetada.
+      // Keeps how the sound was right before this stroke.
       h.before ??= snapshot(samples.subarray(0, samples.length - Math.round(rate * 0.028)))
       const since = now - h.at
       if (h.settled) {
-        // Já se sabe que era esta. Quando a janela só tiver som novo, dá para olhar corda por corda.
-        if (since >= samples.length / rate + 0.015) this.settle(i, this.detail(e, h, samples, rate))
+        // It is already known to be this one. Once the window only holds new sound, each string can be looked at.
+        if (since < samples.length / rate + 0.015) continue
+        // A slow hand takes 0.1 s to go across the strings, and the last one has not filled the window yet. If something
+        // seems to have failed, the reading that counts is the later one.
+        if (h.doubt && since < CONFIRM) continue
+        const o = this.detail(e, h, samples, rate)
+        if (o.slip && !h.doubt) h.doubt = true
+        else this.settle(i, o)
         continue
       }
       if (e.notes.length === 1) this.single(i, e, h, since, samples, rate)
       else this.many(i, e, h, since, samples, rate)
     }
+  }
+
+  /**
+   * Only the right note teaches the delay: learning from the wrong one, in a stretch full of notes, pushed the clock
+   * until nothing matched any more.
+   */
+  private gotIt(h: Heard) {
+    h.settled = this.timed(h.off)
+    if (Math.abs(h.off) <= WINDOW) this.learn(h.off)
   }
 
   private single(i: number, e: ChartEvent, h: Heard, since: number, samples: Float32Array, rate: number) {
@@ -221,10 +241,11 @@ export class Judge {
     if (!n) return
     const bent = e.tech === 'b' && n.midi - target > 0 && n.midi - target <= 2
     if (n.ok || bent) {
-      if (++h.right >= 2) h.settled = this.timed(h.off)
+      if (++h.right >= 2) this.gotIt(h)
       return
     }
-    // O espectro às vezes dá o nome do harmônico. Com uma nota só soando clara, o período dela não se engana.
+    // The spectrum sometimes gives the name of the harmonic. With a single clear note sounding, its period does not
+    // lie.
     const p = detectPitch(samples.subarray(samples.length - 3000), rate)
     const clear = p && p.clarity > 0.93 ? freqToMidi(p.freq) : null
     if (clear !== null && Math.abs(clear - target) < 0.5) return
@@ -233,19 +254,19 @@ export class Judge {
 
   private many(i: number, e: ChartEvent, h: Heard, since: number, samples: Float32Array, rate: number) {
     if (since < 0.1) return
-    // Só o som desta palhetada: com a janela inteira, a batida certa de antes perdoava a errada de agora.
+    // Only the sound of this stroke: with the whole window, the right strum from before forgave the wrong one of now.
     const own = snapshot(samples.subarray(samples.length - Math.min(samples.length, Math.round(since * rate))))
-    // Corda solta de antes ainda vibrando suja o som: olha também só o que entrou agora.
+    // An open string still ringing from before muddies the sound: also look only at what just came in.
     const fresh = gained(h.before!, own)
     if (looksLike(e, chromaOf(own, rate / SNAP), CHORD_OK * 0.7) || looksLike(e, chromaOf(fresh, rate / SNAP), CHORD_OK) || (e.chord && fits(e.chord, chromaOf(own, rate / SNAP), chromaOf(fresh, rate / SNAP)))) {
-      h.settled = this.timed(h.off)
+      this.gotIt(h)
       return
     }
     const other = e.chord ? this.otherChord(e.chord, samples, rate) : null
     if (other) this.vote(i, h, other, since > 0.24 ? 4 : 99)
   }
 
-  /** A batida certa ganha a nota cheia só se nenhuma corda falhou. Abafado e ligado somem rápido demais para conferir. */
+  /** A right strum only gets the full score if no string failed. Palm mutes and slurs fade too fast to check. */
   private detail(e: ChartEvent, h: Heard, samples: Float32Array, rate: number): Outcome {
     const settled = h.settled!
     if (settled.v === 'miss' || e.tech) return settled
@@ -259,7 +280,7 @@ export class Judge {
     if (n >= need && !this.isBrush(i)) this.settle(i, { v: 'miss', reason: 'note', heardAs: name, ms: Math.round(h.off * 1000) })
   }
 
-  /** Qual acorde desta música soou no lugar do pedido. */
+  /** Which chord of this song sounded in place of the one asked for. */
   private otherChord(want: string, samples: Float32Array, rate: number): string | null {
     const c = chroma(samples, rate)
     let best: string | null = null
@@ -274,7 +295,7 @@ export class Judge {
     return best
   }
 
-  /** Eventos que passaram sem resposta viram erro. */
+  /** Events that went by with no answer become misses. */
   expire(at: number, grace = WINDOW) {
     const now = at - this.lag
     for (let i = 0; i < this.events.length; i++) {
@@ -289,7 +310,7 @@ export class Judge {
     }
   }
 
-  /** Atraso do aparelho aprendido até aqui, em segundos. */
+  /** Delay of the device learned so far, in seconds. */
   get delay() {
     return this.lag
   }
@@ -303,7 +324,7 @@ export class Judge {
 
 const tail = (s: Float32Array) => s.subarray(s.length - 4096)
 
-/** O som parece com as notas deste evento? `rigor` só vale para acorde com nome. */
+/** Does the sound look like the notes of this event? `strictness` only applies to a named chord. */
 function looksLike(e: ChartEvent, c: Float32Array, strictness: number): boolean {
   if (e.chord) return chordMatch(c, e.chord) >= strictness
   const want = [...new Set(e.notes.map((n) => noteMidi(n) % 12))]
@@ -313,14 +334,14 @@ function looksLike(e: ChartEvent, c: Float32Array, strictness: number): boolean 
 export function matches(e: ChartEvent, samples: Float32Array, rate: number): boolean {
   if (e.notes.length === 1) {
     const p = detectPitch(tail(samples), rate)
-    // Bend termina dois semitons acima da casa apertada.
+    // A bend ends two semitones above the fretted note.
     return !!p && (noteDistance(p.freq, noteMidi(e.notes[0])) < 0.6 || (e.tech === 'b' && noteDistance(p.freq, noteMidi(e.notes[0]) + 2) < 0.9))
   }
   return looksLike(e, chroma(samples, rate), CHORD_OK * 0.7)
 }
 
 export type Spot = { from: number; to: number; misses: number }
-/** Trecho de dois compassos com mais erros, para treinar separado. */
+/** The two-bar section with the most mistakes, to practice on its own. */
 export function worstSpot(events: ChartEvent[], outcomes: (Outcome | undefined)[], meter: number, bars: number): Spot | null {
   const miss = Array(bars).fill(0)
   outcomes.forEach((o, i) => {
@@ -335,28 +356,12 @@ export function worstSpot(events: ChartEvent[], outcomes: (Outcome | undefined)[
   return best
 }
 
-/** Se a nota errada fica a até três casas da certa, o mais provável é o dedo na casa vizinha. */
-function playedFret(o: Outcome, e: ChartEvent): number | null {
+/** If the wrong note is up to three frets from the right one, the finger was most likely on a neighboring fret. */
+export function playedFret(o: Outcome, e: Pick<ChartEvent, 'chord' | 'notes'>): number | null {
   if (e.notes.length !== 1 || e.chord || !o.heardAs) return null
   const pc = NOTES.indexOf(o.heardAs)
   if (pc < 0) return null
   const d = ((pc - (noteMidi(e.notes[0]) % 12) + 18) % 12) - 6
   const fret = e.notes[0].fret + d
   return d && Math.abs(d) <= 3 && fret >= 0 ? fret : null
-}
-
-/** Frase curta sobre a nota, para ler de relance enquanto toca. */
-export function explain(o: Outcome, e: ChartEvent, tapping = false): { title: string; text: string } {
-  const target = e.chord ?? e.notes.map((n) => `${6 - n.string}ª corda${n.fret ? `, casa ${n.fret}` : ' solta'}`)[0]
-  if (o.v === 'perfect') return { title: 'Em cheio', text: target }
-  if (o.slip) {
-    const { string, how } = o.slip
-    return { title: 'Quase', text: how === 'muted' ? `A ${string}ª corda não soou` : how === 'extra' ? `A ${string}ª corda não entra` : `Confira a casa da ${string}ª corda` }
-  }
-  if (o.reason === 'early') return { title: 'Adiantou', text: target }
-  if (o.reason === 'late') return { title: 'Atrasou', text: target }
-  if (o.reason === 'silence') return { title: tapping ? 'Passou' : 'Não ouvi', text: `Era ${target}` }
-  const fret = playedFret(o, e)
-  if (fret !== null) return { title: `Soou ${o.heardAs}`, text: fret === 0 ? `Saiu solta, era a casa ${e.notes[0].fret}` : `Saiu a casa ${fret}, era ${e.notes[0].fret ? `a ${e.notes[0].fret}` : 'a corda solta'}` }
-  return { title: o.heardAs ? `Soou ${o.heardAs}` : 'Saiu abafado', text: `Era ${target}${e.notes.length === 1 ? ` (${noteName(noteMidi(e.notes[0]))})` : ''}` }
 }

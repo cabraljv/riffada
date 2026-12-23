@@ -6,7 +6,7 @@ import type { Paces, Attempt } from '../../types/save'
 import { useStore } from '../../state/store'
 import { useLatest, useWakeLock } from '../hooks'
 
-/** Relógio da rodada. Só anda com `on`; se a pessoa sai da aba, a rodada é cancelada. */
+/** The clock of the round. It only runs while `on`; leaving the tab cancels the round. */
 export function useRoundClock(on: boolean, seconds: number, onEnd: () => void, onLeft: () => void): number {
   const [left, setLeft] = useState(seconds)
   const live = useLatest({ onEnd, onLeft })
@@ -33,7 +33,7 @@ export function useRoundClock(on: boolean, seconds: number, onEnd: () => void, o
   return left
 }
 
-/** Carta na mesa e a seguinte, sorteadas pelo que está mais lento. */
+/** The card on the table and the one after it, drawn in favor of what is slowest. */
 export function useDeck(deck: string[], paces: Paces) {
   const fresh = useCallback(() => {
     const a = draw(deck, paces)
@@ -44,7 +44,7 @@ export function useDeck(deck: string[], paces: Paces) {
   return { ...table, turnCard, shuffleDeck: () => setTable(fresh()) }
 }
 
-/** Guarda o resultado da rodada no histórico do exercício e no registro de treino. */
+/** Saves the result of the round in the history of the exercise and in the practice log. */
 export function useSaveRound(e: Exercise, variant?: string) {
   const logAttempt = useStore((s) => s.logAttempt)
   return (t: Omit<Attempt, 'at'>, award = true) => {
@@ -56,7 +56,7 @@ export function useSaveRound(e: Exercise, variant?: string) {
   }
 }
 
-/** Espaço vale como o botão grande, mesmo com o foco em outro lugar da página. */
+/** The space bar works as the big button, even with the focus somewhere else on the page. */
 export function useSpaceBar(on: boolean, act: () => void) {
   const live = useLatest(act)
   const swallow = useRef(false)
@@ -81,5 +81,5 @@ export function useSpaceBar(on: boolean, act: () => void) {
   }, [on, live])
 }
 
-/** Lista estável enquanto o conteúdo não muda. */
+/** The same list object for as long as its content does not change. */
 export const useStableList = (l: string[]) => useMemo(() => l, [l.join('|')]) // eslint-disable-line react-hooks/exhaustive-deps

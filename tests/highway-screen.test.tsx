@@ -22,8 +22,8 @@ vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 const chart = chordChart('Em|G|D|C', 'down4', { bpm: 60 })
 const box = document.createElement('div')
 document.body.append(box)
-let rootMidi: ReturnType<typeof createRoot>
-const render = (x: ReactNode) => act(async () => rootMidi.render(x))
+let root: ReturnType<typeof createRoot>
+const render = (x: ReactNode) => act(async () => root.render(x))
 const click = (name: string) => act(async () => [...document.querySelectorAll<HTMLElement>('button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent) === name)!.click())
 const pressed = (name: string) => [...document.querySelectorAll('[role=radio]')].find((b) => b.textContent === name)?.getAttribute('aria-checked')
 const nothing = () => {}
@@ -38,38 +38,38 @@ beforeEach(() => {
   HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true }
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(new Proxy({}, { get: () => () => ({ addColorStop() {}, width: 10 }), set: () => true }) as never)
   useStore.getState().restore({ ...EMPTY, started: true })
-  rootMidi = createRoot(box)
+  root = createRoot(box)
 })
 afterEach(async () => {
-  await act(async () => rootMidi.unmount())
+  await act(async () => root.unmount())
   vi.restoreAllMocks()
 })
 
-describe('ajustes da pista', () => {
-  it('vem deitada e com o nome do acorde, até num backup de antes de existir a escolha', () => {
+describe('highway settings', () => {
+  it('starts horizontal and with the chord name, even in a backup from before the choice existed', () => {
     expect(useStore.getState().highway).toEqual({ direction: 'horizontal', chord: 'name', effects: true })
     const { highway: _, ...old } = EMPTY
     expect(readBackup(JSON.stringify(old)).highway).toEqual(EMPTY.highway)
   })
-  it('o que a pessoa escolheu continua valendo quando o app abre de novo', async () => {
+  it('what the person chose still holds when the app opens again', async () => {
     const chosen: HighwaySettings = { direction: 'vertical', chord: 'frets', effects: true }
     localStorage.setItem(SAVE_KEY, JSON.stringify({ state: { ...EMPTY, fans: 90, highway: chosen }, version: 1 }))
     await useStore.persist.rehydrate()
     expect(useStore.getState()).toMatchObject({ fans: 90, highway: chosen })
   })
-  it('cada escolha muda só o que diz e fica guardada', async () => {
+  it('each choice changes only what it says and is saved', async () => {
     await render(<HighwaySettingsPanel />)
     await click('Vertical')
     expect(useStore.getState().highway).toEqual({ direction: 'vertical', chord: 'name', effects: true })
-    await click('Número das casas')
+    await click('Fret numbers')
     await act(async () => box.querySelector<HTMLElement>('input[type=checkbox]')!.click())
     expect(useStore.getState().highway).toEqual({ direction: 'vertical', chord: 'frets', effects: false })
-    expect([pressed('Horizontal'), pressed('Vertical'), pressed('Número das casas')]).toEqual(['false', 'true', 'true'])
+    expect([pressed('Horizontal'), pressed('Vertical'), pressed('Fret numbers')]).toEqual(['false', 'true', 'true'])
   })
-  it('dá para trocar tocando, sem recomeçar', async () => {
+  it('can be changed while playing, without starting over', async () => {
     await stage()
     const canvas = box.querySelector('canvas')
-    await click('Ajustes da pista')
+    await click('Highway settings')
     await click('Horizontal')
     expect(box.querySelector('.stage-view')!.classList.contains('horizontal-mode')).toBe(true)
     expect(box.querySelector('canvas')).toBe(canvas)
@@ -78,12 +78,12 @@ describe('ajustes da pista', () => {
   })
 })
 
-describe('pegar fogo', () => {
+describe('catching fire', () => {
   const judgedBy = () => {
     const j = new Judge(chart.events, (i) => i, () => {})
     return { j, tapAt: (i: number, off = 0) => j.tap(i + off) }
   }
-  it('conta só as em cheio seguidas', () => {
+  it('only counts perfect ones in a row', () => {
     const { j, tapAt } = judgedBy()
     for (let i = 0; i < 9; i++) tapAt(i)
     expect(j.tally.perfectStreak).toBe(9)
@@ -91,7 +91,7 @@ describe('pegar fogo', () => {
     expect(j.outcomes[9]?.v).toBe('good')
     expect([j.tally.combo, j.tally.perfectStreak]).toEqual([10, 0])
   })
-  it('nota errada e pulo na música zeram a contagem', () => {
+  it('a wrong note and a jump in the song reset the count', () => {
     const { j, tapAt } = judgedBy()
     for (let i = 0; i < 5; i++) tapAt(i)
     j.expire(5.5)
@@ -102,23 +102,23 @@ describe('pegar fogo', () => {
     j.seek(8)
     expect(j.tally.perfectStreak).toBe(0)
   })
-  it('acende na décima e apaga quando a sequência quebra', async () => {
+  it('lights up on the tenth and goes out when the streak breaks', async () => {
     await stage({ tally: { ...EMPTY_TALLY, combo: 30, perfectStreak: FIRE_STREAK - 1 } })
-    expect(box.textContent).not.toContain('Pegando fogo!')
+    expect(box.textContent).not.toContain('On fire!')
     await stage({ tally: { ...EMPTY_TALLY, combo: 31, perfectStreak: FIRE_STREAK } })
-    expect(box.textContent).toContain('Pegando fogo!')
+    expect(box.textContent).toContain('On fire!')
     await stage({ tally: { ...EMPTY_TALLY, combo: 32, perfectStreak: 0 } })
-    expect(box.textContent).not.toContain('Pegando fogo!')
+    expect(box.textContent).not.toContain('On fire!')
   })
-  it('parada ou com os efeitos desligados, não pega fogo', async () => {
+  it('stopped or with the effects off, does not catch fire', async () => {
     const tally = { ...EMPTY_TALLY, combo: 12, perfectStreak: 12 }
     await stage({ tally, playing: false })
-    expect(box.textContent).not.toContain('Pegando fogo!')
+    expect(box.textContent).not.toContain('On fire!')
     useStore.getState().set({ highway: { ...EMPTY.highway, effects: false } })
     await stage({ tally })
-    expect(box.textContent).not.toContain('Pegando fogo!')
+    expect(box.textContent).not.toContain('On fire!')
   })
-  it('acerto e erro chegam à pista sem quebrar em nenhum sentido', async () => {
+  it('hits and misses reach the highway without breaking in either direction', async () => {
     for (const direction of ['vertical', 'horizontal'] as const) {
       useStore.getState().set({ highway: { direction, chord: 'name', effects: true } })
       const s = hud()

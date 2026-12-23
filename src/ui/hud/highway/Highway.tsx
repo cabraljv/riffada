@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import type { Verdict } from '../../../audio/judge'
+import { t } from '../../../i18n'
 import { chordColors } from '../../../music/highway'
 import { useStore } from '../../../state/store'
 import { useLatest, useReducedMotion } from '../../hooks'
@@ -9,7 +10,7 @@ import { Fire } from './fire'
 import { horizontal } from './horizontal'
 import { vertical } from './vertical'
 
-/** As próximas notas, no sentido e com o rótulo escolhidos nos ajustes. */
+/** The next notes, in the direction and with the labels chosen in the settings. */
 export function Highway({ s }: { s: HudState }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const style = useStore((x) => x.highway)
@@ -38,7 +39,7 @@ export function Highway({ s }: { s: HudState }) {
       const dt = Math.min(0.05, (now - before) / 1000)
       before = now
       const d = drawing()
-      // As chamas de um sentido ficariam soltas no ar do outro.
+      // Flames from one direction would float in midair in the other.
       if (direction !== live.current.style.direction) fire.putOut()
       direction = live.current.style.direction
       if (effects) fire.advance(dt, playing && perfectStreak >= FIRE_STREAK, d.embers(W, H), H, calm)
@@ -46,7 +47,7 @@ export function Highway({ s }: { s: HudState }) {
       g.clearRect(0, 0, W, H)
       d.draw({ g, W, H, beat, startBeat, now, chart, seen, label: chord, colors: palette, fire })
       fire.drawSparks(g)
-      // Tocando, cada quadro da música já redesenha. Parada, é o fogo que falta apagar.
+      // While playing, every frame of the song already redraws. Stopped, the fire still has to die out.
       cancelAnimationFrame(raf)
       if (!playing && fire.alive) raf = requestAnimationFrame(draw)
     }
@@ -86,7 +87,7 @@ export function Highway({ s }: { s: HudState }) {
       redraw.current = () => {}
     }
   }, [chart, frame, outcome, live])
-  // Com a música parada nada mais redesenha: a escolha precisa aparecer na hora.
+  // With the song stopped nothing else redraws: the choice has to show up at once.
   useEffect(() => redraw.current(), [style, s.playing])
-  return <canvas ref={ref} role="img" aria-label="Pista com as próximas notas" />
+  return <canvas ref={ref} role="img" aria-label={t.player.stage.highway} />
 }

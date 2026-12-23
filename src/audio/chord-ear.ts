@@ -4,9 +4,9 @@ type Frame = { samples: Float32Array; rate: number; onset: boolean; at: number }
 export type ChordHeard = { ok: true; at: number } | { ok: false; name: string }
 
 /**
- * Confere um acorde por vez. Só responde a uma palhetada nova: a corda que ainda vibra
- * do acorde anterior não vira a carta seguinte. Olha o som geral, não corda por corda:
- * E5 e E, por exemplo, ainda passam um pelo outro.
+ * Checks one chord at a time. It only answers to a new pick stroke: a string still ringing from the previous chord does
+ * not become the next card. It looks at the overall sound, not string by string: E5 and E, for instance, still pass for
+ * each other.
  */
 export class ChordEar {
   private born = -1

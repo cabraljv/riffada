@@ -1,4 +1,4 @@
-/** Como a pessoa quer ser avaliada: não é, batendo no ritmo ou com o app ouvindo a guitarra. */
+/** How the person wants to be judged: not at all, tapping the rhythm or with the app listening to the guitar. */
 export type Mode = 'free' | 'tap' | 'mic'
-/** Quem disse que saiu certo: a guitarra ouvida, a batida no ritmo, a tela tocada ou a própria pessoa. */
+/** Who said it was right: the guitar that was heard, the tapped rhythm, the touched screen or the person. */
 export type JudgedBy = Mode | 'screen'

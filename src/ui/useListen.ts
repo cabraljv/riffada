@@ -1,19 +1,20 @@
 import { useEffect, useState } from 'react'
-import { DISCONNECTED, mic, micError, type MicFrame } from '../audio/mic'
+import { mic, micProblem, type MicFrame } from '../audio/mic'
 import { useStore } from '../state/store'
 import type { AudioInput } from '../types/sound'
+import * as content from './content'
 import { touchActivity, useLatest } from './hooks'
 
 type Options = {
-  /** Passa a ouvir este aparelho; sem `id`, o padrão. Trocar reabre. */
+  /** Listens to this device; with no `id`, the default one. Changing it reopens. */
   input?: AudioInput
-  /** Mudar este número tenta abrir de novo, depois de um erro. */
+  /** Changing this number tries to open again, after an error. */
   attempt?: number
 }
 
 /**
- * O jeito de um componente ouvir a guitarra. Abre a entrada enquanto `on` e devolve se já está ouvindo. `onErro` recebe
- * uma frase pronta para mostrar, tanto se a entrada não abrir quanto se o cabo sair no meio.
+ * How a component listens to the guitar. Opens the input while `on` and returns whether it is listening yet. `onError`
+ * gets a sentence ready to show, both when the input does not open and when the cable comes out midway.
  */
 export function useListen(on: boolean, onFrame: (f: MicFrame) => void, onError: (msg: string) => void, { input, attempt = 0 }: Options = {}): boolean {
   const [ready, setReady] = useState(false)
@@ -29,19 +30,19 @@ export function useListen(on: boolean, onFrame: (f: MicFrame) => void, onError: 
     const lost = () => {
       if (gone) return
       setReady(false)
-      live.current.onError(DISCONNECTED)
+      live.current.onError(content.problem({ t: 'disconnected' }))
     }
     void (async () => {
       try {
         if (input) await mic.select(input.id ? input : null)
-        // A pessoa pode ter saído da tela enquanto o navegador pedia permissão.
+        // The person may have left the screen while the browser was asking for permission.
         if (gone) return
         const s = await mic.listen(handleFrame, lost)
         if (gone) return s()
         stop = s
         setReady(true)
       } catch (e) {
-        if (!gone) live.current.onError(micError(e))
+        if (!gone) live.current.onError(content.problem(micProblem(e)))
       }
     })()
     return () => {
@@ -53,7 +54,7 @@ export function useListen(on: boolean, onFrame: (f: MicFrame) => void, onError: 
   return on && ready
 }
 
-/** Preferência de ouvir a guitarra, a mesma do resto do app. */
+/** The preference for listening to the guitar, the same as in the rest of the app. */
 export function useListenPref(): [boolean, (v: boolean) => void] {
   const mode = useStore((s) => s.judging)
   const set = useStore((s) => s.set)

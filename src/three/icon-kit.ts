@@ -2,9 +2,9 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { extrude, roundedPolygon, type P } from './geometry'
 
-export type Finish = 'plastico' | 'metal' | 'fabric' | 'light' | 'glass'
+export type Finish = 'plastic' | 'metal' | 'fabric' | 'light' | 'glass'
 const cache = new Map<string, THREE.Material>()
-export function mat(color: string, finish: Finish = 'plastico'): THREE.Material {
+export function mat(color: string, finish: Finish = 'plastic'): THREE.Material {
   const key = color + finish
   let m = cache.get(key)
   if (!m) {
@@ -18,7 +18,7 @@ export function mat(color: string, finish: Finish = 'plastico'): THREE.Material 
   return m
 }
 
-/** Paleta dos objetos: as mesmas linhas de bordado do resto do app. */
+/** Palette of the objects: the same embroidery threads as the rest of the app. */
 export const C = {
   bone: '#efe7d2', sulfur: '#ffc629', blood: '#e5392f', purple: '#8b5cf6', green: '#2cc5a5', orange: '#ff8a2a', pink: '#ff5b8a',
   black: '#23252e', graphite: '#3d4152', jeans: '#4a5a86', wood: '#b9743a', steel: '#d5d9e2', gold: '#f2b632', rust: '#b4532a',
@@ -64,7 +64,7 @@ export class Kit {
   lathe(pts: P[], m: THREE.Material, o: Opt = {}) {
     return this.put(new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 48), m, o)
   }
-  /** Chapa recortada, centrada na espessura. */
+  /** A cut-out plate, centered in its thickness. */
   plate(pts: P[], r: number | number[], depth: number, m: THREE.Material | THREE.Material[], o: Opt = {}, bevel = 0.04) {
     return this.shape(roundedPolygon(pts, r), depth, m, o, bevel)
   }
@@ -78,13 +78,13 @@ export class Kit {
   }
 }
 
-// Curvas de animação: t vai de 0 a 1 e o objeto sempre volta ao repouso.
+// Animation curves: t goes from 0 to 1 and the object always comes back to rest.
 export const wave = (t: number, n = 1) => Math.sin(t * Math.PI * 2 * n)
 export const fade = (t: number) => Math.sin(t * Math.PI)
-/** Balanço que perde força. */
+/** A swing that loses strength. */
 export const wobble = (t: number, n = 3) => Math.sin(t * Math.PI * 2 * n) * (1 - t) ** 1.6
 export const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
 export const span = (t: number, a: number, b: number) => Math.min(1, Math.max(0, (t - a) / (b - a)))
-/** Vai, espera e volta. */
+/** Goes, waits and comes back. */
 export const trip = (t: number, a = 0.3, b = 0.7) => ease(span(t, 0, a)) - ease(span(t, b, 1))
 export const hop = (t: number) => Math.abs(Math.sin(t * Math.PI * 2)) * (1 - t)

@@ -1,24 +1,26 @@
 import { useRef } from 'react'
 import { engine } from '../audio/engine'
-import { FLATS, mod12, SHARPS, spoken } from '../music/scales'
+import { t } from '../i18n'
+import * as say from '../i18n/say'
+import { FLATS, mod12, SHARPS } from '../music/scales'
 import type { Mark } from './Piano'
 
 const at = (p: number, r: number) => [Math.sin((p / 12) * Math.PI * 2) * r, -Math.cos((p / 12) * Math.PI * 2) * r] as const
 const polyline = (ps: number[]) => ps.map((p) => at(p, 100).map((x) => x.toFixed(2)).join(' ')).join('L')
 type Props = {
   marks?: Partial<Record<number, Mark>>
-  /** Notas ligadas por linhas, na ordem dada. */
+  /** Notes joined by lines, in the given order. */
   path?: number[]
   closed?: boolean
-  /** Quantos semitons o desenho já girou desde que nasceu. Pode passar de 12: ele roda, não pula. */
+  /** How many semitones the drawing has turned since it was born. It can go past 12: it spins, it does not jump. */
   turn?: number
-  /** Notas soando agora. Uma só leva o ponteiro; várias desenham o acorde. */
+  /** Notes sounding now. A single one moves the hand; several draw the chord. */
   lit?: number[]
-  /** Risca o caminho aos poucos quando ele muda. */
+  /** Traces the path little by little when it changes. */
   draw?: boolean
-  /** Ordem das casas em volta do círculo. Sem isso, de semitom em semitom. */
+  /** Order of the notes around the circle. Without it, one semitone at a time. */
   order?: (p: number) => number
-  /** O que escrever em cada casa, no lugar do nome. */
+  /** What to write on each spot, instead of the name. */
   names?: (p: number) => string
   onPick?: (p: number) => void
   onSound?: (midi: number) => void
@@ -26,14 +28,14 @@ type Props = {
   label: string
 }
 
-/** As doze notas em círculo, com o número de cada uma. Uma escala vira um polígono. */
+/** The twelve notes in a circle, each with its number. A scale becomes a polygon. */
 export function Clock({ marks = {}, path = [], closed = true, turn = 0, lit = [], draw, order = (p) => p, names, onPick, onSound, disabled, label }: Props) {
-  // O polígono é desenhado na posição de origem e girado depois, para o giro ser um giro de verdade.
+  // The polygon is drawn in its original position and turned afterwards, so the turn is a real turn.
   const d = path.length > 1 ? `M${polyline(path.map((p) => order(mod12(p - turn))))}${closed ? 'Z' : ''}` : ''
   const sounding = [...new Set(lit.map((m) => mod12(Math.round(m))))]
   const angle = useRef(0)
   if (sounding.length === 1) {
-    // Pelo caminho mais curto, sem voltar o relógio inteiro ao passar do 11 para o 0.
+    // The shortest way, without going back around the whole clock when passing from 11 to 0.
     const target = order(sounding[0]) * 30
     angle.current += ((((target - angle.current + 180) % 360) + 360) % 360) - 180
   }
@@ -55,7 +57,7 @@ export function Clock({ marks = {}, path = [], closed = true, turn = 0, lit = []
       {Array.from({ length: 12 }, (_, p) => {
         const [x, y] = at(order(p), 126)
         return (
-          <button key={p} type="button" disabled={disabled} className={`${marks[p] ?? ''} ${sounding.includes(p) ? 'sounding' : ''}`} aria-pressed={marks[p] === 'sel'} aria-label={`${spoken(SHARPS[p])}, número ${p}`}
+          <button key={p} type="button" disabled={disabled} className={`${marks[p] ?? ''} ${sounding.includes(p) ? 'sounding' : ''}`} aria-pressed={marks[p] === 'sel'} aria-label={t.theoryUi.clock.note(say.spokenLetter(SHARPS[p]), p)}
             style={{ left: `${50 + x / 3.2}%`, top: `${50 + y / 3.2}%` }} onClick={() => { onSound ? onSound(60 + p) : engine.key(60 + p); onPick?.(p) }}>
             {names ? names(p) : <>{SHARPS[p]}{SHARPS[p] !== FLATS[p] && <small>{FLATS[p]}</small>}</>}
           </button>

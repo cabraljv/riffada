@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { sameTuning, type Tuning, type Checked } from '../music/tuning'
 import { TUNING_KEY } from './keys'
 
-/** Fica fora do progresso de propósito: quem está afinada é a guitarra perto deste aparelho, e isso não se sincroniza. */
+/** Kept out of the progress on purpose: what is in tune is the guitar near this device, and that does not sync. */
 function read(): Checked | null {
   try {
     const c = JSON.parse(localStorage.getItem(TUNING_KEY) ?? 'null') as Checked | null
@@ -20,9 +20,9 @@ export function recordTuned(strings: Tuning) {
   try {
     localStorage.setItem(TUNING_KEY, JSON.stringify(checked))
   } catch {
-    // Sem espaço, vale até fechar a página.
+    // Without room, it holds until the page closes.
   }
 }
 
-/** Da última vez a guitarra estava em outra afinação: é para afinar de novo, não só conferir. */
+/** Last time the guitar was in another tuning: it has to be tuned again, not just checked. */
 export const differentTuning = (c: Checked | null, strings: Tuning) => !!c && !sameTuning(c.strings, strings)

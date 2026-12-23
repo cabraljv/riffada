@@ -1,4 +1,4 @@
-/* Computador primeiro: em tela grande tudo cresce junto, e quem toca fica com a tela inteira. */
+/* Computer first: on a big screen everything grows together, and whoever is playing gets the whole screen. */
 @media (min-width: 1500px) {
   html { font-size: clamp(16px, min(0.8vw, 1.46vh), 30px); }
   .content { max-width: 96rem; }
@@ -13,7 +13,7 @@
 
 @media (min-width: 900px) {
   .chord-stage { height: min(34rem, 62dvh); }
-  /* Tela de tocar: sem menu, sem margem. O botão de voltar leva de volta. */
+  /* Playing screen: no menu, no margin. The back button takes you back. */
   .shell:has(.stage-view, .tuner) { grid-template-columns: minmax(0, 1fr); }
   .shell:has(.stage-view, .tuner) :is(.nav, .top) { display: none; }
   .content:has(.stage-view) { max-width: none; padding: 0 1rem 0.6rem; }
@@ -22,7 +22,7 @@
   .page:has(.stage-view) .tool-head { min-height: 3.6rem; }
   .page:has(.stage-view) .tool-head h1 { font-size: 2.2rem; }
   .page:has(.stage-view) .tool-head > div { gap: 0; }
-  /* A altura da pista conta com uma linha só aqui: duas empurram os controles para fora da tela. */
+  /* The height of the highway counts on a single row here: two would push the controls off the screen. */
   .page:has(.stage-view) .tool-head p { max-width: none; }
 
   .player { --height: calc(100dvh - 6rem); position: relative; }
@@ -41,7 +41,7 @@
   .player.playing > .tap-pad { position: fixed; inset: auto 50% 6rem auto; translate: 50% 0; width: min(46rem, 60vw); min-height: 4.6rem; z-index: 21; background: rgb(60 48 20 / 0.82); }
   .player.playing > .player-stop { position: fixed; right: 1.4rem; bottom: 6rem; z-index: 21; }
   .player.playing:has(.timeline) > :is(.tap-pad, .player-stop) { bottom: 9rem; }
-  /* A letra acompanha a banda: fica numa faixa embaixo da pista. */
+  /* The lyrics follow the band: they sit in a strip under the highway. */
   .player.playing:has(> .karaoke) > .stage-view { bottom: 10rem; }
   .player.playing > .karaoke { position: fixed; inset: auto 0 0; height: 10rem; z-index: 21; margin: 0; padding: 0.8rem 2rem; background: #0c0e1a; overflow: hidden; display: grid; align-content: center; justify-items: center; }
   .player.playing:has(> .karaoke) > :is(.tap-pad, .player-stop) { bottom: 19rem; }

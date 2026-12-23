@@ -6,7 +6,7 @@ export const rms = (x: Float32Array) => {
   return Math.sqrt(s / x.length)
 }
 
-/** Afinação de uma nota só (YIN). Devolve null se não houver nota clara. */
+/** Pitch of a single note (YIN). Returns null if there is no clear note. */
 export function detectPitch(x: Float32Array, rate: number): { freq: number; clarity: number } | null {
   if (rms(x) < 0.004) return null
   const maxLag = Math.min(Math.floor(rate / 60), Math.floor(x.length / 2) - 1)
@@ -39,7 +39,7 @@ export function detectPitch(x: Float32Array, rate: number): { freq: number; clar
   return { freq: rate / (lag + shift), clarity: 1 - b }
 }
 
-/** Módulo do espectro com janela de Hann. O tamanho precisa ser potência de 2. */
+/** Magnitude of the spectrum with a Hann window. The size has to be a power of 2. */
 export function spectrum(x: Float32Array, hann = true): Float32Array {
   const n = x.length
   const re = new Float32Array(n)
@@ -70,7 +70,7 @@ export function spectrum(x: Float32Array, hann = true): Float32Array {
   return Float32Array.from({ length: n / 2 }, (_, i) => Math.hypot(re[i], im[i]))
 }
 
-/** Energia por nota (C a B), só dos picos do espectro, normalizada. */
+/** Energy per note (C to B), only from the peaks of the spectrum, normalized. */
 export const chroma = (x: Float32Array, rate: number) => chromaOf(spectrum(x), rate / x.length)
 
 export function chromaOf(mag: Float32Array, hz: number): Float32Array {
@@ -86,7 +86,7 @@ export function chromaOf(mag: Float32Array, hz: number): Float32Array {
     const midi = freqToMidi(f)
     const near = Math.round(midi)
     if (Math.abs(midi - near) > 0.4) continue
-    // Raiz comprime a diferença entre cordas fortes e fracas; harmônicos agudos pesam menos.
+    // The square root squeezes the difference between loud and quiet strings; high harmonics weigh less.
     out[((near % 12) + 12) % 12] += Math.sqrt(mag[i] / top) * Math.min(1, 330 / f)
   }
   const norm = Math.hypot(...out) || 1
@@ -95,13 +95,13 @@ export function chromaOf(mag: Float32Array, hz: number): Float32Array {
 
 const fit = (c: Float32Array, tones: number[]) => tones.reduce((s, t) => s + c[t], 0) / Math.sqrt(tones.length)
 
-/** Quanto o som captado parece o acorde pedido, de 0 a 1. */
+/** How much the captured sound looks like the chord asked for, from 0 to 1. */
 export function chordMatch(c: Float32Array, name: string): number {
   const chord = parseChordName(name)
   if (!chord) return 0
   const tones = chordTones(chord)
   const own = fit(c, tones)
-  // Compara com os rivais: se outra tríade explica melhor o som, a nota cai.
+  // Compares with the rivals: if another triad explains the sound better, the score drops.
   let rival = 0
   for (let root = 0; root < 12; root++) {
     for (const q of ['maj', 'm'] as const) {
@@ -117,7 +117,7 @@ export function chordMatch(c: Float32Array, name: string): number {
 }
 export const CHORD_OK = 0.5
 
-/** Diferença em semitons para a nota pedida, aceitando erro de oitava do detector. */
+/** Distance in semitones to the note asked for, accepting an octave error from the detector. */
 export function noteDistance(freq: number, midi: number): number {
   const diff = freqToMidi(freq) - midi
   const folded = Math.abs(((diff % 12) + 18) % 12 - 6)
@@ -125,8 +125,8 @@ export function noteDistance(freq: number, midi: number): number {
 }
 
 /**
- * Percebe cada palhetada. O volume sozinho não basta: com distorção ele quase não muda,
- * então também olha quanto o espectro ganhou de energia nova desde o quadro anterior.
+ * Notices each pick stroke. Volume alone is not enough: with distortion it barely changes, so this also looks at how
+ * much new energy the spectrum gained since the previous frame.
  */
 export class OnsetDetector {
   private slow = 0
@@ -135,8 +135,10 @@ export class OnsetDetector {
   private mean = 0
   private dev = 0
   private armed = true
+  /** How much the sound changed in the last blocks, to know what is normal in this stretch. */
+  private recent: number[] = []
 
-  /** `block` são as 1024 amostras mais recentes. */
+  /** `block` is the 1024 most recent samples. */
   feed(block: Float32Array, at: number): boolean {
     const level = rms(block)
     const mag = spectrum(block)
@@ -153,14 +155,20 @@ export class OnsetDetector {
     const rel = total > 1 ? flux / total : 0
     const loud = level > 0.006
     const rise = level > this.slow * 1.55
-    // Acorde longo morrendo faz as cordas baterem entre si e parece palhetada nova: sem o volume subir, exige mais.
+    // A long chord dying out makes the strings beat against each other and looks like a new stroke: unless the volume
+    // rises, ask for more.
     const burst = rel > Math.max(level > this.slow * 1.02 ? 0.16 : 0.2, this.mean + 3.2 * this.dev)
-    const hit = loud && this.armed && at - this.last > 0.085 && (burst || (rise && rel > 0.1))
+    // A stretch full of notes raises the mean and would leave the ear deaf right there. Twice the recent normal is also a
+    // stroke, as long as the volume is not falling.
+    const normal = [...this.recent].sort((a, b) => a - b)[this.recent.length >> 1] ?? 0
+    const jump = rel > Math.max(0.16, 2 * normal) && level > this.slow * 0.94
+    const hit = loud && this.armed && at - this.last > 0.085 && (burst || jump || (rise && rel > 0.1))
     if (hit) {
       this.last = at
       this.armed = false
-    } else if (rel < Math.max(0.12, this.mean + this.dev)) this.armed = true
-    // O chiado antes da primeira nota muda o tempo todo: aprender com ele deixaria o ouvido surdo no começo.
+    } else if (rel < Math.max(0.15, this.mean + this.dev)) this.armed = true
+    this.recent = [...this.recent, rel].slice(-9)
+    // The hiss before the first note changes all the time: learning from it would leave the ear deaf at the start.
     if (loud) {
       const err = Math.abs(rel - this.mean)
       this.mean += (Math.min(rel, 0.3) - this.mean) * 0.08
@@ -172,7 +180,7 @@ export class OnsetDetector {
 }
 
 const FFT = 8192
-/** Espectro de um trecho de qualquer tamanho até 8192, na mesma escala para poder comparar. */
+/** Spectrum of a stretch of any size up to 8192, on the same scale so they can be compared. */
 export function snapshot(x: Float32Array): Float32Array {
   const pad = new Float32Array(FFT)
   const n = Math.min(FFT, x.length)
@@ -181,7 +189,7 @@ export function snapshot(x: Float32Array): Float32Array {
   return spectrum(pad, false)
 }
 
-/** Quanta energia existe na série harmônica da nota, tolerando ±20 centésimos de afinação. */
+/** How much energy there is in the harmonic series of the note, tolerating ±20 cents of tuning. */
 export function salience(mag: Float32Array, rate: number, midi: number): number {
   let best = 0
   for (const cents of [-20, 0, 20]) {
@@ -199,17 +207,17 @@ export function salience(mag: Float32Array, rate: number, midi: number): number 
   return best
 }
 
-/** Quanto a nota esperada precisa superar as vizinhas. */
+/** How far the expected note has to beat its neighbors. */
 const CLEAR = 1.12
-/** Só o que apareceu de novo entre dois espectros. */
+/** Only what is new between two spectra. */
 export const gained = (before: Float32Array, after: Float32Array) => after.map((v, i) => Math.max(0, v - before[i] * 1.05))
 export const SNAP = FFT
 
 const LOW = 38
 const HIGH = 88
 /**
- * Qual nota acabou de nascer? Subtrai o que já soava antes da palhetada, para que
- * cordas ainda vibrando não confundam. Devolve null se quase nada mudou.
+ * Which note was just born? Subtracts what was already sounding before the stroke, so that strings still ringing do not
+ * confuse it. Returns null if almost nothing changed.
  */
 export function newborn(before: Float32Array, after: Float32Array, rate: number, expected: number, repeated: boolean): { ok: boolean; midi: number } | null {
   const diff = gained(before, after)
@@ -223,7 +231,7 @@ export function newborn(before: Float32Array, after: Float32Array, rate: number,
     for (let d = -6; d <= 6; d++) if (d) rival = Math.max(rival, salience(m, rate, expected + d))
     return own / (rival || 1e-9)
   }
-  // Repetir a mesma nota quase não cria energia nova: aí vale o que está soando.
+  // Repeating the same note creates almost no new energy: then what is sounding counts.
   if (fresh < 0.08) return repeated && near(after) > CLEAR ? { ok: true, midi: expected } : null
   if (near(diff) > CLEAR) return { ok: true, midi: expected }
   let midi = expected
@@ -235,12 +243,12 @@ export function newborn(before: Float32Array, after: Float32Array, rate: number,
       midi = m
     }
   }
-  // Bater de novo na mesma corda às vezes só reforça o 3º ou o 6º harmônico, uma quinta acima em outra oitava.
+  // Hitting the same string again sometimes only boosts the 3rd or the 6th harmonic, a fifth above in another octave.
   if (repeated && [19, 31].includes(midi - expected) && near(after) > CLEAR) return { ok: true, midi: expected }
   return { ok: ((midi - expected) % 12 + 12) % 12 === 0, midi }
 }
 
-/** Confere uma nota por vez, mesmo com as outras cordas ainda soando. */
+/** Checks one note at a time, even with the other strings still sounding. */
 export class NoteEar {
   private born = -1
   private before: Float32Array | null = null

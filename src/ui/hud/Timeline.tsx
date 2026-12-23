@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { t } from '../../i18n'
+import * as say from '../../i18n/say'
 import { secondsAt } from '../../music/clock'
 import type { HudState } from './types'
 
 const clockText = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
-/** Acima disto os nomes dos acordes se atropelam; o balão continua dizendo qual é. */
+/** Above this the chord names run into each other; the bubble still says which one it is. */
 const NAMES_FIT = 24
 
 /**
- * Linha do tempo da música: um bloco por compasso. Clicar, arrastar ou usar as setas leva para o começo do compasso,
- * que é de onde dá para entrar tocando. `de` é o número do primeiro compasso, quando só um trecho está sendo treinado.
+ * Timeline of the song: one block per bar. Clicking, dragging or using the arrow keys goes to the start of the bar,
+ * which is where one can come in playing. `from` is the number of the first bar, when only a piece is being practiced.
  */
 export function Timeline({ s, from = 0 }: { s: HudState; from?: number }) {
   const { chart, frame, answers, seek, c } = s
@@ -16,15 +18,15 @@ export function Timeline({ s, from = 0 }: { s: HudState; from?: number }) {
   const needle = useRef<HTMLElement>(null)
   const total = Math.max(1, Math.ceil(chart.beats / chart.meter))
   const [here, setHere] = useState(0)
-  /** Compasso sob o ponteiro. `segura` é o arraste em andamento: a música só pula quando solta. */
+  /** Bar under the pointer. `held` is a drag in progress: the song only jumps on release. */
   const [aim, setAim] = useState<{ n: number; held: boolean } | null>(null)
   const secondsTo = (beats: number) => (secondsAt(chart, beats) - secondsAt(chart, 0)) / c.speed
 
   const chords = useMemo(() => Array.from({ length: total }, (_, n) => {
-    const signedIn = chart.events.filter((e) => e.chord && Math.floor(e.beat / chart.meter) === n).map((e) => e.chord!)
-    return [...new Set(signedIn)].join(' ')
+    const inBar = chart.events.filter((e) => e.chord && Math.floor(e.beat / chart.meter) === n).map((e) => say.chord(e.chord!))
+    return [...new Set(inBar)].join(' ')
   }), [chart, total])
-  /** Com gravação, há compassos em que a cifra não chega e só a banda toca. */
+  /** With a recording there are bars the chord sheet does not reach, where only the band plays. */
   const filled = useMemo(() => new Set(chart.events.map((e) => Math.floor(e.beat / chart.meter))), [chart])
   const notes = useMemo(() => {
     const out = Array.from({ length: total }, () => ({ right: 0, wrong: 0 }))
@@ -46,13 +48,13 @@ export function Timeline({ s, from = 0 }: { s: HudState; from?: number }) {
     return Math.min(total - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * total)))
   }
   const jumpTo = (n: number) => seek(Math.min(total - 1, Math.max(0, n)) * chart.meter)
-  const barName = (n: number) => `Compasso ${from + n + 1}${chords[n] ? `, ${chords[n]}` : ''}`
+  const words = t.player.timeline
   return (
     <div className="timeline">
       <span className="timeline-time">{clockText(secondsTo(here * chart.meter))}</span>
       <div
-        ref={rail} className={`timeline-rail ${total > NAMES_FIT ? 'many' : ''}`} role="slider" tabIndex={0} aria-label="Linha do tempo da música"
-        aria-valuemin={1} aria-valuemax={total} aria-valuenow={here + 1} aria-valuetext={`${barName(here)}, de ${from + total}`}
+        ref={rail} className={`timeline-rail ${total > NAMES_FIT ? 'many' : ''}`} role="slider" tabIndex={0} aria-label={words.label}
+        aria-valuemin={1} aria-valuemax={total} aria-valuenow={here + 1} aria-valuetext={words.barOf(from + here + 1, chords[here], from + total)}
         onPointerDown={(e) => {
           if (e.button) return
           e.currentTarget.setPointerCapture?.(e.pointerId)
@@ -79,7 +81,7 @@ export function Timeline({ s, from = 0 }: { s: HudState; from?: number }) {
           </i>
         ))}
         <b ref={needle} className="timeline-needle" />
-        {aim && <span className="timeline-bubble" style={{ left: `${((aim.n + 0.5) / total) * 100}%` }}>{barName(aim.n)}</span>}
+        {aim && <span className="timeline-bubble" style={{ left: `${((aim.n + 0.5) / total) * 100}%` }}>{words.bar(from + aim.n + 1, chords[aim.n])}</span>}
       </div>
       <span className="timeline-time">{clockText(secondsTo(chart.beats))}</span>
     </div>

@@ -3,14 +3,14 @@ import { rng, round, THEORY } from '../src/data/theory'
 import { accidentals, harmonicField, MAJOR_KEYS, mod12, orbit, pitch, relativeMinor, SCALES, scalePitches, spellScale, type ScaleId } from '../src/music/scales'
 
 describe('scales', () => {
-  it('toda receita soma 12 e anda as sete letras', () => {
+  it('every recipe adds up to 12 and walks the seven letters', () => {
     for (const [id, s] of Object.entries(SCALES)) {
       expect(s.steps.reduce((a, b) => a + b), id).toBe(12)
       expect(s.letters.reduce((a, b) => a + b), id).toBe(7)
       expect(s.steps.length).toBe(s.letters.length)
     }
   })
-  it('grafia certa', () => {
+  it('right spelling', () => {
     expect(spellScale('F', 'major')).toEqual(['F', 'G', 'A', 'B♭', 'C', 'D', 'E'])
     expect(spellScale('E', 'major')).toEqual(['E', 'F♯', 'G♯', 'A', 'B', 'C♯', 'D♯'])
     expect(spellScale('C', 'minor')).toEqual(['C', 'D', 'E♭', 'F', 'G', 'A♭', 'B♭'])
@@ -19,7 +19,7 @@ describe('scales', () => {
     expect(harmonicField('G')).toEqual(['G', 'Am', 'Bm', 'C', 'D', 'Em', 'F♯°'])
     expect(relativeMinor('C')).toBe('A')
   })
-  it('nome e número concordam em todos os tons e escalas', () => {
+  it('name and number agree in every key and scale', () => {
     for (const k of MAJOR_KEYS) for (const id of Object.keys(SCALES) as ScaleId[]) expect(spellScale(k, id).map(pitch), `${k} ${id}`).toEqual(scalePitches(pitch(k), id))
     for (const k of MAJOR_KEYS) {
       const s = spellScale(k, 'major')
@@ -27,16 +27,16 @@ describe('scales', () => {
       expect(s.filter((n) => n.length > 1).length, k).toBe(Math.abs(accidentals(k)))
     }
   })
-  it('modos são rotações da maior', () => {
+  it('modes are rotations of the major scale', () => {
     const p = SCALES.major.steps
     const ids: ScaleId[] = ['dorian', 'phrygian', 'lydian', 'mixolydian', 'minor', 'locrian']
     ids.forEach((id, i) => expect(SCALES[id].steps, id).toEqual([...p.slice(i + 1), ...p.slice(0, i + 1)]))
   })
-  it('órbitas no relógio', () => expect([1, 2, 3, 4, 5, 6, 7].map(orbit)).toEqual([12, 6, 4, 3, 12, 2, 12]))
+  it('orbits on the clock', () => expect([1, 2, 3, 4, 5, 6, 7].map(orbit)).toEqual([12, 6, 4, 3, 12, 2, 12]))
 })
 
-describe('exercícios gerados', () => {
-  it('cada pergunta tem resposta possível e única', () => {
+describe('generated exercises', () => {
+  it('each question has one possible answer, and only one', () => {
     const r = rng(7)
     for (const l of THEORY) for (const [k, make] of Object.entries(l.questions)) for (let n = 0; n < 150; n++) {
       const q = make(r)
@@ -61,7 +61,7 @@ describe('exercícios gerados', () => {
       }
     }
   })
-  it('a rodada tem o tamanho pedido e não repete pergunta', () => {
+  it('a round has the size asked for and repeats no question', () => {
     for (const l of THEORY) {
       const q = round([l], 8, rng(3))
       expect(q.length, l.id).toBeGreaterThanOrEqual(5)
@@ -69,13 +69,13 @@ describe('exercícios gerados', () => {
     }
     expect(new Set(THEORY.map((l) => l.id)).size).toBe(THEORY.length)
   })
-  it('em "que tom é este", só a resposta certa serve', () => {
+  it('in "which key is it in", only the right answer fits', () => {
     const make = THEORY.find((l) => l.id === 't-diatonic')!.questions['which-key']
     const r = rng(11)
     for (let n = 0; n < 200; n++) {
       const q = make(r)
       if (q.t !== 'choice') throw new Error('type')
-      const chords = /usa (.*)\. Em/.exec(q.question)![1].split(', ')
+      const chords = /uses (.*)\. Which/.exec(q.question)![1].split(', ')
       expect(q.options.filter((k) => chords.every((c) => harmonicField(k).includes(c)))).toEqual([q.options[q.answer]])
     }
   })

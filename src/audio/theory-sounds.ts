@@ -4,36 +4,36 @@ import type { Tone } from '../types/sound'
 import { amp } from './amp'
 import { engine, pluckSamples } from './engine'
 
-/** Um som com hora marcada, em segundos desde o começo do roteiro. */
+/** A sound with a set time, in seconds from the start of the script. */
 export type Sound = { at: number; play: (at: number, tap: Tap) => void }
-/** O que a tela acende em cada momento. */
+/** What the screen lights up at each moment. */
 export type Cue = { at: number; notes: number[] }
 export type Script = { id: string; sounds: Sound[]; cues: Cue[]; duration: number; loops?: boolean }
 export type NowPlaying = { id: string; i: number; notes: number[] }
-/** Uma torneira por roteiro: fechar cala tudo que ele já agendou. */
+/** One tap (as in a faucet) per script: closing it silences everything the script has already scheduled. */
 type Tap = (voice: Voice) => AudioNode
 
 type Desk = { ctx: AudioContext; masterGain: GainNode; amps: Record<Tone, GainNode>; analyser: AnalyserNode }
-let table: Desk | null = null
+let desk: Desk | null = null
 
-/** Saída própria, para dar para calar de uma vez e para a tela desenhar a onda de verdade. */
+/** An output of its own, so it can be silenced at once and so the screen can draw the real wave. */
 function open(): Desk {
   const ctx = engine.start()
-  if (table?.ctx === ctx) return table
+  if (desk?.ctx === ctx) return desk
   const masterGain = new GainNode(ctx, { gain: 0.8 })
   const analyser = new AnalyserNode(ctx, { fftSize: 8192, smoothingTimeConstant: 0.72 })
   masterGain.connect(analyser).connect(new DynamicsCompressorNode(ctx, { threshold: -10, ratio: 8, attack: 0.003, release: 0.15 })).connect(ctx.destination)
-  // Distorção soa bem mais alta que nota limpa: aqui elas se alternam o tempo todo, então saem niveladas.
+  // Distortion sounds much louder than a clean note: here they alternate all the time, so they come out leveled.
   const leveled = (tone: Tone, gain: number) => {
     const g = new GainNode(ctx, { gain })
     g.connect(masterGain)
     return amp(ctx, tone, g)
   }
-  table = { ctx, masterGain, analyser, amps: { clean: leveled('clean', 1.5), crunch: leveled('crunch', 0.8), metal: leveled('metal', 0.65) } }
-  return table
+  desk = { ctx, masterGain, analyser, amps: { clean: leveled('clean', 1.5), crunch: leveled('crunch', 0.8), metal: leveled('metal', 0.65) } }
+  return desk
 }
-/** O que está saindo agora, ou null se nada tocou ainda. */
-export const analyser = () => table?.analyser ?? null
+/** What is coming out now, or null if nothing has played yet. */
+export const analyser = () => desk?.analyser ?? null
 
 const strings = new Map<number, AudioBuffer>()
 function string(midi: number) {
@@ -49,7 +49,7 @@ function string(midi: number) {
 }
 
 export type Touch = { dur?: number; vel?: number; muted?: boolean; up?: boolean; shared?: boolean }
-/** Uma nota ou um acorde, no piano ou na guitarra. */
+/** A note or a chord, on the piano or on the guitar. */
 export function soundNotes(notes: number[], voice: Voice, at: number, output: AudioNode, { dur = 0.8, vel = 0.8, muted = false, up = false, shared = false }: Touch = {}) {
   const strength = vel / Math.sqrt(Math.max(1, notes.length * (voice === 'piano' ? 1 : 0.7)))
   if (voice === 'piano') return notes.forEach((m) => engine.key(m, { at, dur, vel: strength, output }))
@@ -73,13 +73,13 @@ export function soundNotes(notes: number[], voice: Voice, at: number, output: Au
   })
 }
 
-/** Nota solta, tocada na hora do clique, sem parar o que estiver tocando. */
+/** A one-off note, played at the moment of the click, without stopping whatever is playing. */
 export function playNow(notes: number[], voice: Voice, o?: Touch) {
   const m = open()
   soundNotes(notes, voice, m.ctx.currentTime, voice === 'piano' ? m.masterGain : m.amps[voice], o)
 }
 
-/** Toca um roteiro por vez. Os sons saem pelo relógio do áudio e a tela pergunta a ele onde está. */
+/** Plays one script at a time. The sounds come out on the audio clock, and the screen asks it where it is. */
 class ScriptPlayer {
   state: NowPlaying | null = null
   private script: Script | null = null
@@ -88,15 +88,15 @@ class ScriptPlayer {
   private n = 0
   private close = () => {}
   private tap: Tap = () => open().masterGain
-  private queue = new Set<() => void>()
+  private listeners = new Set<() => void>()
 
   subscribe = (f: () => void) => {
-    this.queue.add(f)
-    return () => void this.queue.delete(f)
+    this.listeners.add(f)
+    return () => void this.listeners.delete(f)
   }
   private notify(e: NowPlaying | null) {
     this.state = e
-    this.queue.forEach((f) => f())
+    this.listeners.forEach((f) => f())
   }
 
   play(r: Script, wait = 0.07) {
@@ -130,13 +130,13 @@ class ScriptPlayer {
     const r = this.script
     if (!r) return
     const now = engine.now
-    // Em segundo plano o navegador só acorda uma vez por segundo.
-    const window = document.hidden ? 1.3 : 0.12
+    // In the background the browser only wakes up once per second.
+    const ahead = document.hidden ? 1.3 : 0.12
     const { length } = r.sounds
     while (length && (r.loops || this.n < length)) {
       const s = r.sounds[this.n % length]
       const at = this.t0 + s.at + Math.floor(this.n / length) * r.duration
-      if (at > now + window) break
+      if (at > now + ahead) break
       if (at > now - 0.1) s.play(Math.max(at, now), this.tap)
       this.n++
     }
@@ -148,7 +148,7 @@ class ScriptPlayer {
     if (i !== this.state?.i) this.notify({ id: r.id, i, notes: r.cues[i]?.notes ?? [] })
   }
 
-  /** Segundos já ouvidos (dentro da volta, se o roteiro gira). Negativo antes do primeiro som. */
+  /** Seconds already heard (within the lap, if the script loops). Negative before the first sound. */
   position(): number | null {
     const r = this.script
     if (!r) return null
@@ -173,8 +173,8 @@ class ScriptPlayer {
 }
 export const player = new ScriptPlayer()
 
-/** Notas em sequência. Grupo vazio é silêncio ou a nota anterior soando mais. */
-export function streak(id: string, f: Track, voice: Voice): Script {
+/** Notes in sequence. An empty group is silence, or the previous note ringing longer. */
+export function sequence(id: string, f: Track, voice: Voice): Script {
   const step = f.step ?? 0.42
   const ownVoice = f.voice ?? voice
   const { length } = f.clip
@@ -195,7 +195,7 @@ export const drums = (style: Drums, duration: number, beatLength: number, bar = 
   Array.from({ length: Math.round((duration / beatLength) * 4) }, (_, n) => ({ at: (n * beatLength) / 4, play: (at) => engine.drum(style, n % bar, at) }))
 
 let hiss: AudioBuffer | null = null
-/** Palma: três estalos quase juntos, como gente de verdade. */
+/** A clap: three snaps almost together, like real people. */
 export function clap(at: number) {
   const { ctx, masterGain } = open()
   if (hiss?.sampleRate !== ctx.sampleRate) {
@@ -217,17 +217,17 @@ export function clap(at: number) {
   src.onended = () => g.disconnect()
 }
 
-/** Batida clássica, a mesma das lições de acorde. */
+/** The classic strum, the same one as in the chord lessons. */
 const STRUM: [number, boolean][] = [[0, false], [1, false], [1.5, true], [2.5, true], [3, false], [3.5, true]]
 const GALLOP: [number, boolean][] = [0, 1, 2, 3].flatMap((b) => [[b, false], [b + 0.5, false], [b + 0.75, true]] as [number, boolean][])
-/** Baixo, guitarra e bateria tocando uma sequência de acordes. A primeira nota de cada acorde é o baixo. */
+/** Bass, guitar and drums playing a chord progression. The first note of each chord is the bass. */
 export function bandScript(id: string, chords: number[][], { style = 'rock', tone = 'crunch', beatLength = 0.46, beats = 4, loops = true }: Band = {}): Script {
   const each = beatLength * beats
   const duration = chords.length * each
   const metal = style === 'metal'
   const sounds = chords.flatMap(([bass, ...upper], i): Sound[] => {
     const t = i * each
-    // No metal a distorção pede só tônica e quinta, como na vida real.
+    // In metal the distortion only takes root and fifth, as in real life.
     const chord = metal ? [bass, bass + 7, bass + 12] : upper
     return [
       ...Array.from({ length: beats * 2 }, (_, n): Sound => ({ at: t + (n * beatLength) / 2, play: (at, tap) => { soundNotes([bass - 12, bass], 'clean', at, tap('clean'), { dur: beatLength * 0.42, vel: n % 2 ? 0.55 : 0.75, shared: true }) } })),
@@ -241,7 +241,7 @@ export function bandScript(id: string, chords: number[][], { style = 'rock', ton
   return { id, sounds, cues: chords.map((notes, i) => ({ at: i * each, notes })), duration: loops ? duration : duration + 0.6, loops }
 }
 
-/** Reações do exercício. Quanto maior a sequência de acertos, mais alta e mais cheia a resposta. */
+/** Reactions of the exercise. The longer the streak of right answers, the higher and fuller the reply. */
 const CLIMB = [64, 67, 69, 71, 74, 76, 79, 81]
 export const effect = {
   hit(inARow: number) {
@@ -255,15 +255,15 @@ export const effect = {
     soundNotes([r, r + 7, r + 12], 'crunch', t + 0.08, amps.crunch, { dur: 0.35, vel: 0.65 })
     engine.drum('rock', 0, t + 0.08)
   },
-  /** Palheta abafada na corda grave: seco e baixo, sem buzina de erro. */
+  /** A palm mute on the low string: dry and quiet, no buzzer. */
   error() {
     playNow([41, 40], 'clean', { muted: true, vel: 0.8 })
   },
-  /** Peça encaixada, ficha colocada. */
+  /** A piece that fits, a chip put down. */
   fit(n = 0) {
     playNow([CLIMB[n % CLIMB.length] - 12], 'clean', { muted: true, vel: 0.7 })
   },
-  /** Fim da lição: um golpe por palheta ganha. O último segura. */
+  /** End of the lesson: one hit per pick earned. The last one rings. */
   end(picks: number) {
     const sounds = [40, 43, 45].slice(0, picks).map((r, i): Sound => ({
       at: i * 0.32,

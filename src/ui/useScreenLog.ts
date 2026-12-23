@@ -3,7 +3,7 @@ import { log, keepStorage, screenOf } from '../log/log'
 import { visibleTime } from '../log/visible-time'
 import { useRoute } from '../router'
 
-/** Uma vez por app: abre a sessão e mede quanto tempo se passa em cada tela. */
+/** Once per app: opens the session and measures how long is spent on each screen. */
 export function useScreenLog() {
   const route = useRoute()
   useEffect(() => {
@@ -19,7 +19,7 @@ export function useScreenLog() {
       t0 += ms
       if (ms > 0) log.add({ type: 'screen', route: key.split('/'), ms })
     }
-    // Ao sair do app pode não haver outra chance de anotar: a mesma visita vira mais de um registro.
+    // When leaving the app there may be no other chance to write it down: the same visit becomes more than one record.
     const onHidden = () => {
       if (!document.hidden) return
       close()

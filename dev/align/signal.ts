@@ -1,14 +1,14 @@
-/** Do áudio para números: ataques, batidas e quais notas soam em cada instante. Nada aqui é sorteado. */
+/** From audio to numbers: onsets, beats and which notes sound at each moment. Nothing here is random. */
 
 export const RATE = 22050
-/** Quadro dos ataques: 11,6 ms. */
+/** Frame of the onsets: 11.6 ms. */
 export const STEP = 256
 const WINDOW = 1024
-/** Quadro das notas: janela longa para separar semitons no grave. */
+/** Frame of the notes: a long window to tell semitones apart in the bass. */
 const NOTE_STEP = 1024
 const NOTE_WINDOW = 8192
 
-/** FFT com tabelas prontas. Devolve sempre o mesmo vetor, que a próxima chamada reescreve. */
+/** FFT with ready-made tables. Always returns the same array, which the next call overwrites. */
 function createFFT(n: number) {
   const bits = Math.log2(n)
   const inv = Uint32Array.from({ length: n }, (_, i) => { let r = 0; for (let b = 0; b < bits; b++) r |= ((i >> b) & 1) << (bits - 1 - b); return r })
@@ -34,11 +34,11 @@ function createFFT(n: number) {
   }
 }
 
-/** Quanto o som ganha de energia nova em cada quadro, por faixa de frequência. O quadro `i` é centrado em `i * PASSO`. */
+/** How much new energy the sound gains in each frame, by frequency band. Frame `i` is centered at `i * STEP`. */
 export function onsets(x: Float32Array): Float32Array {
   const fft = createFFT(WINDOW)
   const n = Math.floor(x.length / STEP)
-  // Faixas mais largas no agudo, como o ouvido.
+  // Wider bands in the treble, like the ear.
   const edges = [1]
   while (edges[edges.length - 1] < WINDOW / 2) edges.push(Math.max(edges[edges.length - 1] + 1, Math.round(edges[edges.length - 1] * 1.18)))
   edges[edges.length - 1] = WINDOW / 2
@@ -56,7 +56,7 @@ export function onsets(x: Float32Array): Float32Array {
     }
     before = now
   }
-  // Tira a média em volta (±0,5 s) e deixa a escala igual em qualquer volume.
+  // Takes out the average around it (±0.5 s) and makes the scale the same at any volume.
   const r = Math.round((0.5 * RATE) / STEP)
   const prefix = new Float64Array(n + 1)
   out.forEach((v, i) => (prefix[i + 1] = prefix[i] + v))
@@ -65,8 +65,8 @@ export function onsets(x: Float32Array): Float32Array {
   return cleaned.map((v) => v / dp)
 }
 
-/** Andamentos prováveis, do mais forte ao mais fraco. Com `dica`, só perto dela, do dobro e da metade. */
-export function tempos(o: Float32Array, tip?: number, howMany = 3): number[] {
+/** Likely tempos, from the strongest to the weakest. With `hint`, only near it, its double and its half. */
+export function tempos(o: Float32Array, hint?: number, howMany = 3): number[] {
   const q = (60 * RATE) / STEP
   const strength = new Map<number, number>()
   const ac = (lag: number) => { let s = 0; for (let i = lag; i < o.length; i++) s += o[i] * o[i - lag]; return s / (o.length - lag) }
@@ -76,10 +76,10 @@ export function tempos(o: Float32Array, tip?: number, howMany = 3): number[] {
   for (let bpm = 50; bpm <= 240; bpm += 0.5) {
     const lag = q / bpm
     let s = 0
-    // Os múltiplos afinam a medida: um erro pequeno no andamento cresce em 4 batidas.
+    // The multiples sharpen the measure: a small error in the tempo grows over 4 beats.
     for (const m of [1, 2, 4]) if (lag * m < max) s += valueAt(lag * m) / 3
-    const target = tip ? Math.min(...[1, 2, 0.5].map((k) => Math.abs(Math.log2(bpm / (tip * k))) + (k === 1 ? 0 : 0.05))) : Math.abs(Math.log2(bpm / 115)) / 6
-    strength.set(bpm, s * Math.exp(-0.5 * (target / (tip ? 0.09 : 0.25)) ** 2))
+    const distance = hint ? Math.min(...[1, 2, 0.5].map((k) => Math.abs(Math.log2(bpm / (hint * k))) + (k === 1 ? 0 : 0.05))) : Math.abs(Math.log2(bpm / 115)) / 6
+    strength.set(bpm, s * Math.exp(-0.5 * (distance / (hint ? 0.09 : 0.25)) ** 2))
   }
   const list = [...strength].sort((a, b) => b[1] - a[1])
   const out: number[] = []
@@ -90,15 +90,15 @@ export function tempos(o: Float32Array, tip?: number, howMany = 3): number[] {
   return out
 }
 
-/** A sequência de batidas mais regular que passa pelos ataques mais fortes (programação dinâmica de Ellis). Em segundos. */
+/** The most regular sequence of beats that goes through the strongest onsets (Ellis's dynamic programming). In seconds. */
 export function trackBeats(o: Float32Array, bpm: number, stiffness = 60, firmness = 6): number[] {
   const n = o.length
-  // Passo local: começa constante e se ajusta ao que a primeira passada achou.
+  // Local step: starts constant and adjusts to what the first pass found.
   let step = new Float64Array(n).fill((60 * RATE) / STEP / bpm)
   let marks: number[] = []
   const smooth = o.map((_v, i) => { let s = 0; for (let d = -3; d <= 3; d++) s += (o[i + d] ?? 0) * Math.exp(-0.5 * (d / 1.5) ** 2); return s })
   for (let pass = 0; pass < 2; pass++) {
-    // Na segunda passada o andamento local já é conhecido: um ataque solto da voz não pode puxar a batida.
+    // On the second pass the local tempo is already known: a stray onset from the voice cannot pull the beat.
     const cost = pass ? stiffness * firmness : stiffness
     const total = new Float64Array(n)
     const cameFrom = new Int32Array(n).fill(-1)
@@ -124,7 +124,7 @@ export function trackBeats(o: Float32Array, bpm: number, stiffness = 60, firmnes
     }
     step = fresh
   }
-  // Afina cada batida entre quadros, pelo topo da parábola.
+  // Fine-tunes each beat between frames, by the top of the parabola.
   return marks.map((i) => {
     const [a, b, c] = [smooth[i - 1] ?? 0, smooth[i], smooth[i + 1] ?? 0]
     const den = a - 2 * b + c
@@ -132,9 +132,12 @@ export function trackBeats(o: Float32Array, bpm: number, stiffness = 60, firmnes
   })
 }
 
-export type NoteGrid = { /** 12 valores por quadro, o quadro `i` centrado em `i * passo` segundos. */ c: Float32Array; frames: number; step: number; /** Desvio da gravação em relação ao Lá 440, em semitons. */ detune: number }
+export type NoteGrid = { /** 12 values per frame, with frame `i` centered at `i * step` seconds. */ c: Float32Array; frames: number; step: number; /** How far the recording is from A 440, in semitones. */ detune: number }
 
-/** Quanto soa de cada uma das 12 notas. Só conta o que se destaca das frequências vizinhas: bateria, que cobre tudo, some. */
+/**
+ * How much of each of the 12 notes sounds. Only what stands out from the neighboring frequencies counts: drums, which
+ * cover everything, vanish.
+ */
 export function noteGrid(x: Float32Array): NoteGrid {
   const fft = createFFT(NOTE_WINDOW)
   const hz = RATE / NOTE_WINDOW
@@ -143,8 +146,8 @@ export function noteGrid(x: Float32Array): NoteGrid {
   const end = Math.floor(1600 / hz)
   const peaks: { q: number; midi: number; v: number }[] = []
   const log = new Float64Array(end + 40)
-  let sinW = 0
-  let cos = 0
+  let sinSum = 0
+  let cosSum = 0
   for (let q = 0; q < frames; q++) {
     const mag = fft(x, q * NOTE_STEP - NOTE_WINDOW / 2)
     let top = 1e-3
@@ -162,10 +165,10 @@ export function noteGrid(x: Float32Array): NoteGrid {
       const f = (i + (den ? (0.5 * (log[i - 1] - log[i + 1])) / den : 0)) * hz
       const midi = 69 + 12 * Math.log2(f / 440)
       peaks.push({ q, midi, v: v * Math.min(1, 500 / f) })
-      if (f > 200) { sinW += v * Math.sin(2 * Math.PI * midi); cos += v * Math.cos(2 * Math.PI * midi) }
+      if (f > 200) { sinSum += v * Math.sin(2 * Math.PI * midi); cosSum += v * Math.cos(2 * Math.PI * midi) }
     }
   }
-  const detune = Math.atan2(sinW, cos) / (2 * Math.PI)
+  const detune = Math.atan2(sinSum, cosSum) / (2 * Math.PI)
   const c = new Float32Array(frames * 12)
   for (const { q, midi, v } of peaks) {
     const m = midi - detune

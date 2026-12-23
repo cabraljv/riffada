@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { t } from '../../i18n'
 import { isFresh, sameTuning, STANDARD, type Tuning } from '../../music/tuning'
 import { remaining, toWarmUp, type ChordCounts } from '../../music/warmup'
 import { go } from '../../router'
@@ -10,8 +11,8 @@ import { Warmup } from './Warmup'
 type SetupRequest = { shapes: string[]; tuning: Tuning; capo: number; panel?: ReactNode }
 
 /**
- * O que vem antes de qualquer música: guitarra afinada (a conferência vale 30 minutos, na mesma afinação) e cada
- * acorde tocado. `tela` é o que mostrar no lugar da música; null quando ela está liberada.
+ * What comes before any song: a guitar in tune (the check holds for 30 minutes, in the same tuning) and each chord
+ * played. `screen` is what to show in place of the song; null when the song is open.
  */
 export function useSetup({ shapes, tuning, capo, panel }: SetupRequest): { screen: ReactNode | null; recheck: () => void } {
   const check = useStore((s) => s.checkSetlist)
@@ -19,7 +20,7 @@ export function useSetup({ shapes, tuning, capo, panel }: SetupRequest): { scree
   const chords = useMemo(() => toWarmUp(list.split('|').filter(Boolean)), [list])
   const expired = () => !isFresh(useTuningCheck.getState().checked, tuning)
   const [tune, setTune] = useState(expired)
-  // Escolhido ao abrir: terminar de afinar muda a conferência, e o afinador não pode trocar de jeito no fim.
+  // Chosen on opening: finishing the tuning changes the check, and the tuner cannot switch modes at the end.
   const [checkOnly] = useState(() => {
     const { checked } = useTuningCheck.getState()
     return checked ? !differentTuning(checked, tuning) : sameTuning(tuning, STANDARD)
@@ -27,7 +28,7 @@ export function useSetup({ shapes, tuning, capo, panel }: SetupRequest): { scree
   const [done, setCounts] = useState<ChordCounts>({})
   const [isOpen, setIsOpen] = useState(false)
   const missing = remaining(chords, done).length > 0
-  // Trocar de versão ou de tom pode trazer acorde que ainda não foi tocado: a música fecha de novo.
+  // Changing the version or the key may bring a chord that was not played yet: the song closes again.
   useEffect(() => {
     if (missing) setIsOpen(false)
   }, [missing])
@@ -37,8 +38,8 @@ export function useSetup({ shapes, tuning, capo, panel }: SetupRequest): { scree
   const screen = tune ? (
     <Tuner
       strings={tuning} checkOnly={checkOnly} onAllTuned={() => check('tune')} onLeave={() => go('songs')}
-      skip={{ text: 'Já está afinada', act: () => { recordTuned(tuning); moveOn() } }}
-      finish={{ text: needsWarmup ? 'Ir para os acordes' : 'Ir para a música', act: moveOn }}
+      skip={{ text: t.practice.tool.alreadyTuned, act: () => { recordTuned(tuning); moveOn() } }}
+      finish={{ text: needsWarmup ? t.songs.warmup.toChords : t.songs.warmup.toSong, act: moveOn }}
     />
   ) : needsWarmup ? (
     <Warmup chords={chords} done={done} tuning={tuning} capo={capo} onPlayed={(c) => setCounts((f) => ({ ...f, [c]: (f[c] ?? 0) + 1 }))} onGo={() => setIsOpen(true)}>{panel}</Warmup>

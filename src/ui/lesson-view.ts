@@ -3,7 +3,7 @@ import type { Note } from '../music/chart'
 import type { Marks } from '../three/fingers'
 import { chordMarks, fretRange } from './Guitar3D'
 
-/** "5:3:3 6:0" → notas (corda:casa:dedo). */
+/** "5:3:3 6:0" becomes notes (string:fret:finger). */
 export const parseMarks = (text: string): Note[] =>
   text.split(' ').map((n) => {
     const [s, fret, finger = 0] = n.split(':').map(Number)
@@ -38,7 +38,7 @@ export function stepView(s: Step): View {
   return NONE
 }
 
-/** O que mostrar na capa: o primeiro passo que põe dedos no braço. */
+/** What to show on the cover: the first step that puts fingers on the neck. */
 export function lessonCover(l: Lesson): View {
   for (const s of l.steps) {
     const v = stepView(s)

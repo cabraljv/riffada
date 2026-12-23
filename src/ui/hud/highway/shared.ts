@@ -4,20 +4,20 @@ import type { ChordLabelMode } from '../../../types/highway'
 import type { Ember, Fire } from './fire'
 
 export const V_COLOR: Record<Verdict, string> = { perfect: '#2cc5a5', good: '#ffc629', miss: '#f0453a' }
-/** Longe do verde, do amarelo e do vermelho, que dizem se a nota saiu certa. */
+/** Far from the green, yellow and red that say whether the note was right. */
 export const CHORD_COLORS = ['#6aa5ff', '#ff9a4d', '#c08bff', '#ff8fc4', '#7fd4f2', '#d9b08a', '#9da8ff', '#e6a3e8']
 export const LANES = ['E', 'A', 'D', 'G', 'B', 'e']
 export const TEXT_FONT = '"Sofia Sans Variable", sans-serif'
 export const TITLE = '"Grenze Gotisch Variable", serif'
 
-/** Tudo que um quadro da pista precisa saber. */
+/** Everything a frame of the highway needs to know. */
 export type DrawFrame = {
   g: CanvasRenderingContext2D
   W: number
   H: number
-  /** Posição da música, em tempos. */
+  /** Position in the song, in beats. */
   beat: number
-  /** Na contagem de entrada, o que vem antes da largada não é para tocar. */
+  /** During the count-in, what comes before the start is not to be played. */
   startBeat: number
   now: number
   chart: Chart
@@ -27,16 +27,16 @@ export type DrawFrame = {
   fire: Fire
 }
 
-/** Um jeito de mostrar a pista. */
+/** One way of showing the highway. */
 export type HighwayStyle = {
   draw: (q: DrawFrame) => void
-  /** Onde a corda cruza a linha de toque. */
+  /** Where the string crosses the hit line. */
   hitPoint: (W: number, H: number, string: number) => [number, number]
-  /** De onde o fogo sai. */
+  /** Where the fire comes out. */
   embers: (W: number, H: number) => Ember[]
 }
 
-/** Nome do acorde por cima do bloco. A borda escura mantém a leitura quando ele passa de um bloco para o outro. */
+/** Chord name over the block. The dark outline keeps it readable when it runs from one block into the next. */
 export function writeName(g: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, width: number) {
   g.font = `800 ${size}px ${TEXT_FONT}`
   const w = g.measureText(text).width
@@ -49,7 +49,7 @@ export function writeName(g: CanvasRenderingContext2D, text: string, x: number, 
   g.fillText(text, x, y)
 }
 
-/** Sentido da palhetada: a seta aponta para onde a mão vai. */
+/** Direction of the stroke: the arrow points to where the hand goes. */
 export function arrow(g: CanvasRenderingContext2D, x: number, y: number, size: number, stroke: Stroke, color = 'rgb(18 21 42 / 0.8)') {
   const s = (stroke === 'd' ? 1 : -1) * size * 0.5
   g.beginPath()

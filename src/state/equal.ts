@@ -1,4 +1,4 @@
-/** Igualdade pelo conteúdo. O Postgres devolve as chaves em outra ordem, e o JSON some com `undefined`. */
+/** Equality by content. Postgres returns the keys in another order, and JSON drops `undefined`. */
 export function equal(a: unknown, b: unknown): boolean {
   if (a === b) return true
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false

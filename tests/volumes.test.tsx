@@ -21,7 +21,7 @@ vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 const chart = chordChart('Em|G', 'down4', { bpm: 60 })
 const box = document.createElement('div')
 document.body.append(box)
-let rootMidi: ReturnType<typeof createRoot>
+let root: ReturnType<typeof createRoot>
 const click = (q: string) => act(async () => box.querySelector<HTMLElement>(q)!.click())
 const names = () => [...box.querySelectorAll('.volumes-panel label > span')].map((x) => x.textContent)
 const dragTo = (i: number, v: string) => act(async () => {
@@ -34,20 +34,20 @@ beforeEach(() => {
   sound.mix = []
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(new Proxy({}, { get: () => () => ({ addColorStop() {}, width: 10 }), set: () => true }) as never)
   useStore.getState().restore({ ...EMPTY, started: true, judging: 'free' })
-  rootMidi = createRoot(box)
+  root = createRoot(box)
 })
 afterEach(async () => {
-  await act(async () => rootMidi.unmount())
+  await act(async () => root.unmount())
   vi.restoreAllMocks()
 })
 
-it('cada som tem o seu volume, que muda tocando e volta ao normal quando a música para', async () => {
-  await act(async () => rootMidi.render(<Player chart={chart} recording={{ on: true, set() {} }} onDone={() => {}} />))
+it('each sound has its own volume, which changes while playing and goes back to normal when the song stops', async () => {
+  await act(async () => root.render(<Player chart={chart} recording={{ on: true, set() {} }} onDone={() => {}} />))
   await click('[aria-label=Volumes]')
-  expect(names()).toEqual(['Gravação', 'Guitarra-guia', 'Bateria', 'Metrônomo não está tocando'])
+  expect(names()).toEqual(['Recording', 'Guide guitar', 'Drums', 'Metronome not playing'])
   await dragTo(1, '0.2')
   expect(getSave().volumes).toEqual({ recording: 1, guide: 0.2, drums: 1, click: 1 })
-  // Parada, a guia baixa não pode calar as lições nem o afinador.
+  // While stopped, a quiet guide must not silence the lessons or the tuner.
   expect(sound.mix.every((v) => v === undefined)).toBe(true)
   await click('.play')
   expect(sound.mix.at(-1)).toMatchObject({ guide: 0.2 })
@@ -56,10 +56,10 @@ it('cada som tem o seu volume, que muda tocando e volta ao normal quando a músi
   await click('.play')
   expect(sound.mix.at(-1)).toBeUndefined()
 })
-it('sem gravação na música, o volume dela não aparece', async () => {
-  await act(async () => rootMidi.render(<Player chart={chart} onDone={() => {}} />))
+it('when the song has no recording, its volume does not show', async () => {
+  await act(async () => root.render(<Player chart={chart} onDone={() => {}} />))
   await click('[aria-label=Volumes]')
-  expect(names()).not.toContain('Gravação')
+  expect(names()).not.toContain('Recording')
   await act(async () => void document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })))
   expect(box.querySelector('.volumes-panel')).toBeNull()
 })

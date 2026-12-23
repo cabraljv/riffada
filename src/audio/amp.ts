@@ -9,14 +9,14 @@ function curve(drive: number) {
   return c
 }
 
-/** Ganho de entrada, distorção, volume de saída e o quanto a caixa corta de agudo. */
+/** Input gain, distortion, output volume and how much of the treble the cabinet cuts. */
 const SETTINGS: Record<Tone, { pre: number; drive: number; post: number; dark: number }> = {
   clean: { pre: 0.5, drive: 1, post: 0.75, dark: 6200 },
   crunch: { pre: 0.8, drive: 4, post: 0.34, dark: 4800 },
   metal: { pre: 1.3, drive: 14, post: 0.27, dark: 4300 },
 }
 
-/** Amplificador e caixa. Devolve a entrada; a saída vai para `saida`. `aoVivo` troca um pouco de polimento por menos atraso. */
+/** Amp and cabinet. Returns the input; the sound comes out into `output`. `live` trades a little polish for less delay. */
 export function amp(ctx: BaseAudioContext, tone: Tone, output: AudioNode, live = false): GainNode {
   const { pre, drive, post, dark } = SETTINGS[tone]
   const input = new GainNode(ctx, { gain: pre })

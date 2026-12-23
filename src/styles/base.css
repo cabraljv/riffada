@@ -1,4 +1,4 @@
-/* Colete jeans: o fundo é tecido, a linha é osso, e cada cor viva é um dedo da mão. */
+/* Denim vest: the background is fabric, the thread is bone, and each bright color is a finger of the hand. */
 :root {
   --jeans-0: #161a29;
   --jeans-1: #1f2438;
@@ -44,7 +44,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
 .self-center { align-self: center; }
 
-/* Botões: patch de osso com ponto de costura por dentro. */
+/* Buttons: a bone patch with a stitch on the inside. */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; text-align: center; text-decoration: none;
   min-height: 3.1rem; padding: 0.5rem 1.4rem; border-radius: 0.7rem; font-weight: 720; font-size: 1.08rem; line-height: 1.15;
@@ -80,7 +80,7 @@ input[type='range'] { width: 100%; accent-color: var(--sulfur); height: 2.4rem; 
 .meter i { display: block; height: 100%; background: var(--sulfur); transform-origin: left; border-radius: inherit; transition: transform 0.3s; }
 .meter-big { height: 0.8rem; max-width: 30rem; margin-top: 0.8rem; }
 
-/* Estrutura */
+/* Structure */
 .shell { display: grid; grid-template-columns: 7rem minmax(0, 1fr); min-height: 100dvh; }
 .nav { position: sticky; top: 0; height: 100dvh; overflow-y: auto; display: flex; flex-direction: column; justify-content: safe center; gap: 0.2rem; padding: 0.75rem 0.5rem; background: var(--weave), var(--jeans-0); border-right: 2px dashed rgb(217 164 65 / 0.55); z-index: 5; }
 .nav a { display: grid; justify-items: center; gap: 0.1rem; padding: 0.55rem 0.2rem; border-radius: 0.9rem; text-decoration: none; font-weight: 620; font-size: 0.95rem; color: var(--chalk); }
@@ -108,7 +108,7 @@ input[type='range'] { width: 100%; accent-color: var(--sulfur); height: 2.4rem; 
 .tool-head h1 { font-size: clamp(2.1rem, 1.6rem + 2vw, 3.2rem); }
 .tool-actions { margin-left: auto; display: flex; gap: 0.8rem; align-items: center; }
 
-/* Janela */
+/* Dialog */
 .sheet { border: 0; padding: 0; background: none; color: inherit; max-width: 27rem; width: calc(100% - 2rem); }
 .sheet::backdrop { background: rgb(12 14 24 / 0.72); }
 .sheet-body { background: var(--weave), var(--jeans-2); border-radius: 1.3rem; padding: 2rem 1.6rem 1.4rem; position: relative; }
@@ -118,7 +118,7 @@ input[type='range'] { width: 100%; accent-color: var(--sulfur); height: 2.4rem; 
 .lesson-sheet { display: grid; justify-items: center; text-align: center; gap: 0.7rem; }
 .lesson-sheet .btn { margin-top: 0.6rem; }
 
-/* Avisos */
+/* Notices */
 .notices { position: fixed; top: 1rem; left: 50%; transform: translateX(-50%); z-index: 30; }
 .notice { display: flex; align-items: center; gap: 0.9rem; text-align: left; background: var(--bone); color: var(--ink); border-radius: 1.1rem; padding: 0.5rem 1.6rem 0.5rem 0.8rem; box-shadow: 0 10px 30px rgb(0 0 0 / 0.45); animation: drop 0.45s cubic-bezier(0.2, 1.5, 0.4, 1); max-width: calc(100vw - 2rem); }
 .notice span { display: grid; }

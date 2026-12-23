@@ -1,4 +1,4 @@
-/* Telas menores e preferência por menos movimento. Precisa vir por último: ajusta todas as outras. */
+/* Smaller screens and reduced motion. It has to come last: it adjusts all the others. */
 @media (max-width: 899px) {
   .lesson-split, .chord-view, .rack { grid-template-columns: minmax(0, 1fr) !important; }
   .lesson-split { align-content: start; }

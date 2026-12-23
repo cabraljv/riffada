@@ -4,14 +4,14 @@ import type { JudgedBy, Mode } from '../types/mode'
 import type { AttemptDetail } from '../types/save'
 
 /**
- * Tudo que o app registra sobre o treino. Os eventos só são acrescentados, nunca reescritos.
- * Para mudar o formato de um tipo, aumente VERSAO e trate as duas formas na leitura.
+ * Everything the app records about practice. Events are only added, never rewritten.
+ * To change the shape of a type, raise EVENT_VERSION and handle both shapes when reading.
  */
 export const EVENT_VERSION = 2
 
 export type Target = {
   chord?: string
-  /** Cordas de 0 (Mi grave) a 5; vazio em pergunta de teoria. */
+  /** Strings from 0 (low E) to 5; empty in a theory question. */
   notes: { string: number; fret: number; finger: number }[]
   technique?: string
   stroke?: 'd' | 'u'
@@ -20,49 +20,49 @@ export type Target = {
 export type LogEvent =
   | { type: 'session'; device: { width: number; height: number; touch: boolean; language: string; timeZone: string; app: boolean } }
   | { type: 'screen'; route: string[]; ms: number }
-  /** Cada vez que alguém aperta Tocar. `tid` liga as notas à tentativa. */
+  /** Each time someone presses Play. `tid` ties the notes to the attempt. */
   | { type: 'attempt'; tid: string; style: 'riff' | 'chords'; mode: Mode; bpm: number; speed: number; bars: number; events: number; section?: [number, number]; loop: boolean; guide: boolean; drums: boolean; click: boolean; input: string; cable: boolean; latency: number }
   | { type: 'note'; tid: string; i: number; beat: number; bar: number; target: Target; previous?: string; v: Verdict; reason?: Reason; heard?: string; offset?: number; slip?: Slip; bpm: number; mode: Mode; listening: boolean }
   | { type: 'end'; tid: string; complete: boolean; score: number | null; perfect: number; good: number; miss: number; streak: number; ms: number }
-  /** A pessoa se avaliou: nunca misturar com o que foi ouvido. */
+  /** The person rated themselves: never mix this with what was heard. */
   | { type: 'self-rating'; tid?: string; target: string; score: number }
   | { type: 'chord'; chord: string; how: 'heard' | 'self-rated'; ok: boolean; string?: number; heard?: string; skipped?: boolean; ms: number }
-  /** Achar uma nota no braço. `ok` só quando foi de primeira. Corda de 1 (Mi agudo) a 6 (Mi grave). */
+  /** Finding a note on the neck. `ok` only when it was right the first time. String from 1 (high E) to 6 (low E). */
   | { type: 'fretboard'; string: number; note: string; fret: number; how: 'heard' | 'screen'; ok: boolean; heard?: string; skipped?: boolean; ms: number }
-  /** Uma rodada de um exercício do Treino, com o resultado que entra no histórico. */
+  /** One round of an exercise from the Practice page, with the result that goes into the history. */
   | { type: 'exercise'; id: string; variant?: string; value: number; unit: 'bpm' | 'min' | 'pct'; judgedBy: JudgedBy; right?: number; total?: number; detail?: AttemptDetail }
   | { type: 'change'; from: string; to: string; how: 'heard' | 'tap'; changes: number; seconds: number; gaps: number[] }
-  | { type: 'lesson'; id: string; stage: 'started' | 'step' | 'finished' | 'left'; step?: number; /** Identifica o passo mesmo que a lição mude de ordem. */ key?: string; score?: number; ms?: number }
+  | { type: 'lesson'; id: string; stage: 'started' | 'step' | 'finished' | 'left'; step?: number; /** Identifies the step even if the lesson changes order. */ key?: string; score?: number; ms?: number }
   | { type: 'theory'; lesson: string; skill: string; format: string; question: string; right: boolean; ms: number }
   | { type: 'song'; action: 'added' | 'edited' | 'deleted' | 'arrangement'; id: string; title?: string; artist?: string; arrangement?: string; shift?: number | null; chords?: string[] }
   | { type: 'tool'; name: string; ms: number; data?: Record<string, number | string> }
 
 export type LogRecord = LogEvent & {
-  /** Identidade do evento: reenviar ao servidor não duplica. */
+  /** Identity of the event: sending it again to the server does not duplicate it. */
   eid: string
   version: number
-  /** Momento em milissegundos. */
+  /** The moment, in milliseconds. */
   t: number
-  /** Sessão: uma abertura do app, até 30 minutos parada. */
+  /** Session: one opening of the app, until 30 minutes idle. */
   sid: string
-  /** De onde veio: a rota e o que a página quiser acrescentar (lição, passo, música). */
+  /** Where it came from: the route and whatever the page wants to add (lesson, step, song). */
   where: { route: string; [k: string]: string | number }
 }
 
-/** Contagem corrida de uma habilidade: "chord:F", "change:C>F", "fret:5/2", "note:6/G", "theory:t-maior#receita". */
+/** Running count of a skill: "chord:F", "change:C>F", "fret:5/2", "note:6/G", "theory:t-major#recipe". */
 export type Skill = {
   k: string
   n: number
   right: number
-  /** Entre as certas, as que saíram fora do tempo. */
+  /** Among the right ones, those that were off the beat. */
   almost: number
   reasons: Partial<Record<Reason, number>>
-  /** O que soou no lugar, quando errou a nota. */
+  /** What sounded instead, when the note was wrong. */
   heard: Record<string, number>
-  /** Desvio médio em ms: positivo é atraso. */
+  /** Average offset in ms: positive is late. */
   offset: number
   measured: number
-  /** Últimas 30 respostas, a mais nova por último: 1 certa, 0 errada. */
+  /** Last 30 answers, the newest at the end: 1 right, 0 wrong. */
   recent: string
   first: number
   last: number
@@ -72,15 +72,15 @@ const emptySkill = (k: string, t: number): Skill => ({ k, n: 0, right: 0, almost
 
 type Strike = { k: string; ok: boolean; almost?: boolean; reason?: Reason; heard?: string; offset?: number }
 
-/** Quais habilidades um evento exercita. Só entra o que foi conferido, nunca autoavaliação. */
+/** Which skills an event exercises. Only what was checked counts, never a self-rating. */
 export function strikes(e: LogEvent): Strike[] {
   if (e.type === 'theory') return [{ k: `theory:${e.skill}`, ok: e.right }]
   if (e.type === 'chord') return e.how === 'heard' ? [{ k: `chord:${e.chord}`, ok: e.ok, ...(e.heard ? { heard: e.heard } : {}) }] : []
   if (e.type === 'fretboard') return [{ k: `note:${e.string}/${e.note}`, ok: e.ok, ...(e.heard ? { heard: e.heard } : {}) }]
-  // Sem nenhum som desde o começo, o problema é o cabo ou o volume.
+  // Without a single sound since the start, the problem is the cable or the volume.
   if (e.type !== 'note' || !e.listening) return []
   const base = { ok: e.v !== 'miss', almost: e.v === 'good', reason: e.reason, heard: e.heard, offset: e.offset }
-  // Batendo no ritmo, só o tempo foi conferido: não diz nada sobre o acorde ou a casa.
+  // When tapping, only the timing was checked: it says nothing about the chord or the fret.
   if (e.mode !== 'mic') return [{ k: 'rhythm:tap', ...base }]
   const out: Strike[] = [{ k: 'rhythm:guitar', ...base }]
   if (e.target.chord) {
@@ -111,14 +111,14 @@ export function addStrike(h: Skill | undefined, g: Strike, t: number): Skill {
   }
 }
 
-/** Acerto recente, de 0 a 1. */
+/** Recent hit rate, from 0 to 1. */
 export const recentRate = (h: Skill) => (h.recent ? [...h.recent].filter((c) => c === '1').length / h.recent.length : 0)
 
-/** Pontos fracos de um tipo, do pior para o melhor. Exige amostra: três erros não provam nada. */
+/** Weak spots of one kind, from worst to best. It needs a sample: three misses prove nothing. */
 export const weakSpots = (all: Skill[], prefix: string, minimum = 8, cutoff = 0.75) =>
   all.filter((h) => h.k.startsWith(`${prefix}:`) && h.recent.length >= minimum && recentRate(h) < cutoff).sort((a, b) => recentRate(a) - recentRate(b) || b.n - a.n)
 
-/** Para onde mandar a pessoa treinar uma habilidade. null quando ainda não há tela para isso. */
+/** Where to send the person to practice a skill. null when there is no screen for it yet. */
 export function practiceRoute(k: string): string[] | null {
   const [type, rest] = [k.slice(0, k.indexOf(':')), k.slice(k.indexOf(':') + 1)]
   if (type === 'chord') return ['practice', 'cards', 'focus', rest]

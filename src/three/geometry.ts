@@ -2,17 +2,17 @@ import * as THREE from 'three'
 
 export type P = [number, number]
 
-/** Polígono com cantos arredondados. */
+/** Polygon with rounded corners. */
 export function roundedPolygon(pts: P[], r: number | number[]): THREE.Shape {
   const s = new THREE.Shape()
   const n = pts.length
   pts.forEach((p, i) => {
     const a = pts[(i + n - 1) % n]
     const b = pts[(i + 1) % n]
-    const pa = Math.hypot(a[0] - p[0], a[1] - p[1])
+    const la = Math.hypot(a[0] - p[0], a[1] - p[1])
     const lb = Math.hypot(b[0] - p[0], b[1] - p[1])
-    const k = Math.min(Array.isArray(r) ? r[i] : r, pa / 2, lb / 2)
-    const s0: P = [p[0] + ((a[0] - p[0]) / pa) * k, p[1] + ((a[1] - p[1]) / pa) * k]
+    const k = Math.min(Array.isArray(r) ? r[i] : r, la / 2, lb / 2)
+    const s0: P = [p[0] + ((a[0] - p[0]) / la) * k, p[1] + ((a[1] - p[1]) / la) * k]
     const s1: P = [p[0] + ((b[0] - p[0]) / lb) * k, p[1] + ((b[1] - p[1]) / lb) * k]
     if (i === 0) s.moveTo(...s0)
     else s.lineTo(...s0)
@@ -33,7 +33,7 @@ export function extrude(shape: THREE.Shape, depth: number, bevel = 0.04, segment
   })
 }
 
-/** Solta geometrias, materiais e texturas de uma árvore inteira. */
+/** Frees the geometries, materials and textures of a whole tree. */
 export function disposeTree(root: THREE.Object3D) {
   root.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return

@@ -1,4 +1,4 @@
-/* Colete */
+/* Vest */
 .vest { background: var(--weave), var(--jeans-2); border-radius: 1.4rem; padding: 1.8rem; position: relative; }
 .vest::before { content: ''; position: absolute; inset: 7px; border: 2px dashed var(--stitch); border-radius: 1.1rem; opacity: 0.6; pointer-events: none; }
 .vest-patches { display: flex; flex-wrap: wrap; gap: 0.7rem; position: relative; }
@@ -29,7 +29,7 @@
 .settings { justify-items: start; }
 .settings label:not(.switch) { display: flex; align-items: center; gap: 0.8rem; white-space: nowrap; }
 
-/* Conta */
+/* Account */
 .account { display: flex !important; align-items: center; gap: 1.4rem !important; padding: 1.4rem 1.6rem; border-radius: 1.3rem; background: var(--jeans-2); }
 .account > div { display: grid; gap: 0.7rem; }
 .account-title { margin-bottom: 1rem; }

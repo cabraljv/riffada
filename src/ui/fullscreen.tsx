@@ -1,7 +1,8 @@
 import { useEffect, useSyncExternalStore } from 'react'
+import { t } from '../i18n'
 import { Glyph } from './Glyph'
 
-/** Quem saiu da tela cheia não quer voltar para ela a cada música. Vale até recarregar a página. */
+/** Whoever left full screen does not want to go back to it on every song. Holds until the page is reloaded. */
 let dismissed = false
 const isFullscreen = () => typeof document !== 'undefined' && !!document.fullscreenElement
 const isSupported = () => typeof document !== 'undefined' && !!document.fullscreenEnabled
@@ -14,7 +15,7 @@ export function toggleFullscreen() {
   requestFullscreen()
 }
 
-/** Ao começar a tocar no computador, o jogo toma a tela. Precisa vir de um clique ou tecla. */
+/** When playing starts on a computer, the game takes over the screen. It has to come from a click or a key. */
 export function enterFullscreen() {
   if (dismissed || isFullscreen() || !isSupported() || !matchMedia('(min-width: 900px) and (pointer: fine)').matches) return
   requestFullscreen()
@@ -26,7 +27,7 @@ const subscribe = (f: () => void) => {
 }
 const useIsFullscreen = () => useSyncExternalStore(subscribe, isFullscreen)
 
-/** Tecla F em qualquer tela. */
+/** The F key on any screen. */
 export function useFullscreenKey() {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -48,8 +49,9 @@ export function useFullscreenKey() {
 export function FullscreenButton({ className = 'round' }: { className?: string }) {
   const on = useIsFullscreen()
   if (!isSupported()) return null
+  const words = t.player.fullscreen
   return (
-    <button className={`fullscreen-button ${className}`} onClick={toggleFullscreen} title="Tela cheia (F)" aria-label={on ? 'Sair da tela cheia' : 'Tela cheia'}>
+    <button className={`fullscreen-button ${className}`} onClick={toggleFullscreen} title={words.hint} aria-label={on ? words.exit : words.enter}>
       <Glyph name={on ? 'shrink' : 'expand'} size={22} />
     </button>
   )

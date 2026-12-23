@@ -1,20 +1,20 @@
 /**
- * Onde a cifra de uma música cai numa gravação. É calculado uma vez por `dev/ligar.html` e guardado no repositório;
- * o áudio fica só no servidor.
+ * Where the chord sheet of a song falls in a recording. It is computed once by `dev/link.html` and kept in the repository;
+ * the audio stays only on the server.
  */
 export type RecordingLink = {
-  /** Nome no servidor e o do arquivo de onde veio. */
+  /** Name on the server and the one of the file it came from. */
   file: string
   source: string
   sha256: string
   seconds: number
-  /** Semitons que a gravação soa acima da cifra, e a sobra que não chega a um semitom. */
+  /** Half steps the recording sounds above the sheet, and the remainder that is less than a half step. */
   shift: number
   detune: number
-  /** Parte da gravação em que a cifra vale, de 0 a 1. */
+  /** Share of the recording where the sheet holds, from 0 to 1. */
   coverage: number
-  /** Segundo de cada batida ouvida. */
+  /** The second of each beat heard. */
   beats: number[]
-  /** Trecho da cifra e as meias batidas em que ele começa e acaba. */
+  /** Section of the sheet and the half beats where it starts and ends. */
   sections: [section: number, from: number, to: number][]
 }

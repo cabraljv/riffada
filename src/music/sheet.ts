@@ -6,11 +6,12 @@ export type ChordMark = { col: number; name: string }
 export type SheetLine =
   | { kind: 'section'; text: string }
   | { kind: 'lyric'; text: string; chords: ChordMark[] }
-  /** Trecho de tablatura; `tab` é a posição em `tabs`. */
+  /** A stretch of tab; `tab` is its position in `tabs`. */
   | { kind: 'tab'; text: string; tab: number; rows: string[]; pm?: string }
 export type TabBlock = { events: ChartEvent[]; beats: number }
-export type NamedTab = TabBlock & { name: string }
-/** `tom` é o tom que soa na gravação, em semitons a partir de Dó, quando o texto informa. */
+/** `name` is empty when the sheet gives the tab no title; `n` tells apart tabs with the same name. */
+export type NamedTab = TabBlock & { name: string; n: number }
+/** `key` is the key that sounds in the recording, when the text tells it. */
 export type Sheet = { lines: SheetLine[]; tabs: NamedTab[]; capo: number; chords: string[]; key: Chord | null; tuning: Tuning }
 
 const NOISE = /^(\(?\d+x\)?|x\d+|\||\|\||\/|-|–|\(|\)|%|\.\.\.)$/i
@@ -28,11 +29,11 @@ function chordMarks(line: string): ChordMark[] | null {
 }
 
 const TAB_LINE = /^\s*(?:[eEBGDAb][#b]?)?\s*[|:]?[-0-9hpbrstvxX~/\\|().^=*<>¼½¾ ]*-[-0-9hpbrstvxX~/\\|().^=*<>¼½¾ ]*$/
-/** "P.M. . . ." ou "P.M.------|". */
+/** "P.M. . . ." or "P.M.------|". */
 const PALM = /^\s*P\.?\s?M\b[\s.\-–|]*(?:P\.?\s?M\b[\s.\-–|]*)*$/i
 const isTabLine = (l: string) => TAB_LINE.test(l) && (l.match(/-/g)?.length ?? 0) >= 4
 
-/** Escolhe os dedos como a mão faria: fica numa posição de quatro casas e só anda quando precisa. */
+/** Picks fingers the way a hand would: stays in a position of four frets and only moves when it has to. */
 function finger(chords: number[][]): number[][] {
   const first = chords.flat().filter((f) => f > 0).slice(0, 8)
   let pos = first.length ? Math.min(...first) : 1
@@ -50,8 +51,8 @@ const tabName = (t: string) => t.replace(/^(tab|dedilhado|tablatura)\s*[-–:]\s
 
 type Column = { at: number; pm: boolean; notes: { string: number; fret: number }[] }
 /**
- * Coloca as notas numa régua de tempo, uma coluna por passo. Com `estreito`, "12" ocupa o mesmo espaço que "9":
- * algumas tablaturas compensam o segundo algarismo com menos traços, outras não.
+ * Puts the notes on a time ruler, one column per step. With `narrow`, "12" takes the same room as "9": some tabs make
+ * up for the second digit with fewer dashes, others do not.
  */
 function timeline(bodies: string[], muted: string, narrow: boolean): Column[] {
   const width = Math.max(...bodies.map((b) => b.length))
@@ -60,7 +61,7 @@ function timeline(bodies: string[], muted: string, narrow: boolean): Column[] {
   let t = 0
   for (let c = 0; c < width; c++) {
     time.push(t)
-    // Colunas de barra não contam como tempo.
+    // Bar line columns do not count as time.
     const barline = bodies.filter((b) => b[c] === '|').length >= 3
     const tail = narrow && bodies.some((b) => digit(b, c) && digit(b, c + 1) && !digit(b, c - 1))
     if (!barline && !tail) t++
@@ -72,14 +73,14 @@ function timeline(bodies: string[], muted: string, narrow: boolean): Column[] {
       parts.forEach((p, k) => {
         const at = time[m.index + k]
         const x = columns.get(at) ?? { at, pm: false, notes: [] }
-        // Um número só por corda em cada batida.
+        // A single number per string on each stroke.
         if (!x.notes.some((n) => n.string === 5 - row)) x.notes.push({ string: 5 - row, fret: Number(p) })
         x.pm ||= (muted[m.index + k] ?? ' ') !== ' '
         columns.set(at, x)
       })
     }
   })
-  // "10" e "9" na mesma batida podem começar em colunas vizinhas.
+  // "10" and "9" on the same stroke can start in neighboring columns.
   const merged: Column[] = []
   for (const x of [...columns.values()].sort((a, b) => a.at - b.at)) {
     const prev = merged[merged.length - 1]
@@ -94,13 +95,13 @@ const gridStep = (l: Column[]) => (l.length > 1 ? Math.max(1, Math.min(...gaps(l
 const unevenGaps = (l: Column[]) => gaps(l).filter((g) => g % gridStep(l)).length
 
 /**
- * Seis linhas de tablatura (Mi agudo em cima) viram eventos; o menor espaço entre notas vale meio tempo.
- * `pm` é a linha "P.M. . . ." que vem em cima, coluna por coluna.
+ * Six lines of tab (high E on top) become events; the smallest gap between notes is worth half a beat. `pm` is the
+ * "P.M. . . ." line that comes above, column by column.
  */
 export function parseTab(rows: string[], pm = ''): TabBlock {
   const bodies = rows.map((r) => r.replace(/^\s*[eEBGDAb][#b]?\s*(?=[|:\-0-9])/, '').replace(/^[|:]/, ''))
   const muted = pm.slice(rows[0].length - bodies[0].length)
-  // Vale a leitura em que as notas caem mais certinhas no compasso.
+  // The reading where the notes land more evenly in the bar wins.
   const [wide, narrow] = [timeline(bodies, muted, false), timeline(bodies, muted, true)]
   const merged = unevenGaps(narrow) < unevenGaps(wide) ? narrow : wide
   if (!merged.length) return { events: [], beats: 0 }
@@ -119,14 +120,14 @@ export function parseTab(rows: string[], pm = ''): TabBlock {
   return { events, beats: Math.ceil((last.beat + last.dur) / 4) * 4 }
 }
 
-/** Junta as seis linhas de um trecho, mesmo com uma linha vazia perdida no meio. */
+/** Gathers the six lines of a stretch, even with an empty line lost in the middle. */
 function takeTab(src: string[], from: number): { rows: string[]; end: number } | null {
   if (!isTabLine(src[from])) return null
   const rows: string[] = []
   let i = from
   for (; i < src.length && rows.length < 6; i++) {
     if (isTabLine(src[i])) {
-      // Duas linhas "E" no começo: a primeira sobrou de outro trecho.
+      // Two "E" lines at the start: the first one was left over from another stretch.
       if (rows.length === 1 && /^\s*E/i.test(rows[0]) && /^\s*E/i.test(src[i])) rows.pop()
       rows.push(src[i])
     } else if (src[i].trim() || !isTabLine(src[i + 1] ?? '')) break
@@ -135,7 +136,7 @@ function takeTab(src: string[], from: number): { rows: string[]; end: number } |
 }
 
 export function parseSheet(input: string): Sheet {
-  // O Cifra Club espalha espaços de largura zero pelo texto.
+  // Cifra Club scatters zero-width spaces through the text.
   const src = input.replace(/[\u200b-\u200d\u2060\ufeff\u00ad\r]/g, '').replace(/\t/g, '    ').replace(/ /g, ' ').split('\n')
   const lines: SheetLine[] = []
   const tabs: NamedTab[] = []
@@ -143,7 +144,7 @@ export function parseSheet(input: string): Sheet {
   let fresh = true
   let key: Chord | null = null
   let tuning = STANDARD
-  /** Trechos seguidos da mesma seção ("Parte 1 de 3") são uma tablatura só. */
+  /** Consecutive stretches of the same section ("Parte 1 de 3") are a single tab. */
   const addTab = (b: TabBlock) => {
     const prev = tabs[tabs.length - 1]
     if (prev && !fresh) {
@@ -151,9 +152,8 @@ export function parseSheet(input: string): Sheet {
       prev.beats += b.beats
       return
     }
-    const name = title || 'Tablatura'
-    const same = tabs.filter((t) => t.name === name || t.name.startsWith(`${name} `)).length
-    tabs.push({ ...b, name: same ? `${name} ${same + 1}` : name })
+    const name = title
+    tabs.push({ ...b, name, n: tabs.filter((t) => t.name === name).length + 1 })
     fresh = false
   }
   let capo = 0
@@ -165,7 +165,7 @@ export function parseSheet(input: string): Sheet {
   let muted = ''
   for (let i = 0; i < src.length; i++) {
     const line = src[i]
-    // Abafado com a palma: a marca vale para a tablatura logo abaixo.
+    // Palm mute: the mark applies to the tab right below.
     if (PALM.test(line)) {
       muted = line.trimEnd()
       continue
@@ -184,6 +184,8 @@ export function parseSheet(input: string): Sheet {
     }
     if (line.trim()) muted = ''
     if (isTabLine(line)) continue
+    // Pasted sheets come in Portuguese or in English: the header lines and the footer are read in both when they exist
+    // in both.
     const tuningLine = /^\s*\(?\s*(?:afinação|afinacao|tuning)\b\s*(?:em\b|:)?(.*)$/i.exec(line)
     const strings = tuningLine && parseTuning(tuningLine[1])
     if (strings) {
@@ -217,7 +219,7 @@ export function parseSheet(input: string): Sheet {
       pending = marks
       continue
     }
-    // Copiar a página inteira traz menus e rodapé: ficam de fora.
+    // Copying the whole page brings menus and a footer: they stay out. The words are the ones on Cifra Club.
     if (/^\s*(composição de|colaboração e revisão|enviar cifra|dúvidas\?|comentários|mais acessados)/i.test(line) && lines.length > 4) break
     if (/^\s*capotraste\b/i.test(line) || /\(cifra verificada\)/i.test(line)) continue
     if (!line.trim()) {
@@ -231,15 +233,15 @@ export function parseSheet(input: string): Sheet {
   }
   flush()
   const chords = [...new Set(lines.flatMap((l) => (l.kind === 'lyric' ? l.chords.map((c) => c.name) : [])))]
-  // Título que ficou sem nada embaixo não ajuda ninguém.
+  // A title left with nothing under it helps nobody.
   const full = lines.filter((l, i) => l.kind !== 'section' || (lines[i + 1] && lines[i + 1].kind !== 'section'))
   return { lines: full, tabs, capo, chords, key, tuning }
 }
 
 export type Unit = { chord?: string; index?: number; text: string }
 /**
- * Divide a linha em palavras com os acordes presos na sílaba certa.
- * Assim a letra pode quebrar de linha em tela estreita sem perder o lugar do acorde.
+ * Splits the line into words with the chords attached to the right syllable. That way the lyrics can wrap on a narrow
+ * screen without losing the place of the chord.
  */
 export function layoutLine(text: string, chords: ChordMark[], from = 0): Unit[][] {
   const cuts = [...new Set([0, ...chords.map((c) => Math.min(c.col, text.length)), text.length])].sort((a, b) => a - b)
@@ -247,20 +249,20 @@ export function layoutLine(text: string, chords: ChordMark[], from = 0): Unit[][
   for (let i = 0; i < cuts.length; i++) {
     const at = cuts[i]
     const here = chords.map((c, k) => ({ c, k })).filter(({ c }) => Math.min(c.col, text.length) === at)
-    // Vários acordes no mesmo ponto (depois do fim da letra): um espaço para cada.
+    // Several chords at the same point (after the end of the lyrics): a space for each one.
     here.slice(0, -1).forEach(({ c, k }) => units.push({ chord: c.name, index: from + k, text: '' }))
     const last = here[here.length - 1]
     const piece = text.slice(at, cuts[i + 1] ?? at)
     if (last || piece) units.push({ ...(last ? { chord: last.c.name, index: from + last.k } : {}), text: piece })
   }
-  // Separa em grupos que não podem quebrar no meio.
+  // Split into groups that cannot break in the middle.
   const words: Unit[][] = [[]]
   for (const u of units) {
     const parts = u.text.match(/\s*\S+|\s+$/g) ?? ['']
     parts.forEach((p, k) => {
       const lead = /^\s*/.exec(p)![0]
       if (lead && words[words.length - 1].length) {
-        // O espaço fica com a palavra anterior; a nova palavra começa um grupo.
+        // The space stays with the previous word; the new word starts a group.
         const group = words[words.length - 1]
         if (k === 0 && u.chord) {
           words.push([{ ...u, text: p }])

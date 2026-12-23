@@ -1,4 +1,4 @@
-/** Controles pequenos (tocar, fechar…): traço simples, para não competir com os ícones 3D. */
+/** Small controls (play, close and so on): a plain line, so they do not compete with the 3D icons. */
 const PATHS = {
   play: <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none" />,
   stop: <rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" stroke="none" />,

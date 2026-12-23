@@ -3,7 +3,10 @@ import { chordNotes, noteMidi } from '../../src/music/chart'
 import { chordTones, midiToFreq, parseChordName } from '../../src/music/theory'
 import { RATE } from './signal'
 
-/** Bloco de verdade: o acorde que soa, quantos tempos dura e a posição na cifra (-1 quando ela não cobre). */
+/**
+ * The real block: the chord that sounds, how many beats it lasts and its position in the sheet (-1 when the sheet does
+ * not cover it).
+ */
 export type Block = { chord: string | null; beats: number; section: number }
 export type BandOptions = { bpm: number; drift: number; semis: number; voice: number; drums: number; seed: number; silence: number }
 export type AnswerKey = { section: number; from: number; to: number }
@@ -11,12 +14,15 @@ export type AnswerKey = { section: number; from: number; to: number }
 const cache = new Map<number, Float32Array>()
 const string = (m: number) => cache.get(m) ?? (cache.set(m, pluckSamples(m, RATE, 2.5)), cache.get(m)!)
 
-/** Uma banda inteira de mentira: guitarra, baixo, bateria e uma voz que passeia fora do acorde. Devolve o áudio e o gabarito. */
+/**
+ * A whole made-up band: guitar, bass, drums and a voice that wanders outside the chord. Returns the audio and the
+ * answer key.
+ */
 export function playBand(blocks: Block[], o: BandOptions): { x: Float32Array; answerKey: AnswerKey[] } {
   let seed = (o.seed * 7919 + 13) % 2147483647
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   const total = blocks.reduce((s, b) => s + b.beats, 0)
-  // Andamento humano: anda devagar para cima e para baixo, e cada batida ainda treme uns milissegundos.
+  // A human tempo: it slowly drifts up and down, and each beat still trembles by a few milliseconds.
   const beat: number[] = [o.silence]
   let offset = 0
   for (let i = 0; i < total * 2; i++) {
@@ -35,7 +41,7 @@ export function playBand(blocks: Block[], o: BandOptions): { x: Float32Array; an
     for (let i = 0; i < n * 4 && a + i < x.length; i++) { const r = rnd() * 2 - 1; const v = r - prev * (1 - low); prev = r; if (a + i >= 0) x[a + i] += v * g * Math.exp(-i / n) }
   }
   const kick = (at: number) => { const a = Math.round(at * RATE); let f = 0; for (let i = 0; i < 0.25 * RATE && a + i < x.length; i++) { f += (2 * Math.PI * (46 + 110 * Math.exp(-i / (0.03 * RATE)))) / RATE; if (a + i >= 0) x[a + i] += Math.sin(f) * o.drums * Math.exp(-i / (0.07 * RATE)) } }
-  const sings = (midi: number, at: number, dur: number) => {
+  const sing = (midi: number, at: number, dur: number) => {
     const a = Math.round(at * RATE), n = Math.round(dur * RATE)
     const f = midiToFreq(midi)
     let phase = 0
@@ -60,29 +66,29 @@ export function playBand(blocks: Block[], o: BandOptions): { x: Float32Array; an
     for (let k = m; k < end; k++) {
       const at = beat[k]
       const halfLength = beat[k + 1] - at
-      const pair = k % 2 === 0
+      const even = k % 2 === 0
       const beatInBar = (k >> 1) % 4
       hiss(at + jitter() / 2, 0.02, 0.18 * o.drums, 0)
-      if (pair && beatInBar % 2 === 0) kick(at + jitter() / 2)
-      if (pair && beatInBar % 2 === 1) hiss(at + jitter() / 2, 0.06, 0.5 * o.drums, 0.7)
-      if (ns.length && (pair || rnd() < 0.6)) {
+      if (even && beatInBar % 2 === 0) kick(at + jitter() / 2)
+      if (even && beatInBar % 2 === 1) hiss(at + jitter() / 2, 0.06, 0.5 * o.drums, 0.7)
+      if (ns.length && (even || rnd() < 0.6)) {
         const t = at + jitter()
-        ns.forEach((n, i) => mixIn(string(n + o.semis), t + (pair ? i : ns.length - i) * 0.008, halfLength * 1.9, (0.7 / Math.sqrt(ns.length)) * (pair ? 1 : 0.7)))
+        ns.forEach((n, i) => mixIn(string(n + o.semis), t + (even ? i : ns.length - i) * 0.008, halfLength * 1.9, (0.7 / Math.sqrt(ns.length)) * (even ? 1 : 0.7)))
       }
-      if (ac && pair) mixIn(string((ac.bass ?? ac.root) + (((ac.bass ?? ac.root) < 4) ? 36 : 24) + o.semis), at + jitter(), halfLength * 1.9, 0.6)
+      if (ac && even) mixIn(string((ac.bass ?? ac.root) + (((ac.bass ?? ac.root) < 4) ? 36 : 24) + o.semis), at + jitter(), halfLength * 1.9, 0.6)
       if (o.voice && rnd() < 0.45) {
         pitchNow = Math.max(55, Math.min(74, pitchNow + Math.round((rnd() - 0.5) * 7)))
         const base = parseChordName(blocks.find((y) => y.chord)!.chord!)!.root
-        // Metade das vezes numa nota do acorde, metade em qualquer nota da escala.
+        // Half of the time on a note of the chord, half on any note of the scale.
         const target = ac && rnd() < 0.5 ? chordTones(ac) : scale.map((e) => (e + base) % 12)
         while (!target.includes(pitchNow % 12)) pitchNow--
-        sings(pitchNow + o.semis + (rnd() - 0.5) * 0.3, at + jitter() * 2, halfLength * (1 + Math.floor(rnd() * 3)))
+        sing(pitchNow + o.semis + (rnd() - 0.5) * 0.3, at + jitter() * 2, halfLength * (1 + Math.floor(rnd() * 3)))
       }
     }
     m = end
   }
   let peak = 0
   for (const v of x) peak = Math.max(peak, Math.abs(v))
-  // A compressão de uma gravação de rock.
+  // The compression of a rock recording.
   return { x: x.map((v) => Math.tanh((v / peak) * 2.5) * 0.7), answerKey }
 }

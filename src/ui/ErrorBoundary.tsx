@@ -1,17 +1,18 @@
 import { Component, type ReactNode } from 'react'
+import { t } from '../i18n'
 
-/** Um erro de tela não pode virar página em branco: o treino está guardado, basta recarregar. */
-export class ErrorBoundary extends Component<{ children: ReactNode }, { brokeStreak: boolean }> {
-  state = { brokeStreak: false }
-  static getDerivedStateFromError = () => ({ brokeStreak: true })
+/** An error on a screen must not become a blank page: the practice is saved, reloading is enough. */
+export class ErrorBoundary extends Component<{ children: ReactNode }, { broken: boolean }> {
+  state = { broken: false }
+  static getDerivedStateFromError = () => ({ broken: true })
   render() {
-    if (!this.state.brokeStreak) return this.props.children
+    if (!this.state.broken) return this.props.children
     return (
       <main className="bare">
         <div className="lesson-single" role="alert">
-          <h1>A corda arrebentou</h1>
-          <p>Algo falhou nesta tela. Seu treino está guardado.</p>
-          <button className="btn" onClick={() => { location.hash = ''; location.reload() }}>Voltar para a turnê</button>
+          <h1>{t.errors.crash.title}</h1>
+          <p>{t.errors.crash.text}</p>
+          <button className="btn" onClick={() => { location.hash = ''; location.reload() }}>{t.errors.crash.back}</button>
         </div>
       </main>
     )

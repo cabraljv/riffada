@@ -3,15 +3,15 @@ import type { Skill } from '../log/events'
 import { log } from '../log/log'
 import { onOutOfSpace } from '../state/storage'
 import { equal } from '../state/equal'
-import { ACCOUNT_KEY as CHAVE, GUEST_KEY, SAVE_KEY } from '../state/keys'
+import { ACCOUNT_KEY, GUEST_KEY, SAVE_KEY } from '../state/keys'
 import { adoptSave, getSave, rereadSave, useStore } from '../state/store'
 import { fillDefaults, toAccountDoc, mergeSaves, type AccountDoc } from './merge'
 
-type SyncState = 'out' | 'syncing' | 'ok' | 'waiting' | 'filled'
+type SyncState = 'out' | 'syncing' | 'ok' | 'waiting' | 'full'
 export const useAccount = create<{ name: string | null; state: SyncState; remaining: number }>(() => ({ name: null, state: 'out', remaining: 0 }))
 const SIGNED_OUT = { name: null, state: 'out', remaining: 0 } as const
 
-/** Guardado por navegador: de quem é o treino daqui, até onde já foi enviado e a última junção. */
+/** Kept per browser: whose practice this is, how far it has been sent and the last merge. */
 type Link = {
   id: string
   name: string
@@ -19,27 +19,27 @@ type Link = {
   sent: number
   version: number
   base: AccountDoc | null
-  /** Mandado, mas sem resposta. Se o servidor tiver exatamente isto, a gravação deu certo. */
+  /** Sent, but with no answer. If the server has exactly this, the write worked. */
   pending: AccountDoc | null
 }
 const readLink = (): Link | null => {
   try {
-    return JSON.parse(localStorage.getItem(CHAVE) ?? 'null') as Link | null
+    return JSON.parse(localStorage.getItem(ACCOUNT_KEY) ?? 'null') as Link | null
   } catch {
     return null
   }
 }
-/** Sem a base, a próxima junção fica com o maior de cada lado, em vez de somar de novo. */
+/** Without the base, the next merge takes the larger of each side instead of adding again. */
 const withoutBase = (v: Link): Link => ({ ...v, version: 0, base: null, pending: null })
 const save = (v: Link) => {
   try {
-    localStorage.setItem(CHAVE, JSON.stringify(v))
+    localStorage.setItem(ACCOUNT_KEY, JSON.stringify(v))
   } catch {
-    localStorage.removeItem(CHAVE)
-    localStorage.setItem(CHAVE, JSON.stringify(withoutBase(v)))
+    localStorage.removeItem(ACCOUNT_KEY)
+    localStorage.setItem(ACCOUNT_KEY, JSON.stringify(withoutBase(v)))
   }
 }
-// O vínculo guarda até duas cópias do progresso. Se faltar lugar para o próprio progresso, elas saem primeiro.
+// The link holds up to two copies of the progress. If there is no room for the progress itself, they go first.
 onOutOfSpace(() => {
   const v = readLink()
   if (v?.base || v?.pending) save(withoutBase(v))
@@ -53,8 +53,8 @@ const isGuest = () => {
   }
 }
 /**
- * Se a pessoa já passou pela tela de entrada, com conta ou como convidado. Fica separado de `nome` porque a sessão pode
- * vencer no meio de uma música: isso não pode tirar ninguém da tela, e a entrada só volta na próxima vez que o app abrir.
+ * Whether the person has passed the entry screen, with an account or as a guest. It is separate from `name` because the
+ * session can expire in the middle of a song: that must not throw anyone out, and the entry only comes back the next time the app opens.
  */
 export const useDoor = create<{ passed: boolean }>(() => ({ passed: !!readLink()?.signedIn || isGuest() }))
 const openDoor = (how: 'account' | 'guest') => {
@@ -62,7 +62,7 @@ const openDoor = (how: 'account' | 'guest') => {
     if (how === 'account') localStorage.removeItem(GUEST_KEY)
     else localStorage.setItem(GUEST_KEY, new Date().toISOString())
   } catch {
-    // Sem lugar para lembrar da escolha, ela vale até fechar o app.
+    // Without room to remember the choice, it holds until the app closes.
   }
   useDoor.setState({ passed: true })
 }
@@ -70,33 +70,32 @@ const closeDoor = () => {
   localStorage.removeItem(GUEST_KEY)
   useDoor.setState({ passed: false })
 }
-/** Treinar sem conta: tudo fica só neste navegador. */
+/** Practice without an account: everything stays in this browser only. */
 export const continueAsGuest = () => openDoor('guest')
 
-/** Uma aba por vez mexe no vínculo. Fora de https o navegador não tem a trava, e aí só vale para esta aba. */
-const exclusively = <T,>(f: () => Promise<T>): Promise<T> => (navigator.locks ? (navigator.locks.request(CHAVE, f) as Promise<T>) : f())
+/** One tab at a time touches the link. Outside https the browser has no lock, so there it only holds within this tab. */
+const exclusively = <T,>(f: () => Promise<T>): Promise<T> => (navigator.locks ? (navigator.locks.request(ACCOUNT_KEY, f) as Promise<T>) : f())
 
+/** `code` is stable and is what the screens translate. `offline` means there was no answer from the API. */
 export class ApiError extends Error {
-  constructor(public status: number, public code: string, text: string, public body: unknown) {
-    super(text)
+  constructor(public status: number, public code: string, public body: unknown) {
+    super(code)
   }
 }
-const OFFLINE = 'Sem conexão com o servidor. Seu treino continua guardado aqui.'
 
 async function api<T>(method: string, route: string, body?: unknown): Promise<T> {
   let r: Response
   try {
-    r = await fetch(`./api/${route}`, { method: method, credentials: 'same-origin', headers: body === undefined ? {} : { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) })
+    r = await fetch(`./api/${route}`, { method, credentials: 'same-origin', headers: body === undefined ? {} : { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) })
   } catch {
-    throw new ApiError(0, 'network', OFFLINE, null)
+    throw new ApiError(0, 'offline', null)
   }
   const json = r.headers.get('content-type')?.includes('json') ? ((await r.json().catch(() => null)) as unknown) : null
   if (r.ok) return json as T
-  const e = json as { error?: string; text?: string } | null
-  throw new ApiError(r.status, e?.error ?? 'network', e?.text ?? OFFLINE, json)
+  throw new ApiError(r.status, (json as { error?: string } | null)?.error ?? 'offline', json)
 }
 
-/** Existe servidor neste endereço? O app também roda como site puro, sem API. */
+/** Is there a server at this address? The app also runs as a plain site, without the API. */
 export const hasServer = () => api<{ name: string | null } | null>('GET', 'me').then((r) => r !== null && 'name' in r, () => false)
 
 const BATCH = 400
@@ -104,7 +103,7 @@ let running: Promise<void> | null = null
 let again = false
 let timer = 0
 
-/** Uma sincronização por vez; pedidos no meio viram mais uma rodada no fim. */
+/** One sync at a time; requests in the middle become one more round at the end. */
 export function sync(): Promise<void> {
   if (running) {
     again = true
@@ -125,7 +124,7 @@ const schedule = (ms: number) => {
 }
 
 async function syncRound() {
-  // Com a aba dormindo, o aviso de que outra treinou pode não ter chegado.
+  // If this tab was asleep, the notice that another one practiced may not have arrived.
   rereadSave()
   const v = readLink()
   if (!v?.signedIn) return useAccount.setState(SIGNED_OUT)
@@ -140,9 +139,9 @@ async function syncRound() {
       save({ ...v, signedIn: false })
       return useAccount.setState(SIGNED_OUT)
     }
-    const filled = status === 413 || status === 507
-    useAccount.setState({ state: filled ? 'filled' : 'waiting' })
-    schedule(filled ? 30 * 60_000 : status === 429 ? 120_000 : 30_000)
+    const full = status === 413 || status === 507
+    useAccount.setState({ state: full ? 'full' : 'waiting' })
+    schedule(full ? 30 * 60_000 : status === 429 ? 120_000 : 30_000)
   }
 }
 
@@ -152,11 +151,11 @@ async function syncProgress(v: Link) {
   let remote = await api<Stored>('GET', 'progress')
   for (let i = 0; i < 4; i++) {
     const theirs = remote.data && fillDefaults(remote.data)
-    // A última gravação chegou lá e só a resposta se perdeu: ela é a base, senão o treino contaria em dobro.
+    // The last write got there and only the answer was lost: it is the base, otherwise the practice would count twice.
     if (theirs && v.pending && equal(theirs, v.pending)) settleOn(remote.version, v.pending)
     const local = getSave()
     const shared = theirs && remote.version !== v.version ? mergeSaves(v.base, local, theirs) : local
-    // O que a pessoa fez enquanto a rede respondia não pode ser pisado: aplica já, de uma vez.
+    // What the person did while the network was answering must not be overwritten: apply it now, all at once.
     adoptSave(shared)
     const here = toAccountDoc(shared)
     if (theirs && equal(here, theirs)) return settleOn(remote.version, here)
@@ -177,14 +176,14 @@ async function syncEvents(v: Link) {
     const { to, list } = await log.nextBatch(v.sent, BATCH)
     if (!list.length) return
     const { rejected } = await api<{ rejected: string[] }>('POST', 'events', { now: Date.now(), events: list })
-    if (rejected.length) console.warn('O servidor recusou registros de treino:', rejected)
+    if (rejected.length) console.warn('The server rejected practice records:', rejected)
     v.sent = to
     save(v)
     useAccount.setState({ remaining: Math.max(0, (await log.total()) - to) })
   }
 }
 
-/** Acertos por habilidade somando todos os aparelhos. null sem conta ou sem rede. */
+/** Hits per skill, adding up all devices. null without an account or a network. */
 export const accountSkills = (): Promise<Skill[] | null> =>
   useAccount.getState().name ? api<Skill[]>('GET', 'skills').catch(() => null) : Promise.resolve(null)
 
@@ -192,29 +191,29 @@ const device = () => navigator.userAgent.slice(0, 120)
 export type Entry = { name: string; password: string }
 type Owner = { id: string; name: string }
 
-/** De quem é o treino que já está neste navegador, se for de outra conta. */
+/** Whose practice is already in this browser, if it belongs to another account. */
 export function otherOwner(name: string): string | null {
   const v = readLink()
   return v && v.name !== name.trim().toLowerCase() ? v.name : null
 }
 
-/** Conta que já esteve neste navegador e agora está fora. */
+/** An account that was in this browser and is now logged out. */
 export const previousAccount = () => readLink()?.name ?? null
 
 async function linkAccount({ id, name }: Owner, emptySkill: boolean) {
   await exclusively(async () => {
     const v = readLink()
     if (v && v.name !== name && !emptySkill) {
-      // Entrar em outra conta: o treino da anterior já está no servidor e não se mistura com o desta.
-      // Conta nova é diferente: nasce vazia, então leva o que está aqui em vez de jogar fora.
+      // Logging in to another account: the practice of the previous one is already on the server and does not mix with this one.
+      // A new account is different: it starts empty, so it takes what is here instead of throwing it away.
       await log.clear()
       useStore.getState().reset()
     }
-    // Mesmo nome com outro id é uma conta apagada e refeita: começa a sincronia do zero.
+    // The same name with another id is an account deleted and made again: syncing starts from zero.
     save(v?.id === id ? { ...v, name, signedIn: true } : { id, name, signedIn: true, sent: 0, version: 0, base: null, pending: null })
   })
   useAccount.setState({ name })
-  // A porta só abre com o treino da conta já aqui: antes disso o app acharia que é a primeira visita.
+  // The door only opens once the practice of the account is here: before that the app would take it for a first visit.
   await sync()
   openDoor('account')
 }
@@ -225,7 +224,7 @@ export async function createAccount(c: Entry) {
 export async function signIn(c: Entry) {
   await linkAccount(await api<Owner>('POST', 'sign-in', { ...c, device: device() }), false)
 }
-/** Sai da conta sem mexer na porta: quem chama decide se ela fecha agora ou depois de limpar o resto. */
+/** Logs out without touching the door: the caller decides whether it closes now or after clearing the rest. */
 async function endSession() {
   await sync()
   clearTimeout(timer)
@@ -243,19 +242,19 @@ export async function signOut() {
 export async function deleteAccount(password: string) {
   await exclusively(async () => {
     await api('POST', 'account/delete', { password })
-    localStorage.removeItem(CHAVE)
+    localStorage.removeItem(ACCOUNT_KEY)
   })
   useAccount.setState(SIGNED_OUT)
-  // O treino continua neste navegador, agora sem conta.
+  // The practice stays in this browser, now without an account.
   openDoor('guest')
 }
 
-/** Apaga o treino deste navegador. Quem tem conta sai dela antes: zerar aqui não pode zerar o servidor. */
+/** Deletes the practice in this browser. Whoever has an account is logged out first: clearing here must not clear the server. */
 export async function clearHere() {
   if (useAccount.getState().name) await endSession().catch(() => {})
   clearTimeout(timer)
   await exclusively(async () => {
-    localStorage.removeItem(CHAVE)
+    localStorage.removeItem(ACCOUNT_KEY)
     await log.clear()
     useStore.getState().reset()
   })
@@ -263,7 +262,7 @@ export async function clearHere() {
   closeDoor()
 }
 
-/** Liga a sincronização: ao abrir, ao mudar algo, ao voltar a rede, ao sair da aba e entre abas. */
+/** Turns syncing on: when opening, when something changes, when the network is back, when leaving the tab and between tabs. */
 export function startSync() {
   const v = readLink()
   if (v?.signedIn) {
@@ -283,7 +282,7 @@ export function startSync() {
   const otherTab = (e: StorageEvent) => {
     if (e.key === SAVE_KEY) rereadSave()
     if (e.key === GUEST_KEY && e.newValue) useDoor.setState({ passed: true })
-    if (e.key === CHAVE) {
+    if (e.key === ACCOUNT_KEY) {
       const w = readLink()
       if (!w?.signedIn) return useAccount.setState(SIGNED_OUT)
       if (useAccount.getState().name !== w.name) useAccount.setState({ name: w.name, state: 'ok' })
@@ -293,7 +292,7 @@ export function startSync() {
   addEventListener('online', soon)
   addEventListener('storage', otherTab)
   document.addEventListener('visibilitychange', onHidden)
-  // Notas gravadas não mexem no progresso; uma volta por minuto leva elas também.
+  // Recorded notes do not touch the progress; one round per minute sends them too.
   const id = setInterval(() => useAccount.getState().state === 'ok' && void sync(), 60_000)
   return () => {
     unsubscribe()

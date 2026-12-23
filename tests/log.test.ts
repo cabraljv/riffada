@@ -11,44 +11,44 @@ const settleOn = (es: LogEvent[]) => {
   return m
 }
 
-describe('registro de treino', () => {
-  it('conta igual ao banco (api/testdata, o mesmo arquivo do teste em Go)', async () => {
+describe('practice log', () => {
+  it('counts the same as the database (api/testdata, the same file as the Go test)', async () => {
     const events = JSON.parse(readFileSync('api/testdata/strikes.json', 'utf8')) as LogEvent[]
-    const here = [...settleOn(events).values()].map(({ first: _p, last: _u, ...h }) => h).sort((a, b) => (a.k < b.k ? -1 : 1))
+    const here = [...settleOn(events).values()].map(({ first: _f, last: _l, ...h }) => h).sort((a, b) => (a.k < b.k ? -1 : 1))
     await expect(JSON.stringify(here, null, 1) + '\n').toMatchFileSnapshot('../api/testdata/skills.json')
   })
-  it('nota achada no braço conta, na tela ou ouvida', () => {
+  it('a note found on the fretboard counts, on screen or heard', () => {
     const e: LogEvent = { type: 'fretboard', string: 6, note: 'G', fret: 3, how: 'screen', ok: false, heard: 'F', ms: 900 }
     expect(settleOn([e, { ...e, ok: true, heard: undefined }]).get('note:6/G')).toMatchObject({ n: 2, right: 1, heard: { F: 1 } })
     expect(practiceRoute('note:6/G')).toEqual(['practice', 'notes'])
   })
-  it('uma nota ouvida conta para o acorde, a troca e o ritmo', () => {
+  it('a heard note counts for the chord, the change and the rhythm', () => {
     expect(strikes(noteEvent()).map((g) => g.k)).toEqual(['rhythm:guitar', 'chord:F', 'change:C>F'])
     expect(strikes(noteEvent({ previous: 'F' })).map((g) => g.k)).not.toContain('change:F>F')
     expect(strikes(noteEvent({ target: { notes: [{ string: 1, fret: 2, finger: 2 }], technique: 'pm' }, previous: undefined })).map((g) => g.k)).toEqual(['rhythm:guitar', 'fret:5/2', 'technique:pm'])
   })
-  it('bater no ritmo não prova nada sobre o acorde', () => expect(strikes(noteEvent({ mode: 'tap', v: 'perfect' })).map((g) => g.k)).toEqual(['rhythm:tap']))
-  it('autoavaliação nunca vira estatística de acerto', () => {
+  it('tapping the rhythm proves nothing about the chord', () => expect(strikes(noteEvent({ mode: 'tap', v: 'perfect' })).map((g) => g.k)).toEqual(['rhythm:tap']))
+  it('self-rating never becomes a hit statistic', () => {
     expect(strikes({ type: 'chord', chord: 'F', how: 'self-rated', ok: true, ms: 0 })).toEqual([])
     expect(strikes({ type: 'self-rating', target: 'chord:F', score: 1 })).toEqual([])
   })
-  it('silêncio desde o começo é cabo solto, não erro', () => expect(strikes(noteEvent({ listening: false, reason: 'silence' }))).toEqual([]))
-  it('soma acertos, motivos e desvio médio', () => {
+  it('silence from the start is a loose cable, not a mistake', () => expect(strikes(noteEvent({ listening: false, reason: 'silence' }))).toEqual([]))
+  it('adds up hits, reasons and average offset', () => {
     const h = settleOn([noteEvent(), noteEvent({ v: 'good', reason: 'late', heard: undefined, offset: 120 }), noteEvent({ v: 'perfect', reason: undefined, heard: undefined, offset: 0 })]).get('chord:F')!
     expect(h).toMatchObject({ n: 3, right: 2, almost: 1, recent: '011', reasons: { note: 1, late: 1 }, heard: { Fm: 1 }, measured: 3 })
     expect(h.offset).toBeCloseTo(44)
   })
-  it('guarda só as 30 últimas para o acerto recente', () => {
+  it('keeps only the last 30 for the recent rate', () => {
     const h = settleOn([...Array(40).fill(noteEvent()), ...Array(30).fill(noteEvent({ v: 'perfect', heard: undefined }))]).get('chord:F')!
     expect([h.n, h.recent.length, recentRate(h)]).toEqual([70, 30, 1])
   })
-  it('acusa o F que sempre falha, mas não com três tentativas', () => {
+  it('points out the F that always fails, but not after three attempts', () => {
     const bad = [...settleOn(Array(12).fill(noteEvent())).values()]
     expect(weakSpots(bad, 'chord').map((h) => h.k)).toEqual(['chord:F'])
     expect(weakSpots(bad, 'change').map((h) => h.k)).toEqual(['change:C>F'])
     expect(weakSpots([...settleOn(Array(3).fill(noteEvent())).values()], 'chord')).toEqual([])
   })
-  it('sabe para onde mandar treinar', () => {
+  it('knows where to send you to practice', () => {
     expect(practiceRoute('chord:D/F#')).toEqual(['practice', 'cards', 'focus', 'D/F#'])
     expect(practiceRoute('change:C>F')).toEqual(['practice', 'changes', 'C', 'F'])
     expect(practiceRoute('theory:t-major#recipe')).toEqual(['theory', 't-major'])

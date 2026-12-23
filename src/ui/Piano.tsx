@@ -1,23 +1,24 @@
 import { engine } from '../audio/engine'
-import { mod12, SHARPS, spoken } from '../music/scales'
+import * as say from '../i18n/say'
+import { mod12, SHARPS } from '../music/scales'
 import { useMedia } from './hooks'
 
 const BLACK = [1, 3, 6, 8, 10]
 export type Mark = 'given' | 'right' | 'wrong' | 'sel'
 type Props = {
-  /** Marca por nota (0 a 11). */
+  /** A mark per note (0 to 11). */
   marks?: Partial<Record<number, Mark>>
   labels?: Partial<Record<number, string>>
-  /** Notas soando agora (midi). Fora do teclado, acendem na oitava mais próxima. */
+  /** Notes sounding now (midi). Outside the keyboard, they light up in the closest octave. */
   lit?: number[]
   onKey?: (pitch: number, midi: number) => void
-  /** Som da tecla. Sem isso, piano elétrico. */
+  /** The sound of the key. Without it, an electric piano. */
   onSound?: (midi: number) => void
   disabled?: boolean
   label: string
 }
 
-/** Teclado de duas oitavas (uma no celular). Toda tecla soa. */
+/** A keyboard of two octaves (one on a phone). Every key sounds. */
 export function Piano({ marks = {}, labels = {}, lit = [], onKey, onSound, disabled, label }: Props) {
   const wide = useMedia('(min-width: 700px)')
   const count = wide ? 24 : 12
@@ -33,7 +34,7 @@ export function Piano({ marks = {}, labels = {}, lit = [], onKey, onSound, disab
     const left = black ? whites.filter((x) => x < i).length * w - w * 0.31 : whites.indexOf(i) * w
     return (
       <button key={i} type="button" disabled={disabled} className={`${black ? 'black' : 'white'} ${marks[p] ?? ''} ${sounding.has(i) ? 'sounding' : ''}`} style={{ left: `${left}%`, width: `${black ? w * 0.62 : w}%` }}
-        aria-label={spoken(SHARPS[p])} onClick={() => { onSound ? onSound(base + i) : engine.key(base + i); onKey?.(p, base + i) }}>
+        aria-label={say.spokenLetter(SHARPS[p])} onClick={() => { onSound ? onSound(base + i) : engine.key(base + i); onKey?.(p, base + i) }}>
         <span>{labels[p] ?? (black ? '' : SHARPS[p])}</span>
       </button>
     )

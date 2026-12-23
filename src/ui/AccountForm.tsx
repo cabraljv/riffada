@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { deleteAccount, createAccount, otherOwner, signIn, ApiError } from '../account/account'
+import { deleteAccount, createAccount, otherOwner, signIn } from '../account/account'
+import { t } from '../i18n'
+import { accountError } from './account-error'
 
 export type Request = 'create' | 'signIn' | 'delete'
-const ACTION: Record<Request, string> = { create: 'Criar conta', signIn: 'Entrar', delete: 'Apagar a conta' }
 
-/** Usuário e senha, para a tela de entrada e para o Colete. Apagar pede só a senha. */
+/** Username and password, for the entry screen and for the vest. Deleting only asks for the password. */
 export function AccountForm({ mode, initialName = '', onReady }: { mode: Request; initialName?: string; onReady?: () => void }) {
   const [name, setName] = useState(initialName)
   const [password, setPassword] = useState('')
@@ -19,27 +20,28 @@ export function AccountForm({ mode, initialName = '', onReady }: { mode: Request
       await (mode === 'create' ? createAccount({ name, password }) : mode === 'signIn' ? signIn({ name, password }) : deleteAccount(password))
       onReady?.()
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Algo falhou aqui no app. Recarregue a página e tente de novo.')
+      setError(accountError(e))
       setGoing(false)
     }
   }
+  const x = t.home.account
   return (
     <form className="account-form" onSubmit={(e) => { e.preventDefault(); void submit() }}>
-      {mode === 'delete' && <p>Sua conta e seu treino saem do servidor na hora, sem volta. As cópias de segurança são apagadas em até 30 dias. O treino deste navegador continua aqui.</p>}
+      {mode === 'delete' && <p>{x.deleteText}</p>}
       {mode !== 'delete' && (
-        <label>Usuário
+        <label>{x.username}
           <input name="username" autoComplete="username" autoCapitalize="off" spellCheck={false} required minLength={3} maxLength={32} value={name} onChange={(e) => setName(e.target.value)} />
-          {mode === 'create' && <small className="muted">De 3 a 32 letras ou números, sem espaço nem acento.</small>}
+          {mode === 'create' && <small className="muted">{x.usernameHint}</small>}
         </label>
       )}
-      <label>Senha
+      <label>{x.password}
         <input name="password" type={shown ? 'text' : 'password'} autoComplete={mode === 'create' ? 'new-password' : 'current-password'} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
-        {mode === 'create' && <small className="muted">Pelo menos 8 caracteres. Não há e-mail para recuperar, então guarde bem.</small>}
+        {mode === 'create' && <small className="muted">{x.passwordHint}</small>}
       </label>
-      <label className="switch"><input type="checkbox" checked={shown} onChange={(e) => setShown(e.target.checked)} /> Mostrar a senha</label>
-      {other && <p className="tip">{mode === 'create' ? `O treino que está neste navegador, de ${other}, vai junto para a conta nova.` : `Este navegador guarda o treino de ${other}. Entrar com outro nome troca pelo desta conta. O de ${other} continua no servidor até onde já foi enviado.`}</p>}
+      <label className="switch"><input type="checkbox" checked={shown} onChange={(e) => setShown(e.target.checked)} /> {x.showPassword}</label>
+      {other && <p className="tip">{mode === 'create' ? x.takesAlong(other) : x.swaps(other)}</p>}
       {error && <p className="error" role="alert">{error}</p>}
-      <button className="btn" disabled={going}>{going ? 'Um instante…' : ACTION[mode]}</button>
+      <button className="btn" disabled={going}>{going ? x.wait : x[mode]}</button>
     </form>
   )
 }

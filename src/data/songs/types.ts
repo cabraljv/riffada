@@ -2,15 +2,15 @@ import type { Chart } from '../../music/chart'
 
 export type Song = {
   id: string
+  /** The original name, or the one it has in English. The language files can give another. */
   title: string
   artist: string
   type: 'riff' | 'chords'
-  /** 1: poucos acordes abertos ou melodia na ponta do braço. 2: pestana, muitas trocas ou mais agilidade. 3: rápida. */
+  /** 1: a few open chords or a melody at the end of the neck. 2: barre chords, many changes or more agility. 3: fast. */
   level: 1 | 2 | 3
-  /** Música de autor protegido só entra como sequência de acordes simplificada, nunca como `riff`. */
+  /** A song under copyright only comes in as a simplified chord progression, never as a `riff`. */
   rights: 'public' | 'commercial'
-  about: string
-  /** Só a sequência de acordes, simplificada. */
+  /** Only the chord progression, simplified. */
   loop?: boolean
   chart: Chart
 }

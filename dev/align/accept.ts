@@ -1,14 +1,14 @@
 import type { RecordingLink } from '../../src/types/recording'
 import { align, type Sheet, type Match, type Sound } from './align'
 
-/** Pontos por segundo de gravação. Abaixo disto, cifras de outras músicas pontuam parecido. */
+/** Points per second of recording. Below this, sheets of other songs score about the same. */
 const MIN_SCORE = 0.2
-/** Uma melodia sozinha se parece com muita coisa: tem que ganhar com folga das outras. */
+/** A melody on its own looks like a lot of things: it has to beat the others by a good margin. */
 const MARGIN_OVER_RIVALS = 1.8
 
 export type Result = { ok: boolean; points: number; map: Match; link: Omit<RecordingLink, 'file' | 'source' | 'sha256'> }
 
-/** Alinha e decide se dá para confiar. `rivais` são melodias que com certeza não são esta. */
+/** Aligns and decides whether the result can be trusted. `rivals` are melodies that are certainly not this one. */
 export function recognize(sound: Sound, sheet: Sheet, rivals: Sheet[] = []): Result {
   const m = align(sound, sheet)
   const round = (t: number) => Math.round(t * 1000) / 1000

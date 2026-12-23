@@ -1,5 +1,5 @@
 type Particle = { x: number; y: number; vx: number; vy: number; age: number; duration: number; r: number; color: string }
-/** Um trecho de borda que queima. `peso` é a força do fogo ali. */
+/** A stretch of edge that burns. `weight` is how strong the fire is there. */
 export type Ember = { from: [number, number]; to: [number, number]; weight: number }
 
 const HEAT = ['#fff0a8', '#ffb02e', '#ff5a1f', '#b3201a']
@@ -7,7 +7,7 @@ const MAX_FLAMES = 900
 const between = (a: number, b: number) => a + Math.random() * (b - a)
 
 const blobs = new Map<string, HTMLCanvasElement>()
-/** Mancha de luz pronta: desenhar centenas de gradientes por quadro pesaria. */
+/** A blob of light drawn ahead of time: hundreds of gradients per frame would be too heavy. */
 function blob(color: string) {
   const ready = blobs.get(color)
   if (ready) return ready
@@ -24,9 +24,9 @@ function blob(color: string) {
   return c
 }
 
-/** Fogo da sequência em cheio e faíscas de cada acerto. Só enfeite: quem decide se está aceso é a contagem do juiz. */
+/** The fire of a perfect streak and the sparks of each hit. Decoration only: the judge's count decides whether it is lit. */
 export class Fire {
-  /** De 0 (apagado) a 1. Sobe e desce aos poucos. */
+  /** From 0 (out) to 1. Rises and falls gradually. */
   strength = 0
   flames: Particle[] = []
   sparks: Particle[] = []
@@ -41,7 +41,7 @@ export class Fire {
     this.sparks = []
   }
 
-  /** Avança `dt` segundos. Com `parado`, o fogo é só um brilho nas bordas, para quem prefere menos movimento. */
+  /** Moves `dt` seconds ahead. With `still`, the fire is only a glow on the edges, for those who prefer less motion. */
   advance(dt: number, lit: boolean, embers: Ember[], H: number, still = false) {
     this.strength = Math.min(1, Math.max(0, this.strength + (lit ? dt / 0.5 : -dt / 0.4)))
     const move = (p: Particle) => {
@@ -66,18 +66,18 @@ export class Fire {
     }
   }
 
-  /** Estoura no ponto onde a nota foi tocada. */
+  /** Bursts at the point where the note was played. */
   burst(x: number, y: number, H: number, color: string, howMany: number) {
     for (let k = 0; k < howMany; k++) {
       const a = between(-Math.PI * 1.1, Math.PI * 0.1)
       const v = between(0.3, 1.1) * H
       const [vx, vy] = [Math.cos(a) * v, Math.sin(a) * v]
-      // Já nasce um pouco longe do centro: todas juntas no mesmo ponto virariam um borrão em cima da nota.
+      // Born a little away from the center: all of them at the same point would be a smudge over the note.
       this.sparks.push({ x: x + vx * 0.06, y: y + vy * 0.06, vx, vy, age: 0, duration: between(0.22, 0.5), r: between(0.004, 0.009) * H, color: k % 3 ? color : HEAT[0] })
     }
   }
 
-  /** Vai atrás das notas: o fogo não pode esconder o que vem para tocar. */
+  /** Goes behind the notes: the fire must not hide what is coming up. */
   drawFlames(g: CanvasRenderingContext2D, embers: Ember[], H: number) {
     if (!this.strength && !this.flames.length) return
     g.save()

@@ -3,15 +3,15 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { disposeTree } from './geometry'
 import { BUTTON_Z, stringAt, STRING_COLORS, buildTagima } from './tagima'
 
-/** Onde cada coisa do 3D caiu na tela, em pixels, para o desenho de cima encaixar. */
+/** Where each thing of the 3D landed on the screen, in pixels, so the drawing on top fits. */
 export type Match = { w: number; h: number; u: number; pegs: { x: number; y: number }[]; strings: { x: number; y: number; turn: number }[] }
 type SyncState = { string: number; done: boolean[]; active: boolean; hit: boolean }
 
 const GREEN = '#2cc5a5'
-/** Início do leque, logo depois da pestana. */
+/** Start of the fan, right past the nut. */
 const FAN_X = 0.42
 
-/** Câmera parada: enquadra a mão inteira e um bom pedaço das cordas. */
+/** A still camera: frames the whole headstock and a good stretch of the strings. */
 function camera(w: number, h: number, side = 1): THREE.PerspectiveCamera {
   const c = new THREE.PerspectiveCamera(22, w / h, 0.1, 60)
   const v = Math.tan((c.fov / 2) * (Math.PI / 180))
@@ -24,7 +24,7 @@ function camera(w: number, h: number, side = 1): THREE.PerspectiveCamera {
   return c
 }
 
-/** Vale mesmo sem WebGL: a conta é só da câmera. Canhoto vê tudo espelhado. */
+/** Works even without WebGL: the math is only about the camera. Left-handed players see everything mirrored. */
 export function layoutHead(w: number, h: number, leftHanded: boolean): Match {
   const c = camera(w, h)
   const project = (x: number, y: number, z: number) => {
@@ -47,7 +47,7 @@ export function layoutHead(w: number, h: number, leftHanded: boolean): Match {
 export class TunerScene {
   private renderer: THREE.WebGLRenderer
   private scene = new THREE.Scene()
-  private rootMidi = new THREE.Group()
+  private root = new THREE.Group()
   private cam = camera(16, 9)
   private model = buildTagima()
   private raf = 0
@@ -65,7 +65,7 @@ export class TunerScene {
     const pm = new THREE.PMREMGenerator(this.renderer)
     this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture
     this.scene.environmentIntensity = 0.55
-    // De frente, o metal refletiria a lâmpada do teto e viraria um borrão branco.
+    // Straight on, the metal would reflect the ceiling lamp and become a white blur.
     this.scene.environmentRotation.set(-0.9, 0.5, 0)
     pm.dispose()
     const key = new THREE.DirectionalLight('#ffe6c4', 1.55)
@@ -81,9 +81,10 @@ export class TunerScene {
     purple.position.set(7, -5, 3)
     const warm = new THREE.DirectionalLight('#ff7a3c', 1.3)
     warm.position.set(-8, -2, 2)
-    // As luzes vão junto: para canhoto espelha tudo, e a guitarra continua iluminada do mesmo lado.
-    this.rootMidi.add(this.model.group, key, key.target, purple, warm)
-    this.scene.add(this.rootMidi)
+    // The lights go along: for left-handed players everything is mirrored, and the guitar is still lit from the same
+    // side.
+    this.root.add(this.model.group, key, key.target, purple, warm)
+    this.scene.add(this.root)
     this.lettering()
     void document.fonts?.load('650 60px "Grenze Gotisch Variable"').then(() => this.lettering())
   }
@@ -115,7 +116,7 @@ export class TunerScene {
     this.renderer.setSize(w, h, false)
     const side = leftHanded ? -1 : 1
     this.cam = camera(w, h, side)
-    this.rootMidi.scale.x = side
+    this.root.scale.x = side
     this.model.lettering.scale.x = side
     this.renderer.shadowMap.needsUpdate = true
     this.wake()
@@ -125,7 +126,7 @@ export class TunerScene {
     this.state = e
     this.wake()
   }
-  /** Volume da entrada, de 0 a 1. */
+  /** Input volume, from 0 to 1. */
   hear(v: number) {
     this.target = v
     if (v > 0.12) this.wake()
@@ -157,11 +158,11 @@ export class TunerScene {
     })
     this.model.strings.forEach((x, i) => {
       const turn = active && i === string
-      // O metal claro lavaria a cor: a corda da vez vira a própria cor.
+      // Light metal would wash the color out: the current string turns into its own color.
       x.mat.color.lerp(turn ? x.color : x.metal, k)
       x.mat.emissiveIntensity = seek(x.mat.emissiveIntensity, turn ? 0.8 + this.level * 0.4 : 0.2)
       x.amp.value = turn && !this.still ? this.level * 0.05 : 0
-      x.beat.value += dt
+      x.time.value += dt
     })
     this.renderer.render(this.scene, this.cam)
     if (moves) this.raf = requestAnimationFrame(this.frame)

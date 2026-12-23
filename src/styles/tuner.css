@@ -1,4 +1,4 @@
-/* Afinador: palco escuro de tela inteira, e a única cor viva é a corda da vez. */
+/* Tuner: a dark full-screen stage, where the only bright color is the current string. */
 .tuner { position: relative; height: calc(100dvh - 5rem); min-height: 26rem; overflow: hidden; background: radial-gradient(55% 60% at 62% 44%, #37346b, transparent 75%), linear-gradient(#0b0d18, #0b0d18 78%, #14121c); }
 :is(.page-tool, .page-song) .tuner { position: fixed; inset: 0; height: auto; z-index: 20; }
 .bare:has(.tuner) { max-width: none; padding: 0 1rem 0.6rem; }
@@ -15,7 +15,7 @@
 .peg:focus-visible .peg-plate { stroke: var(--sulfur); stroke-width: 7; }
 .peg.turn .peg-plate { fill: var(--color); stroke: #0b0d18; }
 .peg.turn .peg-letter { fill: #0b0d18; }
-/* Corda pronta: verde com selo, igual em todas. A cor da corda fica só para a da vez. */
+/* A string that is ready: green with a badge, the same on all. The color of the string is only for the current one. */
 .peg.done .peg-plate { fill: #1d6b5e; stroke: var(--green); }
 .peg.done .peg-letter { fill: #fff; }
 .peg.turn.done .peg-plate { fill: var(--green); }

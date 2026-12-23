@@ -8,6 +8,7 @@ import { useStore } from '../state/store'
 import type { Mode } from '../types/mode'
 import { Session, type PlaySettings, type PlayableRecording } from '../play/session'
 import type { GuitarHandle } from './Guitar3D'
+import * as content from './content'
 import { touchActivity, useLatest, useWakeLock } from './hooks'
 import type { HudState } from './hud/types'
 import { enterFullscreen } from './fullscreen'
@@ -18,15 +19,15 @@ const SPEEDS = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.25]
 
 type Options = {
   onEvent?: (index: number) => void
-  /** Compassos [de, até) da música, quando o chart é só um pedaço. */
+  /** Bars [from, to) of the song, when the chart is only a piece of it. */
   section?: [number, number]
-  /** Troca o que a barra de espaço faz com a música parada, para quem controla as voltas por conta própria. */
+  /** Changes what the space bar does with the song stopped, for screens that run the laps themselves. */
   onPlay?: () => void
-  /** Toca junto com ela. O chart precisa trazer as `marcas` da mesma gravação. */
+  /** Plays along with it. The chart has to bring the `beatTimes` of the same recording. */
   recording?: PlayableRecording
 }
 
-/** Liga uma Sessao à tela: guarda os ajustes, conta os quadros e repassa os avisos. O que acontece ao tocar está nela. */
+/** Connects a Session to the screen: keeps the settings, counts the frames and passes the notices on. What happens while playing lives there. */
 export function usePlayer(chart: Chart, { onEvent, section, onPlay, recording }: Options = {}) {
   const [speed, setSpeed] = useState(0.8)
   const [loop, setLoop] = useState(false)
@@ -40,7 +41,7 @@ export function usePlayer(chart: Chart, { onEvent, section, onPlay, recording }:
   const guitar = useRef<GuitarHandle>(null)
   const event = useLatest(onEvent)
   const [session] = useState(() => new Session({
-    engine: engine, input: mic, log: log, now: Date.now,
+    engine, input: mic, log, now: Date.now,
     inputName: () => useStore.getState().input.name,
     notices: {
       started: enterFullscreen, activity: touchActivity, mode: setMode,
@@ -53,10 +54,10 @@ export function usePlayer(chart: Chart, { onEvent, section, onPlay, recording }:
   const playing = board.playing
 
   useEffect(() => () => session.interrupt(), [session])
-  // A guitarra no fone já fica com o som da música assim que ela abre.
+  // The guitar in the headphones takes on the sound of the song as soon as it opens.
   useEffect(() => monitor.play(chart.tone), [chart.tone])
   useEffect(() => session.change(chart, recording), [session, chart, recording])
-  // Com a banda de verdade tocando, a do app só atrapalha, e o natural é a velocidade da música.
+  // With the real band playing, the app's one only gets in the way, and the natural speed is that of the song.
   const withRecording = !!recording
   const before = useRef(false)
   useEffect(() => {
@@ -66,7 +67,7 @@ export function usePlayer(chart: Chart, { onEvent, section, onPlay, recording }:
     setDrums(!withRecording)
     setGuide(!withRecording)
   }, [withRecording])
-  // Em segundo plano o navegador segura os relógios e a banda atravessa: melhor parar.
+  // In the background the browser holds the timers back and the band falls out of time: better to stop.
   useEffect(() => {
     const hide = () => document.hidden && session.read().playing && session.rewind()
     document.addEventListener('visibilitychange', hide)
@@ -76,7 +77,7 @@ export function usePlayer(chart: Chart, { onEvent, section, onPlay, recording }:
   useEffect(() => engine.mix(playing ? volumes : undefined), [playing, volumes])
   useEffect(() => () => engine.mix(), [])
   useWakeLock(playing)
-  const settings: PlaySettings = { mode: mode, cable: cable, speed: speed, loop: loop, guide: guide, drums: drums, click: click }
+  const settings: PlaySettings = { mode, cable, speed, loop, guide, drums, click }
   useEffect(() => session.adjust(settings), [session, mode, cable, speed, loop, guide, drums, click]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!playing) return
@@ -89,7 +90,7 @@ export function usePlayer(chart: Chart, { onEvent, section, onPlay, recording }:
     return () => cancelAnimationFrame(raf)
   }, [playing, session])
 
-  // Com os ajustes desta tela, e não os que o efeito já entregou: quem muda a velocidade e larga em seguida espera a nova.
+  // With the settings of this screen, not the ones the effect already delivered: whoever changes the speed and starts right away expects the new one.
   const start = () => session.begin(settings, section)
   const tap = useCallback(() => session.hits(), [session])
   const seek = useCallback((beat: number) => session.seek(beat), [session])
@@ -107,5 +108,5 @@ export function usePlayer(chart: Chart, { onEvent, section, onPlay, recording }:
     chart, playing, preparing: board.preparing, count: board.countIn, tally: board.tally, crowd: board.crowd, marks, frets, guitar, frame: session.position, outcome: session.answer, answers: board.answers, seek,
     c: { toggle, speed, step, slowest: at === 0, fastest: at === SPEEDS.length - 1, mode, loop, setLoop, guide, setGuide, drums, setDrums, click, setClick },
   }
-  return { hud, last: board.attempt, result: board.result, error: board.error, tap, start, setMode, setSpeed: (x: number) => setSpeed(x), stop: () => session.finish() }
+  return { hud, last: board.attempt, result: board.result, error: board.error ? content.problem(board.error) : '', tap, start, setMode, setSpeed: (x: number) => setSpeed(x), stop: () => session.finish() }
 }

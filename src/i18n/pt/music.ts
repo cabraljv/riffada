@@ -1,0 +1,60 @@
+import type { Texts } from '..'
+
+const FINGERS = ['', 'indicador', 'médio', 'anelar', 'mínimo']
+
+export const music: Texts['music'] = {
+  notation: 'brazilian',
+  notes: ['Dó', 'Dó sustenido', 'Ré', 'Mi bemol', 'Mi', 'Fá', 'Fá sustenido', 'Sol', 'Sol sustenido', 'Lá', 'Si bemol', 'Si'],
+  letters: { C: 'Dó', D: 'Ré', E: 'Mi', F: 'Fá', G: 'Sol', A: 'Lá', B: 'Si' },
+  sharp: 'sustenido',
+  flat: 'bemol',
+  openStrings: ['Mi grave', 'Lá', 'Ré', 'Sol', 'Si', 'Mi agudo'],
+  ordinal: (n) => `${n}ª`,
+  string: (n) => `${n}ª corda`,
+  strings: (list) => `${list.map((n) => `${n}ª`).join(list.length > 2 ? ', ' : ' e ').replace(/, ([^,]*)$/, ' e $1')} corda`,
+  fret: (n) => `casa ${n}`,
+  openString: 'solta',
+  mutedString: 'muda',
+  qualities: {
+    maj: 'maior', m: 'menor', '7': 'com sétima', m7: 'menor com sétima', maj7: 'com sétima maior', '5': 'power chord', sus4: 'com quarta', sus2: 'com segunda',
+    add9: 'com nona', '6': 'com sexta', m6: 'menor com sexta', mM7: 'menor com sétima maior', dim7: 'diminuto', m7b5: 'meio-diminuto', aug: 'aumentado',
+  },
+  overBass: (chord, bass) => `${chord}, baixo em ${bass}`,
+  fingers: FINGERS,
+  fingerBarre: (finger, fret, from, to) => `Deite o ${FINGERS[finger]} na casa ${fret}, da ${from}ª até a ${to}ª corda`,
+  fingerOn: (finger, strings, fret) => `${FINGERS[finger][0].toUpperCase()}${FINGERS[finger].slice(1)} na ${strings.map((s) => `${s}ª`).join(' e ')} corda, casa ${fret}`,
+  tunings: {
+    standard: 'Afinação padrão em Mi',
+    shifted: { [-1]: 'Meio tom abaixo', [-2]: 'Um tom abaixo', [-3]: 'Um tom e meio abaixo', [-4]: 'Dois tons abaixo', 1: 'Meio tom acima', 2: 'Um tom acima' },
+    drop: (note) => `Drop ${note}`,
+  },
+  strums: {
+    whole: 'Uma por compasso', down4: 'Quatro para baixo', down8: 'Punk, oito para baixo', classic: 'Batida clássica do rock', upDown: 'Baixo e cima sem parar',
+    breath: 'Batida com respiro', gallop: 'Galope', six: 'Balada em seis', waltz: 'Três para baixo',
+  },
+  scales: {
+    major: { name: 'Maior', mood: 'Aberta e luminosa. É a régua com que se mede todo o resto.' },
+    minor: { name: 'Menor natural', mood: 'Sombria. A casa do rock pesado e das baladas tristes.' },
+    'penta-major': { name: 'Pentatônica maior', mood: 'A maior sem as duas notas que brigam. Country, soul e refrões.' },
+    'penta-minor': { name: 'Pentatônica menor', mood: 'Cinco notas que sempre funcionam. Quase todo solo de rock.' },
+    blues: { name: 'Blues', mood: 'A pentatônica menor com uma nota "suja" no meio.' },
+    harmonic: { name: 'Menor harmônica', mood: 'Tem um salto de 3 no fim. Som neoclássico e oriental.' },
+    melodic: { name: 'Menor melódica', mood: 'Começa triste e termina quase maior. Jazz e metal progressivo.' },
+    dorian: { name: 'Dórico', mood: 'Menor com um raio de sol. Rock clássico e funk.' },
+    phrygian: { name: 'Frígio', mood: 'Começa com um semitom. Tenso, flamenco e thrash metal.' },
+    lydian: { name: 'Lídio', mood: 'Maior e flutuante. Trilha de filme espacial.' },
+    mixolydian: { name: 'Mixolídio', mood: 'Maior com atitude. Hard rock e baião.' },
+    locrian: { name: 'Lócrio', mood: 'Instável, nunca descansa. Metal extremo.' },
+  },
+  intervals: ['uníssono', 'segunda menor', 'segunda maior', 'terça menor', 'terça maior', 'quarta justa', 'trítono', 'quinta justa', 'sexta menor', 'sexta maior', 'sétima menor', 'sétima maior', 'oitava'],
+  eitherName: (sharp, flat) => `${sharp} ou ${flat}`,
+  noteValues: {
+    whole: { one: 'semibreve', many: 'semibreves' },
+    half: { one: 'mínima', many: 'mínimas' },
+    quarter: { one: 'semínima', many: 'semínimas' },
+    eighth: { one: 'colcheia', many: 'colcheias' },
+    sixteenth: { one: 'semicolcheia', many: 'semicolcheias' },
+  },
+  library: { first: 'Primeiros acordes', power: 'Power chords', color: 'Tempero fácil', barre: 'Com pestana' },
+  untitledTab: 'Tablatura',
+}

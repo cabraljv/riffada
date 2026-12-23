@@ -1,5 +1,5 @@
-/** De que lado as notas vêm: de cima, na direção de quem toca, ou da direita, como numa tablatura. */
+/** Which side the notes come from: from above, towards the player, or from the right, like in a tab. */
 export type Direction = 'vertical' | 'horizontal'
-/** O que um acorde mostra na pista: a casa de cada corda ou só o nome dele. */
+/** What a chord shows on the highway: the fret of each string or just its name. */
 export type ChordLabelMode = 'frets' | 'name'
-export type HighwaySettings = { direction: Direction; chord: ChordLabelMode; /** Faíscas no acerto e fogo na sequência em cheio. */ effects: boolean }
+export type HighwaySettings = { direction: Direction; chord: ChordLabelMode; /** Sparks on a hit and fire on a streak of perfect ones. */ effects: boolean }

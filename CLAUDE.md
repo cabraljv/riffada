@@ -1,48 +1,52 @@
 # Riffada
 
-App de navegador para aprender guitarra. React 19, TypeScript, three.js, Zustand e Vite; a API opcional é em Go com Postgres. O que o app faz e como rodar está no [README](README.md).
+Browser app to learn guitar. React 19, TypeScript, three.js, Zustand and Vite; the optional API is Go with Postgres. What the app does and how to run it is in the [README](README.md).
 
-## Comandos
+## Commands
 
 ```bash
 npm run dev         # http://localhost:5173
-npm run verificar   # lint, typecheck, build e testes: rode antes de dizer que terminou
+npm run check       # lint, typecheck, build and tests: run it before saying you are done
 npm run lint
-npx vitest run --dir tests afinador judge   # só os arquivos com esses nomes
+npx vitest run --dir tests tuner judge   # only the files with these names
 ```
 
-A suíte completa leva perto de um minuto, quase todo em `licoes` e `treino-audio`, que tocam as músicas inteiras com um guitarrista simulado. Os testes da API precisam de Go e Postgres (ver README) e rodam no CI.
+The whole suite takes about a minute, almost all of it in `lessons` and `practice-audio`, which play entire songs with a simulated guitarist. The API tests need Go and Postgres (see the README) and run in CI.
 
-## Antes de mexer
+## Before you change something
 
-- [docs/arquitetura.md](docs/arquitetura.md): camadas, fluxo do som e onde cada coisa mora.
-- [docs/glossario.md](docs/glossario.md): o vocabulário do código. Leia antes de mexer em cordas, tempos ou avaliação.
-- [docs/testes.md](docs/testes.md): como testar áudio e telas.
-- [docs/adr](docs/adr/README.md): por que as coisas são assim. Decisão nova que alguém poderia desfazer sem saber o motivo ganha um ADR.
-- [docs/plano-refactoring.md](docs/plano-refactoring.md): o refactoring em andamento, por fases.
+- [docs/architecture.md](docs/architecture.md): layers, the path of the sound and where each thing lives.
+- [docs/glossary.md](docs/glossary.md): the vocabulary of the code. Read it before touching strings, beats or judging.
+- [docs/testing.md](docs/testing.md): how to test audio and screens.
+- [docs/i18n.md](docs/i18n.md): where the texts are and how to add one.
+- [docs/adr](docs/adr/README.md): why things are the way they are. A new decision that someone could undo without knowing the reason gets an ADR.
+- [docs/refactoring-plan.md](docs/refactoring-plan.md): the refactoring under way, by phases.
 
-## Regras
+## Rules
 
-- **Camadas:** cada pasta de `src` só importa das que estão abaixo dela. `tests/arquitetura.test.ts` cobra. A lista `DIVIDA` dele está vazia: não acrescente.
-- **`src/music` é puro:** sem React, navegador, Zustand ou relógio escondido. Regra nova nasce ali, com teste, e não dentro de um componente.
-- **`src/regras` decide, o store guarda:** fãs, troféus, memória dos acordes e treino do dia. Mesma pureza de `music`, e a hora chega por parâmetro.
-- **Tocar é `Sessao`** (`src/tocar/sessao.ts`), sem React. O que ela usa do navegador entra pelo construtor.
-- **Microfone em componente é `useEscuta`** (`src/ui/useEscuta.ts`). Não chame `mic.listen` direto.
-- **O tempo da música é `engine.now`**, o relógio do áudio. Nunca `Date.now()` ou `setTimeout` para decidir se uma nota saiu na hora.
-- **Cordas:** no código o índice é de 0 (Mi grave) a 5 (Mi agudo); para a pessoa é de 6ª a 1ª. Converta com `stringNumber`.
-- **Pelo microfone o app se ouve.** Depois de tocar um som, ignore a entrada por um instante, a não ser que `cabo` esteja ligado.
+- **Layers:** each folder in `src` only imports from the ones below it. `tests/architecture.test.ts` enforces it. Its `DEBT` list is empty: do not add to it.
+- **`src/music` is pure:** no React, browser, Zustand or hidden clock. A new rule is born there, with a test, and not inside a component.
+- **`src/rules` decides, the store saves:** fans, trophies, chord memory and the practice of the day. As pure as `music`, and the time comes as a parameter.
+- **Playing is `Session`** (`src/play/session.ts`), without React. What it uses from the browser comes in through the constructor.
+- **The microphone in a component is `useListen`** (`src/ui/useListen.ts`). Do not call `mic.listen` directly.
+- **The time of the song is `engine.now`**, the audio clock. Never `Date.now()` or `setTimeout` to decide whether a note was on time.
+- **Strings:** in the code the index goes from 0 (low E) to 5 (high E); for the person it goes from 6th to 1st. Convert with `stringNumber`.
+- **Through the microphone the app hears itself.** After making a sound, ignore the input for a moment, unless `cable` is on.
+- **No text in the code.** What the person reads goes in `src/i18n`, in every language. Never read `t` at the top of a file.
 
-## Não quebrar
+## Do not break
 
-- As chaves em `src/state/chaves.ts` e as rotas `#/...`: mudar apaga o progresso de quem usa ou quebra links.
-- O formato de `Save` (`src/tipos/salvo.ts`): campo novo precisa de valor em `EMPTY` (`src/state/progress.ts`), e a junção entre aparelhos (`src/conta/juntar.ts`) precisa saber o que fazer com ele.
-- Os eventos (`src/log/eventos.ts`): só acrescente. Mudou o formato, aumente `VERSAO` e confira `api/eventos.go`, que lê os mesmos campos.
-- Migrações aplicadas em `api/migracoes`: crie outra em vez de editar.
+- The keys in `src/state/keys.ts` and the `#/...` routes: changing them erases people's progress or breaks links.
+- The shape of `Save` (`src/types/save.ts`): a new field needs a value in `EMPTY` (`src/state/progress.ts`), and the merge between devices (`src/account/merge.ts`) has to know what to do with it.
+- The events (`src/log/events.ts`): only add. If the format changes, raise `EVENT_VERSION` and check `api/events.go`, which reads the same fields.
+- `src/legacy`: it converts data stored before the app was in English. Entries are never edited or removed.
+- Ids of lessons, steps, songs, exercises and trophies: they are in the history of the people who use the app.
+- Applied migrations in `api/migrations`: create another one instead of editing.
 
-## Estilo
+## Style
 
-- Nomes de domínio, textos e comentários em português; `use` e `on` seguem o costume do React.
-- Comentário explica o porquê, não o que a linha faz.
-- Texto na tela é curto e diz o que fazer agora.
-- Desktop em tela cheia vem primeiro (confira em 1920x1000); o celular não pode quebrar.
-- Som sintético esconde problemas de guitarra real. Mudança no ouvido do app precisa de alguém tocando antes de ser dada como pronta: diga isso em vez de supor.
+- Everything in English: names, comments, tests, docs, commits. Portuguese only in `src/i18n/pt`, `src/legacy` and the old data in the tests.
+- A comment explains why, not what the line does.
+- Text on screen is short and says what to do now.
+- Full-screen desktop comes first (check at 1920x1000); the phone must not break.
+- Synthetic sound hides the problems of a real guitar. After a change to the app's ear, `tests/real-sound.test.ts` has to pass too, and someone has to play before it is called done: say so instead of assuming.

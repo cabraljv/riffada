@@ -1,4 +1,5 @@
 import type { PatchShape } from '../data/types'
+import { t } from '../i18n'
 import type { IconName } from '../types/icon'
 import { Icon } from './Icon'
 
@@ -15,7 +16,7 @@ const SHAPES: Record<PatchShape, string> = {
 export type PatchState = 'done' | 'known' | 'next' | 'future'
 type Props = { icon: IconName; shape: PatchShape; color: string; state: PatchState; size?: number; sewing?: boolean }
 
-/** Patch bordado. Só vira tecido quando a lição é aprendida; antes disso é risco de giz no jeans. */
+/** Embroidered patch. It only becomes cloth when the lesson is learned; until then it is a chalk line on the denim. */
 export function Patch({ icon, shape, color, state, size = 104, sewing = false }: Props) {
   const d = SHAPES[shape]
   return (
@@ -32,7 +33,7 @@ export function Patch({ icon, shape, color, state, size = 104, sewing = false }:
 
 export function Picks({ n, size = 18 }: { n: number; size?: number }) {
   return (
-    <span className="picks" role="img" aria-label={`${n} de 3 palhetas`}>
+    <span className="picks" role="img" aria-label={t.common.picks(n)}>
       {[1, 2, 3].map((i) => (
         <svg key={i} width={size} height={size} viewBox="0 0 100 100" className={i <= n ? 'on' : ''}>
           <path d={SHAPES.pick} />

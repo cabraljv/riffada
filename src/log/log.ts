@@ -2,18 +2,18 @@ import { LOG_DB } from '../state/keys'
 import { strikes, addStrike, EVENT_VERSION, type LogEvent, type Skill, type LogRecord } from './events'
 
 const DAY = 86_400_000
-/** Notas soltas são o grosso do volume: depois disso fica só o resumo delas. */
+/** Single notes are the bulk of the volume: after this long only their summary stays. */
 const KEEP_NOTES = 400 * DAY
 const IDLE_GAP = 30 * 60_000
 
-/** Nome da tela para o registro. O atalho do Cifra Club põe a cifra inteira no endereço: ela não entra. */
+/** Name of the screen for the log. The Cifra Club shortcut puts the whole sheet in the address: it is left out. */
 export const screenOf = (route: string[]) => route.slice(0, route[1] === 'new' ? 2 : 3).join('/')
 
 const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
 
 /**
- * Registro de treino, num banco do próprio navegador. Grava em lotes, sem travar quem toca,
- * e nunca derruba o app: se o navegador não deixar gravar, o treino segue igual.
+ * Practice log, in a database of the browser itself. It writes in batches, without holding up the player,
+ * and never brings the app down: if the browser does not allow writing, practice goes on just the same.
  */
 class Log {
   private db: Promise<IDBDatabase | null> | null = null
@@ -40,7 +40,7 @@ class Log {
           r.result.createObjectStore('skills', { keyPath: 'k' })
         }
         r.onsuccess = () => {
-          // Outra aba com versão nova precisa poder atualizar o banco.
+          // Another tab with a new version must be able to upgrade the database.
           r.result.onversionchange = () => r.result.close()
           resolve(r.result)
         }
@@ -51,7 +51,7 @@ class Log {
     }))
   }
 
-  /** O que acompanha os próximos eventos (lição, passo, música). Troca o anterior inteiro. */
+  /** What goes along with the next events (lesson, step, song). Replaces the previous one entirely. */
   context(extra: Record<string, string | number>) {
     this.extra = extra
   }
@@ -130,12 +130,12 @@ class Log {
 
   skills = () => this.read<Skill[]>('skills', (s) => s.getAll() as IDBRequest<Skill[]>, [])
   total = () => this.read<number>('events', (s) => s.count(), 0)
-  /** Eventos de um tipo desde um momento, do mais antigo para o mais novo. */
+  /** Events of one type since a moment, from the oldest to the newest. */
   events = <T extends LogEvent['type']>(type: T, since = 0) =>
     this.read('events', (s) => s.index('type').getAll(IDBKeyRange.bound([type, since], [type, Infinity])) as IDBRequest<Extract<LogRecord, { type: T }>[]>, [])
   everything = () => this.read<LogRecord[]>('events', (s) => s.getAll() as IDBRequest<LogRecord[]>, [])
 
-  /** Próximos eventos depois de uma posição, para mandar ao servidor aos poucos. */
+  /** Next events after a position, to send to the server little by little. */
   async nextBatch(after: number, max: number): Promise<{ to: number; list: LogRecord[] }> {
     const range = IDBKeyRange.lowerBound(after, true)
     const keys = await this.read('events', (s) => s.getAllKeys(range, max) as IDBRequest<number[]>, [])
@@ -144,8 +144,8 @@ class Log {
   }
 
   /**
-   * Recebe o registro de outro endereço e diz se coube tudo. Num banco vazio guarda as mesmas posições, porque a conta
-   * sabe por elas o que já foi enviado; se já há treino aqui, entra no fim da fila.
+   * Receives the log from another address and says whether all of it fit. In an empty database it keeps the same positions,
+   * because the account uses them to know what was already sent; if there is practice here, it goes to the end of the line.
    */
   async receive(events: [number, LogRecord][], skills: Skill[], empty: boolean): Promise<boolean> {
     const db = await this.open()
@@ -164,7 +164,7 @@ class Log {
     })
   }
 
-  /** Um evento por linha (JSONL): abre em pandas, DuckDB ou planilha sem preparo. */
+  /** One event per line (JSONL): opens in pandas, DuckDB or a spreadsheet as it is. */
   async export(): Promise<Blob> {
     return new Blob([(await this.everything()).map((r) => JSON.stringify(r)).join('\n')], { type: 'application/x-ndjson' })
   }
@@ -182,7 +182,7 @@ class Log {
     })
   }
 
-  /** Joga fora as notas muito antigas. As contagens por habilidade continuam. */
+  /** Throws away very old notes. The counts per skill stay. */
   async prune(now = Date.now()) {
     const db = await this.open()
     if (!db) return
@@ -196,5 +196,5 @@ class Log {
 
 export const log = new Log()
 
-/** Pede ao navegador para não apagar o banco quando faltar espaço. */
+/** Asks the browser not to delete the database when space runs out. */
 export const keepStorage = () => void navigator.storage?.persist?.().catch(() => {})

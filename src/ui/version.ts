@@ -1,2 +1,2 @@
-/** A release que está no ar, como `v0.4.3`. Quem preenche é o build do deploy (verificar.yml); no computador de quem desenvolve não há release. */
-export const EVENT_VERSION: string = import.meta.env.VITE_VERSAO || 'local'
+/** The release that is live, like `v0.4.3`. The deploy build fills it in (.github/workflows); on a developer's computer there is no release. */
+export const APP_VERSION: string = import.meta.env.VITE_VERSION || 'local'

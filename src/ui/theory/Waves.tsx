@@ -1,24 +1,26 @@
 import { Formula } from './Formula'
 import { useRef, useState } from 'react'
 import { analyser, soundNotes, player, type Script } from '../../audio/theory-sounds'
+import { t } from '../../i18n'
+import * as say from '../../i18n/say'
 import { frequency, FLATS, mod12, SHARPS } from '../../music/scales'
 import { Canvas, trace } from './Canvas'
 import { Choices, PlayButton, useSnippet, type DemoProps } from './parts'
 import { toggle, tone, playTrack, playNote, useMotion, usePlayingId } from './playback'
 
-const number = (n: number, decimals = 1) => n.toLocaleString('pt-BR', { maximumFractionDigits: decimals })
 const now = () => performance.now() / 1000
 
-/** Mexa no número de semitons e veja a frequência e a onda mudarem. */
+/** Change the number of half steps and watch the frequency and the wave change. */
 export function Wave({ id, snippets }: DemoProps<unknown>) {
+  const text = t.theoryUi.wave
   const [n, setN] = useState(0)
   const moves = useMotion()
   const until = useRef(0)
   const { playing } = useSnippet(id, snippets)
-  // Tocando um trecho, a conta acompanha a nota da vez.
+  // While a snippet plays, the math follows the current note.
   const v = playing?.notes.length ? playing.notes[playing.notes.length - 1] - 69 : n
   const f = frequency(v)
-  const changes = (v: number) => {
+  const change = (v: number) => {
     player.stop()
     setN(v)
     until.current = now() + 1.6
@@ -27,79 +29,76 @@ export function Wave({ id, snippets }: DemoProps<unknown>) {
   const notes = playing?.notes.length ? playing.notes : [69 + n]
   return (
     <div className="wave">
-      <Canvas className="wave-canvas" label={`Onda de ${Math.round(f)} hertz sobre a de 440`} wake={`${n}-${playing?.i}`} draw={({ g, w, h, t, color }) => {
+      <Canvas className="wave-canvas" label={text.label(Math.round(f))} wake={`${n}-${playing?.i}`} draw={({ g, w, h, t, color }) => {
         const alive = moves && (!!playing || t < until.current)
-        const runs = alive ? t * 0.9 : 0
+        const shift = alive ? t * 0.9 : 0
         g.lineWidth = 2
-        g.strokeStyle = color('giz')
+        g.strokeStyle = color('chalk')
         g.globalAlpha = 0.45
-        trace(g, w, h / 2, h * 0.36, (x) => Math.sin((x * 4 - runs) * Math.PI * 2))
+        trace(g, w, h / 2, h * 0.36, (x) => Math.sin((x * 4 - shift) * Math.PI * 2))
         g.globalAlpha = 1
         g.lineWidth = 4
         notes.forEach((m, i) => {
           g.strokeStyle = color(i ? 'purple' : 'sulfur')
-          trace(g, w, h / 2, h * 0.36, (x) => Math.sin((x * 4 * 2 ** ((m - 69) / 12) - runs) * Math.PI * 2))
+          trace(g, w, h / 2, h * 0.36, (x) => Math.sin((x * 4 * 2 ** ((m - 69) / 12) - shift) * Math.PI * 2))
         })
         return alive
       }} />
-      <p><strong><Formula tex={String.raw`440 \times 2^{\frac{${v}}{12}} = \dest{${number(f)}}\,\text{ Hz}`} />, {FLATS[mod12(9 + v)]}</strong></p>
-      <label>Semitons acima do Lá 440: {n}<input type="range" min={-12} max={12} value={n} onChange={(e) => changes(+e.target.value)} /></label>
-      <Choices label="Atalhos" names={['Metade: 220', 'Lá 440', 'Dobro: 880']} current={[-12, 0, 12].indexOf(n)} onChoose={(i) => changes([-12, 0, 12][i])} />
+      <p><strong><Formula tex={String.raw`440 \times 2^{\frac{${v}}{12}} = \dest{${say.number(f, 1)}}\,\text{ Hz}`} />, {FLATS[mod12(9 + v)]}</strong></p>
+      <label>{text.aboveA(n)}<input type="range" min={-12} max={12} value={n} onChange={(e) => change(+e.target.value)} /></label>
+      <Choices label={text.shortcuts} names={text.marks} current={[-12, 0, 12].indexOf(n)} onChoose={(i) => change([-12, 0, 12][i])} />
     </div>
   )
 }
 
 const A = 57
-/** Treze barras do Lá 220 ao Lá 440: cada uma é a anterior vezes o mesmo número. */
+/** Thirteen bars from A 220 to A 440: each one is the previous times the same number. */
 export function SemitoneSteps({ id }: DemoProps<unknown>) {
+  const text = t.theoryUi.semitones
   const mine = `${id}:steps`
   const playing = usePlayingId(mine)
   const [k, setK] = useState(0)
   const n = playing && playing.i >= 0 ? playing.i : k
   return (
-    <div className="steps-demo">
-      <div className="steps" role="group" aria-label="Doze passos de Lá 220 a Lá 440">
-        <span className="steps-double">o dobro</span>
+    <div className="stairs-demo">
+      <div className="stairs" role="group" aria-label={text.label}>
+        <span className="stairs-double">{text.double}</span>
         {Array.from({ length: 13 }, (_, i) => (
-          <button key={i} type="button" className={i === n ? 'on' : i < n ? 'gone' : ''} aria-label={`${SHARPS[mod12(9 + i)]}, ${number(220 * 2 ** (i / 12))} hertz`} onClick={() => { player.stop(); setK(i); playNote(A + i) }}>
+          <button key={i} type="button" className={i === n ? 'on' : i < n ? 'gone' : ''} aria-label={text.note(SHARPS[mod12(9 + i)], say.number(220 * 2 ** (i / 12), 1))} onClick={() => { player.stop(); setK(i); playNote(A + i) }}>
             <i style={{ height: `${50 * 2 ** (i / 12)}%`, animationDelay: `${i * 40}ms` }} /><span>{SHARPS[mod12(9 + i)]}</span>
           </button>
         ))}
       </div>
-      <p className="reading" aria-live="off"><strong><Formula tex={String.raw`220 \times 1,0595^{${n}} = \dest{${number(220 * 2 ** (n / 12))}}\,\text{ Hz}`} /></strong><span>{n === 12 ? 'Doze passos depois, exatamente o dobro.' : n === 0 ? 'O ponto de partida.' : `Vezes ${number(2 ** (n / 12), 3)} desde o começo.`}</span></p>
-      <PlayButton id={mine} act={() => { setK(12); playTrack(mine, { name: '', clip: Array.from({ length: 13 }, (_, i) => [A + i]), step: 0.26 }) }}>Subir os doze</PlayButton>
+      <p className="reading" aria-live="off"><strong><Formula tex={String.raw`220 \times ${say.number(1.0595, 4)}^{${n}} = \dest{${say.number(220 * 2 ** (n / 12), 1)}}\,\text{ Hz}`} /></strong><span>{n === 12 ? text.end : n === 0 ? text.start : text.times(say.number(2 ** (n / 12), 3))}</span></p>
+      <PlayButton id={mine} act={() => { setK(12); playTrack(mine, { name: '', clip: Array.from({ length: 13 }, (_, i) => [A + i]), step: 0.26 }) }}>{text.climb}</PlayButton>
     </div>
   )
 }
 
-const PAIRS = [
-  { name: 'Oitava', n: 12, ratioText: '2 para 1', line: 'Encaixa em toda volta: soa como uma nota só.' },
-  { name: 'Quinta', n: 7, ratioText: 'quase 3 para 2', line: 'Encaixa a cada duas voltas da grave. Firme.' },
-  { name: 'Terça maior', n: 4, ratioText: 'quase 5 para 4', line: 'Encaixa a cada quatro voltas. Doce, menos firme.' },
-  { name: 'Trítono', n: 6, ratioText: 'raiz de 2 para 1', line: 'Os picos nunca se acertam. É o que incomoda.' },
-  { name: 'Segunda menor', n: 1, ratioText: '1,06 para 1', line: 'Quase iguais: uma atropela a outra e o som treme.' },
-]
+/** Half steps of each pair in `t.theoryUi.waveFit.pairs`. */
+const PAIRS = [12, 7, 4, 6, 1]
 const CYCLES = 8
-/** As duas ondas na mesma régua. A luz acende onde as duas recomeçam juntas. */
+/** Both waves on the same ruler. The light turns on where the two start over together. */
 export function WaveFit({ id }: DemoProps<unknown>) {
+  const text = t.theoryUi.waveFit
   const [k, setK] = useState(1)
   const moves = useMotion()
   const mine = `${id}:fit`
   const on = usePlayingId(mine) !== null
-  const p = PAIRS[k]
-  const ratio = 2 ** (p.n / 12)
+  const p = text.pairs[k]
+  const ratio = 2 ** (PAIRS[k] / 12)
   const hear = (i: number): Script => {
     const voice = tone.current
-    const pair = [45, 45 + PAIRS[i].n]
+    const pair = [45, 45 + PAIRS[i]]
     return { id: mine, duration: 3, cues: [{ at: 0, notes: pair }], sounds: [{ at: 0, play: (at, tap) => soundNotes(pair, voice, at, tap(voice), { dur: 2.6, shared: true }) }] }
   }
   return (
     <div className="fit">
-      <Choices label="Par de notas" names={PAIRS.map((x) => x.name)} current={k} onChoose={(i) => { setK(i); player.play(hear(i)) }} />
-      <Canvas label={`${p.name}: ${p.ratioText}. ${p.line}`} wake={`${k}-${on}`} draw={({ g, w, h, t, color }) => {
+      <Choices label={text.label} names={text.pairs.map((x) => x.name)} current={k} onChoose={(i) => { setK(i); player.play(hear(i)) }} />
+      <Canvas label={`${p.name}: ${p.ratio}. ${p.line}`} wake={`${k}-${on}`} draw={({ g, w, h, t, color }) => {
         const advance = on && moves ? Math.max(0, player.position() ?? 0) * 0.7 : 0
         const [m1, m2, a] = [h * 0.27, h * 0.78, h * 0.2]
-        // Pontos em que a aguda também fechou uma volta inteira.
+        // Points where the high one has also completed a whole cycle.
         for (let v = 0; v < CYCLES + 4; v++) {
           const x = ((v - advance) / CYCLES) * w
           const leftover = Math.abs(v * ratio - Math.round(v * ratio))
@@ -124,40 +123,38 @@ export function WaveFit({ id }: DemoProps<unknown>) {
         trace(g, w, m2, a * 0.5 * jitter, (x) => f1(x) + f2(x))
         return on && moves
       }} />
-      <ul className="legend"><li className="purple">Grave</li><li className="sulfur">Aguda</li><li className="bone">As duas somadas</li><li className="green">Recomeçam juntas</li></ul>
-      <p className="reading"><strong>{p.name}: {p.ratioText}</strong><span>{p.line}</span></p>
-      <PlayButton id={mine} act={() => toggle(mine, () => hear(k))}>Ouvir as duas juntas</PlayButton>
+      <ul className="legend"><li className="purple">{text.low}</li><li className="sulfur">{text.high}</li><li className="bone">{text.both}</li><li className="green">{text.together}</li></ul>
+      <p className="reading"><strong>{p.name}: {p.ratio}</strong><span>{p.line}</span></p>
+      <PlayButton id={mine} act={() => toggle(mine, () => hear(k))}>{text.hear}</PlayButton>
     </div>
   )
 }
 
-const DYADS = [
-  { name: 'Quinta', notes: [57, 64], line: 'Nasce um som em 110 Hz: o mesmo Lá, uma oitava abaixo.' },
-  { name: 'Terça maior', notes: [57, 61], line: 'Nasce um som perto de 57 Hz, que não combina com o acorde e embola.' },
-]
+/** The notes of each pair in `t.theoryUi.distortion.pairs`. */
+const DYADS = [[57, 64], [57, 61]]
 const CEILING = 760
-/** O espectro que sai do amplificador, ao vivo. */
+/** The spectrum coming out of the amp, live. */
 export function Distortion({ id }: DemoProps<unknown>) {
+  const text = t.theoryUi.distortion
   const [k, setK] = useState(0)
   const [dirty, setDirty] = useState(true)
   const moves = useMotion()
   const data = useRef<Uint8Array<ArrayBuffer>>(null)
   const mine = `${id}:distortion`
   const on = usePlayingId(mine) !== null
-  const { notes, line } = DYADS[k]
-  const [f1, f2] = notes.map((m) => 440 * 2 ** ((m - 69) / 12))
+  const [f1, f2] = DYADS[k].map((m) => 440 * 2 ** ((m - 69) / 12))
   const diff = f2 - f1
   const hear = (i: number, s: boolean) => {
     const voice = s ? 'metal' : 'clean'
-    player.play({ id: mine, duration: 3.4, cues: [{ at: 0, notes: DYADS[i].notes }], sounds: [0, 1.6].map((at) => ({ at, play: (at, tap) => soundNotes(DYADS[i].notes, voice, at, tap(voice), { dur: 1.5, vel: 0.95, shared: true }) })) })
+    player.play({ id: mine, duration: 3.4, cues: [{ at: 0, notes: DYADS[i] }], sounds: [0, 1.6].map((at) => ({ at, play: (at, tap) => soundNotes(DYADS[i], voice, at, tap(voice), { dur: 1.5, vel: 0.95, shared: true }) })) })
   }
   return (
     <div className="fit">
       <div className="row center">
-        <Choices label="Notas" names={DYADS.map((x) => x.name)} current={k} onChoose={(i) => { setK(i); hear(i, dirty) }} />
-        <Choices label="Som" names={['Limpo', 'Distorção']} current={+dirty} onChoose={(i) => { setDirty(!!i); hear(k, !!i) }} />
+        <Choices label={text.notes} names={text.pairs.map((x) => x.name)} current={k} onChoose={(i) => { setK(i); hear(i, dirty) }} />
+        <Choices label={text.sound} names={[text.clean, text.dirty]} current={+dirty} onChoose={(i) => { setDirty(!!i); hear(k, !!i) }} />
       </div>
-      <Canvas label={`Frequências de ${Math.round(f1)} e ${Math.round(f2)} hertz${dirty ? `, mais ${Math.round(diff)} criada pela distorção` : ''}`} wake={`${k}-${dirty}-${on}`} draw={({ g, w, h, color }) => {
+      <Canvas label={text.label(Math.round(f1), Math.round(f2), dirty ? Math.round(diff) : null)} wake={`${k}-${dirty}-${on}`} draw={({ g, w, h, color }) => {
         const x = (f: number) => (f / CEILING) * w
         const ground = h - 34
         const a = analyser()
@@ -183,13 +180,13 @@ export function Distortion({ id }: DemoProps<unknown>) {
         g.textAlign = 'center'
         for (const [f, c] of [[f1, 'bone'], [f2, 'bone'], ...(dirty ? [[diff, 'blood']] : [])] as [number, string][]) {
           g.fillStyle = color(c)
-          // Terça e tônica ficam perto: o rótulo da aguda vai um pouco para o lado.
+          // The third and the root sit close together: their labels move a little apart.
           g.fillText(`${Math.round(f)} Hz`, x(f) + (f === f2 && f2 - f1 < 80 ? 18 : f === f1 && f2 - f1 < 80 ? -18 : 0), h - 12)
         }
         return on && moves
       }} />
-      <p className="reading"><strong><Formula tex={String.raw`${Math.round(f2)} - ${Math.round(f1)} = \dest{${Math.round(diff)}}\,\text{ Hz}`} /></strong><span>{dirty ? line : 'Limpo, só aparecem as duas notas e os harmônicos delas. Agora ligue a distorção.'}</span></p>
-      <PlayButton id={mine} act={() => (on ? player.stop() : hear(k, dirty))}>Ouvir</PlayButton>
+      <p className="reading"><strong><Formula tex={String.raw`${Math.round(f2)} - ${Math.round(f1)} = \dest{${Math.round(diff)}}\,\text{ Hz}`} /></strong><span>{dirty ? text.pairs[k].line : text.cleanLine}</span></p>
+      <PlayButton id={mine} act={() => (on ? player.stop() : hear(k, dirty))}>{t.common.listen}</PlayButton>
     </div>
   )
 }
