@@ -78,8 +78,9 @@ export function Escada({ e, variante, onSair }: { e: ExercicioEscada; variante?:
     if (!result || fase !== 'subindo') return
     if (result.score === null) return void yes.current?.focus()
     if (result.mudo) return setMudo(true)
-    const ok = tally.otimo + tally.bom
-    const all = ok + tally.erro
+    // Volta limpa é limpa mesmo: corda falhando não conta como certa aqui.
+    const ok = tally.otimo + tally.bom - tally.parcial
+    const all = tally.otimo + tally.bom + tally.erro
     lap(foiLimpa(ok, all), mode, [ok, all])
   }, [result]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {

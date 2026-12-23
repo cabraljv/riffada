@@ -32,9 +32,10 @@ const nome = (h: Habilidade) => {
 function porque(h: Habilidade): string {
   const [soou, vezes] = Object.entries(h.soou).sort((a, b) => b[1] - a[1])[0] ?? []
   if (soou && vezes! >= 3) return `Costuma soar ${soou}`
-  const { atrasado = 0, adiantado = 0, silencio = 0 } = h.motivos
-  const pior = Math.max(atrasado, adiantado, silencio)
+  const { atrasado = 0, adiantado = 0, silencio = 0, parcial = 0 } = h.motivos
+  const pior = Math.max(atrasado, adiantado, silencio, parcial)
   if (pior < 3) return `${h.n} tentativas`
+  if (pior === parcial) return 'Costuma falhar uma corda'
   return pior === silencio ? 'Muitas vezes não soa' : pior === atrasado ? 'Costuma atrasar' : 'Costuma adiantar'
 }
 

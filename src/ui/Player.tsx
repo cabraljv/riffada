@@ -59,7 +59,7 @@ export function Player({ chart: full, onDone, onEvent, children }: Props) {
           ) : (
             <>
               <h3>{result.score >= 0.85 ? 'Demolidor' : result.score >= 0.55 ? 'Está ganhando corpo' : 'Baixe a velocidade e tente de novo'}</h3>
-              <p>{Math.round(result.score * 100)}% no alvo: {tally.otimo} em cheio, {tally.bom} quase no tempo, {tally.erro} {tally.erro === 1 ? 'errada' : 'erradas'}. Maior sequência: {tally.melhor}.</p>
+              <p>{Math.round(result.score * 100)}% no alvo: {tally.otimo} em cheio, {tally.bom - tally.parcial} quase no tempo, {tally.parcial > 0 && `${tally.parcial} com uma corda falhando, `}{tally.erro} {tally.erro === 1 ? 'errada' : 'erradas'}. Maior sequência: {tally.melhor}.</p>
               <div className="row">
                 {part ? <button className="btn" onClick={() => setPiece(null)}>Voltar para a música inteira</button> : <button className="btn" onClick={() => done(result.score!)}>Continuar</button>}
                 {!part && spot && (

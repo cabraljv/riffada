@@ -1,14 +1,16 @@
 import { noteMidi, uniqueChordNames, type ChartEvent } from '../music/chart'
 import { noteName } from '../music/theory'
+import { deslize, type Deslize } from './parcial'
 import { CHORD_OK, chordMatch, chroma, chromaOf, detectPitch, gained, newborn, noteDistance, SNAP, snapshot } from './detect'
 
 export type Verdict = 'otimo' | 'bom' | 'erro'
 /** Por que uma nota não foi perfeita. */
-export type Reason = 'adiantado' | 'atrasado' | 'nota' | 'silencio'
-/** `ms` é o desvio do tempo certo: positivo é atraso. */
-export type Outcome = { v: Verdict; motivo?: Reason; soou?: string; ms?: number }
-export type Tally = { otimo: number; bom: number; erro: number; combo: number; melhor: number }
-export const EMPTY_TALLY: Tally = { otimo: 0, bom: 0, erro: 0, combo: 0, melhor: 0 }
+export type Reason = 'adiantado' | 'atrasado' | 'nota' | 'silencio' | 'parcial'
+/** `ms` é o desvio do tempo certo: positivo é atraso. `deslize` diz qual corda falhou quando o motivo é "parcial". */
+export type Outcome = { v: Verdict; motivo?: Reason; soou?: string; ms?: number; deslize?: Deslize }
+/** `parcial` é a parte de `bom` em que o tempo estava certo, mas uma corda falhou. */
+export type Tally = { otimo: number; bom: number; parcial: number; erro: number; combo: number; melhor: number }
+export const EMPTY_TALLY: Tally = { otimo: 0, bom: 0, parcial: 0, erro: 0, combo: 0, melhor: 0 }
 
 export const WINDOW = 0.17
 const GREAT = 0.075
@@ -18,7 +20,7 @@ const REACH = 0.3
 /** A palhetada aconteceu em algum ponto do bloco que a revelou: em média, no meio dele. */
 export const ONSET_BACK = 0.012
 
-type Heard = { off: number; at: number; raw: number; wrong: Map<string, number>; right: number; before: Float32Array | null; passou?: boolean }
+type Heard = { off: number; at: number; raw: number; wrong: Map<string, number>; right: number; before: Float32Array | null; certa?: Outcome; fechada?: boolean }
 
 const nameOf = (e: ChartEvent) => e.chord ?? noteName(noteMidi(e.notes[0]))
 
@@ -49,7 +51,7 @@ export class Judge {
     const t = this.tally
     const combo = o.v === 'erro' ? 0 : t.combo + 1
     this.misses = o.v === 'erro' ? this.misses + 1 : 0
-    this.tally = { ...t, [o.v]: t[o.v] + 1, combo, melhor: Math.max(t.melhor, combo) }
+    this.tally = { ...t, [o.v]: t[o.v] + 1, parcial: t.parcial + (o.motivo === 'parcial' ? 1 : 0), combo, melhor: Math.max(t.melhor, combo) }
     const nome = o.motivo === 'nota' ? o.soou : nameOf(this.events[i])
     const h = this.heard[i]
     if (h && nome) this.log = [...this.log, { raw: h.raw, nome }].slice(-6)
@@ -123,7 +125,7 @@ export class Judge {
     // Uma palhetada muito perto de um evento já respondido é eco ou nota a mais, não a próxima nota.
     if (Math.abs(off) > WINDOW && this.nearest(now, 0.12, (k) => k !== i) >= 0) return
     // O que soar daqui em diante é desta nota: a errada de antes não pode pegar carona na certa de agora.
-    for (const h of this.heard) if (h) h.passou = true
+    this.heard.forEach((h, k) => h && !this.outcomes[k] && (h.certa ? this.settle(k, h.certa) : (h.fechada = true)))
     this.heard[i] = { off, at: now, raw: at, wrong: new Map(), right: 0, before: null }
     if (Math.abs(off) <= WINDOW) this.learn(off)
   }
@@ -140,10 +142,15 @@ export class Judge {
         if (e.tech && 'hpt'.includes(e.tech) && Math.abs(now - this.timeOf(i)) < WINDOW && now > this.timeOf(i) && matches(e, samples, rate)) this.settle(i, { v: 'otimo' })
         continue
       }
-      if (h.passou) continue
+      if (h.fechada) continue
       // Guarda como estava o som logo antes desta palhetada.
       h.before ??= snapshot(samples.subarray(0, samples.length - Math.round(rate * 0.028)))
       const since = now - h.at
+      if (h.certa) {
+        // Já se sabe que era esta. Quando a janela só tiver som novo, dá para olhar corda por corda.
+        if (since >= samples.length / rate + 0.015) this.settle(i, this.detalhe(e, h, samples, rate))
+        continue
+      }
       if (e.notes.length === 1) this.single(i, e, h, since, samples, rate)
       else this.many(i, e, h, since, samples, rate)
     }
@@ -158,7 +165,7 @@ export class Judge {
     if (!n) return
     const bent = e.tech === 'b' && n.midi - target > 0 && n.midi - target <= 2
     if (n.ok || bent) {
-      if (++h.right >= 2) this.settle(i, this.timed(h.off))
+      if (++h.right >= 2) h.certa = this.timed(h.off)
       return
     }
     this.vote(i, h, noteName(n.midi), since > 0.15 ? 4 : 99)
@@ -170,9 +177,20 @@ export class Judge {
     const own = snapshot(samples.subarray(samples.length - Math.min(samples.length, Math.round(since * rate))))
     // Corda solta de antes ainda vibrando suja o som: olha também só o que entrou agora.
     const fresh = gained(h.before!, own)
-    if (looksLike(e, chromaOf(own, rate / SNAP), CHORD_OK * 0.7) || looksLike(e, chromaOf(fresh, rate / SNAP), CHORD_OK)) return this.settle(i, this.timed(h.off))
+    if (looksLike(e, chromaOf(own, rate / SNAP), CHORD_OK * 0.7) || looksLike(e, chromaOf(fresh, rate / SNAP), CHORD_OK)) {
+      h.certa = this.timed(h.off)
+      return
+    }
     const other = e.chord ? this.otherChord(e.chord, samples, rate) : null
     if (other) this.vote(i, h, other, since > 0.24 ? 4 : 99)
+  }
+
+  /** A batida certa ganha a nota cheia só se nenhuma corda falhou. Abafado e ligado somem rápido demais para conferir. */
+  private detalhe(e: ChartEvent, h: Heard, samples: Float32Array, rate: number): Outcome {
+    const certa = h.certa!
+    if (certa.v === 'erro' || e.tech) return certa
+    const d = deslize(e.notes, h.before!, snapshot(samples), rate)
+    return d ? { ...certa, v: 'bom', motivo: 'parcial', deslize: d } : certa
   }
 
   private vote(i: number, h: Heard, name: string, need: number) {
@@ -202,6 +220,10 @@ export class Judge {
     for (let i = 0; i < this.events.length; i++) {
       if (this.outcomes[i] || now - this.timeOf(i) <= grace) continue
       const h = this.heard[i]
+      if (h?.certa) {
+        this.settle(i, h.certa)
+        continue
+      }
       const guess = h && [...h.wrong].sort((a, b) => b[1] - a[1])[0]
       this.settle(i, h ? { v: 'erro', motivo: 'nota', ...(guess ? { soou: guess[0] } : {}) } : { v: 'erro', motivo: 'silencio' })
     }
@@ -257,6 +279,10 @@ export function worstSpot(events: ChartEvent[], outcomes: (Outcome | undefined)[
 export function explain(o: Outcome, e: ChartEvent, tapping = false): { titulo: string; texto: string } {
   const alvo = e.chord ?? e.notes.map((n) => `${6 - n.string}ª corda${n.fret ? `, casa ${n.fret}` : ' solta'}`)[0]
   if (o.v === 'otimo') return { titulo: 'Em cheio', texto: alvo }
+  if (o.deslize) {
+    const { corda, como } = o.deslize
+    return { titulo: 'Quase', texto: como === 'muda' ? `A ${corda}ª corda não soou` : como === 'sobra' ? `A ${corda}ª corda não entra` : `Confira a casa da ${corda}ª corda` }
+  }
   if (o.motivo === 'adiantado') return { titulo: 'Adiantou', texto: alvo }
   if (o.motivo === 'atrasado') return { titulo: 'Atrasou', texto: alvo }
   if (o.motivo === 'silencio') return { titulo: tapping ? 'Passou' : 'Não ouvi', texto: `Era ${alvo}` }

@@ -54,9 +54,13 @@ type nota struct {
 	Motivo   string   `json:"motivo"`
 	Soou     string   `json:"soou"`
 	Desvio   *float64 `json:"desvio"`
-	Bpm      float64  `json:"bpm"`
-	Modo     string   `json:"modo"`
-	Ouvindo  bool     `json:"ouvindo"`
+	Deslize  *struct {
+		Corda int    `json:"corda"`
+		Como  string `json:"como"`
+	} `json:"deslize"`
+	Bpm     float64 `json:"bpm"`
+	Modo    string  `json:"modo"`
+	Ouvindo bool    `json:"ouvindo"`
 }
 
 type tentativa struct {
@@ -245,10 +249,15 @@ func enfileirar(lote *pgx.Batch, conta string, bruto json.RawMessage, agora time
 			d := inteiro(*n.Desvio, -5000, 5000)
 			desvio = &d
 		}
-		lote.Queue(`INSERT INTO notas (conta_id, tid, i, t, compasso, tempo, acorde, anterior, cordas, casas, dedos, tecnica, palhetada, veredito, motivo, soou, desvio_ms, bpm, modo, ouvindo, versao)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21) ON CONFLICT DO NOTHING`,
+		var falha *string
+		var corda *int
+		if d := n.Deslize; d != nil && d.Corda >= 1 && d.Corda <= 6 {
+			falha, corda = nulo(d.Como, 8), &d.Corda
+		}
+		lote.Queue(`INSERT INTO notas (conta_id, tid, i, t, compasso, tempo, acorde, anterior, cordas, casas, dedos, tecnica, palhetada, veredito, motivo, soou, desvio_ms, bpm, modo, ouvindo, versao, deslize_corda, deslize)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23) ON CONFLICT DO NOTHING`,
 			conta, n.Tid, inteiro(float64(n.I), 0, 1e6), t, inteiro(float64(n.Compasso), 0, 1e6), n.Tempo, nulo(n.Alvo.Acorde, 24), nulo(n.Anterior, 24), cordas, casas, dedos,
-			nulo(n.Alvo.Tecnica, 12), nulo(n.Alvo.Palhetada, 4), n.V, nulo(n.Motivo, 16), nulo(n.Soou, 24), desvio, n.Bpm, cortar(n.Modo, 16), n.Ouvindo, h.Versao)
+			nulo(n.Alvo.Tecnica, 12), nulo(n.Alvo.Palhetada, 4), n.V, nulo(n.Motivo, 16), nulo(n.Soou, 24), desvio, n.Bpm, cortar(n.Modo, 16), n.Ouvindo, h.Versao, corda, falha)
 		return h.Eid, true
 	}
 
