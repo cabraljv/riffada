@@ -3,23 +3,8 @@ import type { Ref } from 'react'
 import type { Outcome, Tally } from '../../audio/judge'
 import type { Chart } from '../../music/chart'
 import type { Marks } from '../../three/fingers'
+import type { Signal } from '../../tocar/sinal'
 import type { GuitarHandle } from '../Guitar3D'
-
-
-/** Aviso leve para o que muda a cada quadro, sem passar pelo React. */
-export class Signal<T extends unknown[]> {
-  private subs = new Set<(...a: T) => void>()
-  last: T | null = null
-  on(f: (...a: T) => void) {
-    this.subs.add(f)
-    if (this.last) f(...this.last)
-    return () => void this.subs.delete(f)
-  }
-  emit(...a: T) {
-    this.last = a
-    this.subs.forEach((f) => f(...a))
-  }
-}
 
 export type HudState = {
   chart: Chart

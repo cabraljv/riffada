@@ -77,6 +77,7 @@ Como o código se organiza está em [docs/arquitetura.md](docs/arquitetura.md), 
 | Afinação e acordes antes da música | `src/pages/musicas/Preparo.tsx`, `src/pages/musicas/Aquecimento.tsx`, `src/music/afinacao.ts` |
 | Linha do tempo | `src/ui/hud/Linha.tsx` |
 | O que conta como certo ou errado | `src/audio/judge.ts`, `src/audio/detect.ts`, `src/audio/parcial.ts` |
+| O que acontece ao tocar, do começo ao resultado | `src/tocar/sessao.ts` |
 | Tela de tocar | `src/ui/hud/Estrada.tsx` |
 | Afinador | `src/audio/afinador.ts` (o que decide), `src/ui/Tuner.tsx`, `src/ui/afinador` |
 | Sons e animações da teoria | `src/audio/teoria-sons.ts`, `src/ui/teoria` |

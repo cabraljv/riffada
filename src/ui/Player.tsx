@@ -53,7 +53,7 @@ export function Player({ chart: full, onDone, onEvent, linha, children }: Props)
               <h3>Como foi?</h3>
               <p>Responda com sinceridade. Isso decide o que volta para a revisão.</p>
               <div className="row">
-                {FEEL.map((f) => <button key={f.nome} className="btn btn-line" onClick={() => { log.ev({ tipo: 'autoavaliacao', tid: last.current, alvo: 'tocar', nota: f.nota }); done(f.nota) }}>{f.nome}</button>)}
+                {FEEL.map((f) => <button key={f.nome} className="btn btn-line" onClick={() => { log.ev({ tipo: 'autoavaliacao', tid: last, alvo: 'tocar', nota: f.nota }); done(f.nota) }}>{f.nome}</button>)}
               </div>
               {again}
             </>

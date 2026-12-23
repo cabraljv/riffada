@@ -30,6 +30,8 @@ O código fala português, e algumas palavras têm um sentido só daqui.
 | **Calado** | Até quando ignorar a entrada, porque o próprio app está soando. |
 | **Cabo** | A guitarra chega por cabo ou USB: o app pode tocar sem se ouvir. |
 | **Retorno** | O som da guitarra de volta no fone. |
+| **Sessão**, `Sessao` | Quem conduz uma volta, do começar ao resultado (`tocar/sessao.ts`). No registro, `sessao` é outra coisa: um período de uso do app. |
+| **Painel** | O que a sessão conta para a tela: se está tocando, a contagem, o placar, o resultado. |
 | **Guia** | A guitarra que o app toca junto. |
 
 ## Progresso

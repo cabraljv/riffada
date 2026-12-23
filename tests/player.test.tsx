@@ -105,7 +105,7 @@ describe('uma volta', () => {
     expect(p.result).toMatchObject({ mudo: false, puladas: 0, spot: { from: 1, to: 3 } })
     expect(p.result!.score).toBeCloseTo(1.7 / 16)
     expect(tipos()).toEqual(['tentativa', ...Array(16).fill('nota'), 'fim'])
-    expect(de('tentativa')[0]).toMatchObject({ tid: p.last.current, modo: 'toque', bpm: 75, velocidade: 0.8, compassos: 4, eventos: 16, repetir: false, guia: true, bateria: true, clique: false, entrada: '', cabo: false })
+    expect(de('tentativa')[0]).toMatchObject({ tid: p.last, modo: 'toque', bpm: 75, velocidade: 0.8, compassos: 4, eventos: 16, repetir: false, guia: true, bateria: true, clique: false, entrada: '', cabo: false })
     expect(de('nota')[1]).toMatchObject({ i: 1, tempo: 1, compasso: 0, v: 'bom', motivo: 'atrasado', bpm: 60, modo: 'toque', ouvindo: true, alvo: { acorde: 'Em' }, anterior: 'Em' })
     expect(de('fim')[0]).toMatchObject({ completa: true, otimo: 1, bom: 1, erro: 14, sequencia: 2, ms: 20_625 })
   })
