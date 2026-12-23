@@ -161,7 +161,7 @@ export function ChordStep({ chord, tips, onDone }: { chord: string; tips: string
                 </span>
               ))}
             </div>
-            <p aria-live="polite">{target ? `${wrong ? `Ouvi ${wrong}, e aqui é ${noteName(noteMidi(target))}. ` : ''}Toque só a ${6 - target.string}ª corda. Se não reconhecer, o som está abafado: ajuste o dedo.` : `Todas soaram. Agora bata o ${chord} inteiro.`}</p>
+            <p aria-live="polite">{target ? `${!wrong ? '' : wrong === noteName(noteMidi(target)) ? `Ouvi ${wrong}, mas de outra corda. ` : `Ouvi ${wrong}, e aqui é ${noteName(noteMidi(target))}. `}Toque só a ${6 - target.string}ª corda. Se não reconhecer, o som está abafado: ajuste o dedo.` : `Todas soaram. Agora bata o ${chord} inteiro.`}</p>
             <div className="meter"><i style={{ transform: `scaleX(${level})` }} /></div>
             {tips.map((t) => <p key={t} className="tip">{t}</p>)}
             <div className="row">
