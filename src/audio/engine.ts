@@ -52,6 +52,8 @@ class AudioEngine {
   private buffers = new Map<number, AudioBuffer>()
   private voices: (Voice | null)[] = [null, null, null, null, null, null]
   private trecho: GainNode | null = null
+  /** Pede ao navegador o menor atraso possível, para quem ouve a própria guitarra por aqui. Só vale antes do primeiro som. */
+  aoVivo = false
   tone: Tone = 'crunch'
 
   /** Precisa ser chamado dentro de um toque ou clique (regra dos navegadores). */
@@ -73,7 +75,7 @@ class AudioEngine {
   private build() {
     const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession
     if (session) session.type = 'playback'
-    const ctx = (this.ctx = new AudioContext({ latencyHint: 'interactive' }))
+    const ctx = (this.ctx = new AudioContext({ latencyHint: this.aoVivo ? 0 : 'interactive' }))
     const limiter = new DynamicsCompressorNode(ctx, { threshold: -10, ratio: 8, attack: 0.003, release: 0.15 })
     this.master = new GainNode(ctx, { gain: 0.8 })
     this.master.connect(limiter).connect(ctx.destination)

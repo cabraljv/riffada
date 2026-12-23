@@ -16,13 +16,13 @@ const AJUSTE: Record<Tone, { pre: number; drive: number; post: number; escuro: n
   metal: { pre: 1.3, drive: 14, post: 0.27, escuro: 4300 },
 }
 
-/** Amplificador e caixa. Devolve a entrada; a saída vai para `saida`. */
-export function ampli(ctx: BaseAudioContext, tone: Tone, saida: AudioNode): GainNode {
+/** Amplificador e caixa. Devolve a entrada; a saída vai para `saida`. `aoVivo` troca um pouco de polimento por menos atraso. */
+export function ampli(ctx: BaseAudioContext, tone: Tone, saida: AudioNode, aoVivo = false): GainNode {
   const { pre, drive, post, escuro } = AJUSTE[tone]
   const entrada = new GainNode(ctx, { gain: pre })
   entrada
     .connect(new BiquadFilterNode(ctx, { type: 'highpass', frequency: drive > 6 ? 130 : 70 }))
-    .connect(new WaveShaperNode(ctx, { curve: curve(drive), oversample: '4x' }))
+    .connect(new WaveShaperNode(ctx, { curve: curve(drive), oversample: aoVivo ? '2x' : '4x' }))
     .connect(new BiquadFilterNode(ctx, { type: 'peaking', frequency: 520, Q: 0.8, gain: drive > 6 ? -5 : -1 }))
     .connect(new BiquadFilterNode(ctx, { type: 'peaking', frequency: 2300, Q: 0.9, gain: 4 }))
     .connect(new BiquadFilterNode(ctx, { type: 'lowpass', frequency: escuro, Q: 0.8 }))
