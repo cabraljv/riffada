@@ -1,7 +1,9 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import type { IconName } from '../data/types'
-import { icons, type Handle } from '../three/icon-renderer'
-import { useReducedMotion } from './hooks'
+import type { Handle } from '../three/icon-renderer'
+import { useLatest, useReducedMotion } from './hooks'
+
+const renderer = () => import('../three/icon-renderer')
 
 type Props = { name: IconName; size?: number; loop?: boolean; playOnMount?: boolean; className?: string; style?: CSSProperties }
 
@@ -13,20 +15,33 @@ export function Icon({ name, size = 48, loop = false, playOnMount = false, class
   const ref = useRef<HTMLCanvasElement>(null)
   const handle = useRef<Handle>(null)
   const reduced = useReducedMotion()
+  const looping = useLatest(loop && !reduced)
   useEffect(() => {
     const canvas = ref.current!
-    const h = (handle.current = icons.mount(canvas, name, size))
+    let gone = false
+    let early = playOnMount && !reduced
+    void renderer().then(({ icons }) => {
+      if (gone) return
+      const h = (handle.current = icons.mount(canvas, name, size))
+      h.setLoop(looping.current)
+      if (early) h.play()
+    })
     const host = canvas.closest('a, button, [data-icon-host]') ?? canvas
-    const play = () => !reduced && h.play()
+    const play = () => {
+      if (reduced) return
+      if (handle.current) handle.current.play()
+      else early = true
+    }
     host.addEventListener('pointerenter', play)
     host.addEventListener('pointerdown', play)
     host.addEventListener('focusin', play)
-    if (playOnMount) play()
     return () => {
       host.removeEventListener('pointerenter', play)
       host.removeEventListener('pointerdown', play)
       host.removeEventListener('focusin', play)
-      h.dispose()
+      gone = true
+      handle.current?.dispose()
+      handle.current = null
     }
   }, [name, size, reduced, playOnMount])
   useEffect(() => handle.current?.setLoop(loop && !reduced), [loop, reduced, name, size])

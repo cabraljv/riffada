@@ -95,4 +95,16 @@ export function riff(text: string, o: Opts & { pos?: number; meter?: number }): 
 }
 
 export const noteMidi = (n: Pick<Note, 'string' | 'fret'>) => TUNING[n.string] + n.fret
-export const uniqueChords = (c: Chart) => [...new Set(c.events.flatMap((e) => (e.chord ? [e.chord] : [])))]
+export const uniqueChordNames = (events: ChartEvent[]) => [...new Set(events.flatMap((e) => (e.chord ? [e.chord] : [])))]
+export const uniqueChords = (c: Chart) => uniqueChordNames(c.events)
+
+/** Recorta compassos [de, até) para treinar só um trecho. */
+export function sliceChart(c: Chart, from: number, to: number): Chart {
+  const a = from * c.meter
+  const b = Math.min(c.beats, to * c.meter)
+  return {
+    ...c,
+    beats: b - a,
+    events: c.events.filter((e) => e.beat >= a - 1e-6 && e.beat < b - 1e-6).map((e) => ({ ...e, beat: e.beat - a, dur: Math.min(e.dur, b - e.beat) })),
+  }
+}

@@ -179,6 +179,35 @@ class AudioEngine {
     list.forEach((n, i) => this.pluck(n.string, n.fret, { ...o, at: at + i * (o.spread ?? 0.011), vel }))
   }
 
+  /** Piano elétrico simples, para teoria: som neutro, sem cara de guitarra. */
+  key(midi: number, o: { at?: number; dur?: number; vel?: number } = {}) {
+    const ctx = this.start()
+    const at = Math.max(o.at ?? 0, ctx.currentTime)
+    const dur = o.dur ?? 0.9
+    const f = midiToFreq(midi)
+    const out = new GainNode(ctx, { gain: 0 })
+    out.gain.setValueAtTime(0, at)
+    out.gain.linearRampToValueAtTime((o.vel ?? 0.7) * 0.26, at + 0.006)
+    out.gain.exponentialRampToValueAtTime(0.0008, at + dur + 0.5)
+    out.connect(this.master)
+    ;[[1, 1], [2, 0.36], [3, 0.12], [4, 0.05]].forEach(([h, g]) => {
+      const osc = new OscillatorNode(ctx, { type: 'sine', frequency: f * h })
+      const amp = new GainNode(ctx, { gain: g })
+      amp.gain.setTargetAtTime(g * 0.25, at, 0.25 / h)
+      osc.connect(amp).connect(out)
+      osc.start(at)
+      osc.stop(at + dur + 0.55)
+      if (h === 1) osc.onended = () => out.disconnect()
+    })
+  }
+
+  /** Toca grupos de notas em sequência e devolve a duração em segundos. */
+  clip(groups: number[][], step = 0.42): number {
+    const t = this.start().currentTime + 0.05
+    groups.forEach((g, i) => g.forEach((m) => this.key(m, { at: t + i * step, dur: i === groups.length - 1 ? 1.1 : step, vel: 0.8 / Math.sqrt(g.length) })))
+    return groups.length * step + 1
+  }
+
   silence() {
     if (!this.ctx) return
     for (const x of this.voices) {

@@ -1,4 +1,4 @@
-import { FINGER_COLORS } from '../three/guitar-scene'
+import { FINGER_COLORS } from './fingers'
 import { useStore } from '../state/store'
 
 const FINGERS = [

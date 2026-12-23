@@ -103,3 +103,32 @@ export function spokenChord(name: string): string {
   const base = `${SPOKEN_ROOT[c.root]} ${SPOKEN_QUALITY[c.quality]}`
   return c.bass === null ? base : `${base}, baixo em ${SPOKEN_ROOT[c.bass]}`
 }
+
+/** Tom mais provável pelos acordes: quantos cabem na escala, com peso para o primeiro e o último. */
+export function guessKey(names: string[]): Chord | null {
+  const chords = names.map(parseChordName).filter((c): c is Chord => !!c)
+  if (!chords.length) return null
+  const minorish = (q: Quality) => q === 'm' || q === 'm7' || q === 'm7b5'
+  let best: Chord | null = null
+  let top = -Infinity
+  for (let root = 0; root < 12; root++) {
+    for (const quality of ['maj', 'm'] as const) {
+      const rel = quality === 'm' ? (root + 3) % 12 : root
+      const fits: Record<number, 'maj' | 'm'> = { 0: 'maj', 2: 'm', 4: 'm', 5: 'maj', 7: 'maj', 9: 'm' }
+      let score = 0
+      chords.forEach((c, i) => {
+        const d = (c.root - rel + 12) % 12
+        const m = minorish(c.quality)
+        if (fits[d] && (c.quality === '5' || (fits[d] === 'm') === m)) score += 1
+        else if (quality === 'm' && c.root === (root + 7) % 12 && !m) score += 0.6
+        else score -= 0.6
+        if (c.root === root && (c.quality === '5' || m === (quality === 'm'))) score += i === 0 ? 1.4 : i === chords.length - 1 ? 1 : 0.15
+      })
+      if (score > top + 1e-9) {
+        top = score
+        best = { root, quality, bass: null }
+      }
+    }
+  }
+  return best
+}

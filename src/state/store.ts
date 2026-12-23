@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { LESSONS, lessonById } from '../data/curriculum'
+import { THEORY } from '../data/teoria'
 import { GUITARS, rankFor, TROPHIES, type Trophy } from '../data/rewards'
 import { dayKey, EMPTY, picksFor, streak, totalSeconds, type ImportedSong, type Save } from './progress'
 
@@ -15,11 +16,13 @@ type State = Save & {
   practiced: (chord: string, clean: boolean) => void
   recordChange: (key: string, count: number) => { recorde: boolean; fas: number }
   finishSong: (score: number) => Reward
+  finishTheory: (id: string | null, score: number) => Reward
   addSeconds: (s: number) => void
   saveSong: (s: ImportedSong) => void
+  editSong: (id: string, p: Partial<ImportedSong>) => void
   removeSong: (id: string) => void
   checkSetlist: (item: string) => void
-  set: (p: Partial<Pick<Save, 'guitarra' | 'canhoto' | 'capo' | 'meta'>>) => void
+  set: (p: Partial<Pick<Save, 'guitarra' | 'canhoto' | 'capo' | 'meta' | 'entrada' | 'cabo' | 'avaliar'>>) => void
   restore: (s: Save) => void
   reset: () => void
   dismiss: (id: number) => void
@@ -51,6 +54,8 @@ export const useStore = create<State>()(
           perfeito: feitas.some((l) => l.status === 'feita' && l.palhetas === 3),
           importou: s.musicas.length > 0,
           hora: totalSeconds(s) >= 36_000,
+          teoria5: Object.keys(s.teoria).length >= 5,
+          teoria: THEORY.every((l) => s.teoria[l.id]),
           colete: LESSONS.every((l) => s.lessons[l.id]),
         }
         const trofeus = { ...s.trofeus }
@@ -135,6 +140,16 @@ export const useStore = create<State>()(
           award(fas)
           return { fas, palhetas, primeira: true }
         },
+        finishTheory: (id, score) => {
+          const s = get()
+          const palhetas = picksFor(score)
+          const old = id ? s.teoria[id] : undefined
+          const primeira = !!id && !old
+          const fas = primeira ? 50 + palhetas * 20 : 10 + palhetas * 5
+          if (id) set({ teoria: { ...s.teoria, [id]: { palhetas: Math.max(palhetas, old?.palhetas ?? 0), em: Date.now() } } })
+          award(fas)
+          return { fas, palhetas, primeira }
+        },
         addSeconds: (n) => {
           const s = get()
           const k = dayKey()
@@ -149,6 +164,7 @@ export const useStore = create<State>()(
           set({ musicas: [song, ...get().musicas.filter((m) => m.id !== song.id)] })
           award(0)
         },
+        editSong: (id, p) => set({ musicas: get().musicas.map((m) => (m.id === id ? { ...m, ...p } : m)) }),
         removeSong: (id) => set({ musicas: get().musicas.filter((m) => m.id !== id) }),
         checkSetlist: (item) => {
           const { setlist } = get()

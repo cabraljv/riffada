@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { CHORD_OK, chordMatch, chroma, detectPitch, noteDistance } from '../audio/detect'
+import { CHORD_OK, chordMatch, chroma, NoteEar } from '../audio/detect'
 import { engine } from '../audio/engine'
 import { mic, micError } from '../audio/mic'
 import { chordNotes, noteMidi } from '../music/chart'
 import { fingerSteps, voicingFor } from '../music/chords'
-import { spokenChord } from '../music/theory'
+import { noteName, spokenChord } from '../music/theory'
 import { useStore } from '../state/store'
-import { FINGER_COLORS } from '../three/guitar-scene'
+import { FINGER_COLORS } from './fingers'
 import { ChordDiagram } from './ChordDiagram'
 import { Glyph } from './Glyph'
 import { chordMarks, fretRange, Guitar3D, type GuitarHandle } from './Guitar3D'
@@ -21,6 +21,7 @@ export function ChordStep({ chord, tips, onDone }: { chord: string; tips: string
   const [phase, setPhase] = useState<'montar' | 'cordas' | 'cheio'>('montar')
   const [level, setLevel] = useState(0)
   const [error, setError] = useState('')
+  const [wrong, setWrong] = useState('')
   const guitar = useRef<GuitarHandle>(null)
   const notes = useMemo(() => chordNotes(chord), [chord])
   const full = shown >= steps.length
@@ -37,7 +38,16 @@ export function ChordStep({ chord, tips, onDone }: { chord: string; tips: string
     let gone = false
     let good = 0
     let last = 0
+    const ear = new NoteEar()
     mic.listen((f) => {
+      if (phase === 'cordas') {
+        const n = notes.find((x) => !heard[x.string])
+        const got = n && ear.feed(f, noteMidi(n))
+        if (got?.ok) {
+          setWrong('')
+          setHeard((h) => ({ ...h, [n!.string]: true }))
+        } else if (got) setWrong(noteName(got.midi))
+      }
       if (f.at - last < 0.06) return
       last = f.at
       setLevel(Math.min(1, f.level * 8))
@@ -51,13 +61,7 @@ export function ChordStep({ chord, tips, onDone }: { chord: string; tips: string
           practiced(chord, true)
           onDone(1)
         }
-        return
       }
-      const p = detectPitch(f.samples.subarray(4096), f.rate)
-      const n = notes.find((x) => !heard[x.string])
-      if (!n || !p) return
-      good = noteDistance(p.freq, noteMidi(n)) < 0.4 ? good + 1 : 0
-      if (good >= 3) setHeard((h) => ({ ...h, [n.string]: true }))
     }).then((s) => (gone ? s() : (stop = s)), (e) => {
       setError(micError(e))
       setPhase('montar')
@@ -110,7 +114,7 @@ export function ChordStep({ chord, tips, onDone }: { chord: string; tips: string
                 <div className="row">
                   <button className="btn btn-line" onClick={() => guitar.current?.strum(notes, true)}><Glyph name="som" /> Ouvir</button>
                   <button className="btn btn-line" onClick={() => notes.forEach((n, i) => setTimeout(() => guitar.current?.strum([n], true), i * 420))}>Corda por corda</button>
-                  <button data-precisa="aparelho" className="btn btn-line" onClick={() => { setHeard({}); setPhase('cordas') }}><Glyph name="mic" /> Conferir no microfone</button>
+                  <button data-precisa="aparelho" className="btn btn-line" onClick={() => { setHeard({}); setPhase('cordas') }}><Glyph name="mic" /> Conferir tocando</button>
                 </div>
                 <div className="rate">
                   <p>Toque algumas vezes na sua guitarra. Como saiu?</p>
@@ -132,7 +136,7 @@ export function ChordStep({ chord, tips, onDone }: { chord: string; tips: string
                 </span>
               ))}
             </div>
-            <p aria-live="polite">{target ? `Toque só a ${6 - target.string}ª corda. Se não reconhecer, o som está abafado: ajuste o dedo.` : `Todas soaram. Agora bata o ${chord} inteiro.`}</p>
+            <p aria-live="polite">{target ? `${wrong ? `Ouvi ${wrong}, e aqui é ${noteName(noteMidi(target))}. ` : ''}Toque só a ${6 - target.string}ª corda. Se não reconhecer, o som está abafado: ajuste o dedo.` : `Todas soaram. Agora bata o ${chord} inteiro.`}</p>
             <div className="meter"><i style={{ transform: `scaleX(${level})` }} /></div>
             <button className="btn btn-line" onClick={() => setPhase('montar')}>Parar de ouvir</button>
           </div>

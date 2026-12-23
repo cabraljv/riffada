@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState } from 'react'
-import { engine } from '../audio/engine'
 import { LESSONS, STAGES } from '../data/curriculum'
 import { GUITARS, rankFor, TROPHIES } from '../data/rewards'
 import { href } from '../router'
 import { dayKey, readBackup, shiftDay, streak, totalSeconds } from '../state/progress'
 import { getSave, useStore } from '../state/store'
+import { Confirm, type Ask } from '../ui/Confirm'
+import { InputSheet } from '../ui/InputPicker'
 import { Guitar3D } from '../ui/Guitar3D'
 import { Icon } from '../ui/Icon'
 import { Patch } from '../ui/Patch'
@@ -39,6 +40,8 @@ export function Vest() {
   const s = useStore()
   const file = useRef<HTMLInputElement>(null)
   const [msg, setMsg] = useState('')
+  const [ask, setAsk] = useState<Ask | null>(null)
+  const [audio, setAudio] = useState(false)
   const [show, setShow] = useState(s.guitarra)
   const rank = rankFor(s.fas)
   const sewn = LESSONS.filter((l) => s.lessons[l.id])
@@ -56,10 +59,7 @@ export function Vest() {
     if (!f) return
     try {
       const save = readBackup(await f.text())
-      if (confirm('Trocar o progresso deste navegador pelo do arquivo?')) {
-        s.restore(save)
-        setMsg('Progresso restaurado.')
-      }
+      setAsk({ titulo: 'Restaurar backup?', texto: 'O progresso deste navegador será trocado pelo do arquivo.', sim: 'Restaurar', faz: () => { s.restore(save); setMsg('Progresso restaurado.') } })
     } catch {
       setMsg('Esse arquivo não é um backup deste app. Escolha o .json que você baixou aqui.')
     }
@@ -130,6 +130,7 @@ export function Vest() {
         <h2>Ajustes</h2>
         <label className="switch"><input type="checkbox" checked={s.canhoto} onChange={(e) => s.set({ canhoto: e.target.checked })} /> Sou canhoto (espelha a guitarra)</label>
         <label className="switch"><input type="checkbox" checked={s.capo} onChange={(e) => s.set({ capo: e.target.checked })} /> Tenho capotraste</label>
+        <button data-precisa="aparelho" className="btn btn-line" onClick={() => setAudio(true)}>Entrada da guitarra: {s.entrada.nome || 'microfone'}</button>
         <label>Meta por dia
           <select value={s.meta} onChange={(e) => s.set({ meta: +e.target.value })}>{[5, 10, 15, 20, 30, 45, 60].map((m) => <option key={m} value={m}>{m} minutos</option>)}</select>
         </label>
@@ -137,10 +138,12 @@ export function Vest() {
         <div className="row">
           <button data-precisa="aparelho" className="btn btn-line" onClick={download}>Baixar backup</button>
           <button data-precisa="aparelho" className="btn btn-line" onClick={() => file.current?.click()}>Restaurar backup</button>
-          <button data-precisa="aparelho" className="link danger" onClick={() => { if (confirm('Apagar todo o progresso deste navegador? Isso não tem volta.')) { engine.silence(); s.reset(); location.hash = '' } }}>Apagar tudo</button>
+          <button data-precisa="aparelho" className="link danger" onClick={() => setAsk({ titulo: 'Apagar tudo?', texto: 'Lições, recordes e músicas deste navegador somem. Isso não tem volta.', sim: 'Apagar tudo', faz: () => { s.reset(); location.hash = '' } })}>Apagar tudo</button>
         </div>
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { void load(e.target.files?.[0]); e.target.value = '' }} />
         {msg && <p role="status">{msg}</p>}
+        {ask && <Confirm ask={ask} onClose={() => setAsk(null)} />}
+        {audio && <InputSheet onClose={() => setAudio(false)} />}
       </section>
     </div>
   )

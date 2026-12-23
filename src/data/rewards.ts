@@ -37,6 +37,8 @@ export const TROPHIES: Trophy[] = [
   { id: 'troca30', nome: 'Dedos soltos', como: 'Faça 30 trocas em um minuto', icon: 'raio' },
   { id: 'troca60', nome: 'Dedos possuídos', como: 'Faça 60 trocas em um minuto', icon: 'pedal' },
   { id: 'perfeito', nome: 'Três palhetas', como: 'Termine uma lição com nota máxima', icon: 'palheta' },
+  { id: 'teoria5', nome: 'Sabe o porquê', como: 'Conclua 5 lições de teoria', icon: 'diapasao' },
+  { id: 'teoria', nome: 'Doutor do barulho', como: 'Conclua toda a teoria', icon: 'relogio' },
   { id: 'importou', nome: 'Pirata de fita', como: 'Adicione uma música sua', icon: 'fita' },
   { id: 'hora', nome: 'Dez horas de estrada', como: 'Some 10 horas de treino', icon: 'ampulheta' },
   { id: 'colete', nome: 'Colete completo', como: 'Costure todos os patches', icon: 'colete' },

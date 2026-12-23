@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { engine } from '../audio/engine'
+import { useMemo, useState } from 'react'
+import { tapTempo } from '../audio/metronome'
 import { riff } from '../music/chart'
 import { LIBRARY } from '../music/chords'
 import { grooveChart, pairForToday, setlist } from '../music/setlist'
@@ -8,7 +8,8 @@ import { dayKey, rustyChords } from '../state/progress'
 import { getSave, useStore } from '../state/store'
 import { ChangeDrill } from '../ui/ChangeDrill'
 import { Glyph } from '../ui/Glyph'
-import { touchActivity, usePracticeClock } from '../ui/hooks'
+import { usePracticeClock } from '../ui/hooks'
+import { useMetronome } from '../ui/useMetronome'
 import { Icon } from '../ui/Icon'
 import { Player } from '../ui/Player'
 import { Tuner } from '../ui/Tuner'
@@ -66,39 +67,11 @@ export function Practice() {
 function Metronome() {
   const [bpm, setBpm] = useState(80)
   const [beats, setBeats] = useState(4)
-  const [on, setOn] = useState(false)
-  const [beat, setBeat] = useState(-1)
-  const taps = useRef<number[]>([])
-  const rate = useRef({ bpm, beats })
-  rate.current = { bpm, beats }
-  useEffect(() => {
-    if (!on) return
-    engine.start()
-    let next = engine.now + 0.1
-    let n = 0
-    const timers = new Set<number>()
-    const id = setInterval(() => {
-      touchActivity()
-      while (next < engine.now + 0.15) {
-        const b = n % rate.current.beats
-        engine.click(next, b === 0)
-        const t = window.setTimeout(() => { setBeat(b); timers.delete(t) }, Math.max(0, (next - engine.now) * 1000))
-        timers.add(t)
-        next += 60 / rate.current.bpm
-        n++
-      }
-    }, 25)
-    return () => {
-      clearInterval(id)
-      timers.forEach(clearTimeout)
-      setBeat(-1)
-    }
-  }, [on])
+  const { on, toggle, beat } = useMetronome(bpm, beats)
+  const [measure] = useState(tapTempo)
   const tap = () => {
-    const now = performance.now()
-    taps.current = [...taps.current.filter((t) => now - t < 3000), now].slice(-6)
-    const t = taps.current
-    if (t.length >= 3) setBpm(Math.round(Math.min(220, Math.max(40, 60000 / ((t[t.length - 1] - t[0]) / (t.length - 1))))))
+    const v = measure()
+    if (v) setBpm(Math.min(220, v))
   }
   return (
     <div className="metronome">
@@ -107,7 +80,7 @@ function Metronome() {
       <input type="range" min={40} max={220} value={bpm} onChange={(e) => setBpm(+e.target.value)} aria-label="Batidas por minuto" />
       <div className="row">
         <button className="btn btn-line" onClick={() => setBpm(Math.max(40, bpm - 5))}>Menos 5</button>
-        <button className="btn" onClick={() => setOn(!on)}><Glyph name={on ? 'parar' : 'tocar'} /> {on ? 'Parar' : 'Tocar'}</button>
+        <button className="btn" onClick={toggle}><Glyph name={on ? 'parar' : 'tocar'} /> {on ? 'Parar' : 'Tocar'}</button>
         <button className="btn btn-line" onClick={() => setBpm(Math.min(220, bpm + 5))}>Mais 5</button>
       </div>
       <div className="row">

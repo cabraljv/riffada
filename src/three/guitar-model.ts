@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import type { Guitar } from '../data/rewards'
 import { extrude, roundedPolygon, splineShape, type P } from './geometry'
@@ -173,6 +174,7 @@ export function buildGuitar(spec: Guitar): { group: THREE.Group; strings: String
   add(new THREE.SphereGeometry(0.045, 16, 12), bone, def.toggle[0] - 0.03, def.toggle[1] + 0.0, 0.03)
   add(cyl(0.09, 0.05, 6), chrome, ...def.jack, -0.17).rotation.x = Math.PI / 2
 
+  const fixed = new Set<THREE.Object3D>()
   // Cordas: a parte que vibra é deformada no shader.
   const strings: StringMesh[] = []
   const radii = [0.0165, 0.0145, 0.012, 0.0095, 0.0075, 0.0065]
@@ -199,6 +201,7 @@ export function buildGuitar(spec: Guitar): { group: THREE.Group; strings: String
     const m = add(geo, mat, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize())
     m.frustumCulled = false
+    fixed.add(m)
     strings.push({ uniforms })
 
     const piece = (p: THREE.Vector3, q: THREE.Vector3) => {
@@ -211,5 +214,40 @@ export function buildGuitar(spec: Guitar): { group: THREE.Group; strings: String
     piece(a, post)
     piece(b, new THREE.Vector3(SCALE + 0.5, stringY(i, SCALE), 0))
   }
+  join(group, fixed)
   return { group, strings }
+}
+
+/** Une as peças paradas de mesmo material: de ~150 chamadas de desenho para menos de 20. */
+function join(group: THREE.Group, keep: Set<THREE.Object3D>) {
+  group.updateMatrixWorld(true)
+  const buckets = new Map<THREE.Material, THREE.BufferGeometry[]>()
+  const old: THREE.Mesh[] = []
+  group.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || keep.has(o)) return
+    old.push(o)
+    const flat = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld) as THREE.BufferGeometry
+    const parts: [THREE.Material, THREE.BufferGeometry][] = Array.isArray(o.material)
+      ? (o.geometry as THREE.BufferGeometry).groups.map((g) => {
+          const part = new THREE.BufferGeometry()
+          for (const [name, a] of Object.entries(flat.attributes) as [string, THREE.BufferAttribute][])
+            part.setAttribute(name, new THREE.BufferAttribute(a.array.slice(g.start * a.itemSize, (g.start + g.count) * a.itemSize), a.itemSize))
+          return [(o.material as THREE.Material[])[g.materialIndex ?? 0], part]
+        })
+      : [[o.material, flat]]
+    for (const [m, g] of parts) {
+      g.clearGroups()
+      buckets.set(m, [...(buckets.get(m) ?? []), g])
+    }
+  })
+  for (const o of old) {
+    o.removeFromParent()
+    o.geometry.dispose()
+  }
+  for (const [material, list] of buckets) {
+    const mesh = new THREE.Mesh(mergeGeometries(list), material)
+    list.forEach((g) => g.dispose())
+    mesh.castShadow = mesh.receiveShadow = true
+    group.add(mesh)
+  }
 }
