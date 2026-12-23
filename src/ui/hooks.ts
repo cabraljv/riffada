@@ -48,3 +48,17 @@ export function useLatest<T>(value: T) {
   })
   return ref
 }
+
+/** A tela não pode apagar com as duas mãos na guitarra. */
+export function useWakeLock(on: boolean) {
+  useEffect(() => {
+    if (!on || !navigator.wakeLock) return
+    let lock: WakeLockSentinel | null = null
+    let gone = false
+    navigator.wakeLock.request('screen').then((l) => (gone ? void l.release() : (lock = l)), () => {})
+    return () => {
+      gone = true
+      void lock?.release()
+    }
+  }, [on])
+}

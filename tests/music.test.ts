@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { chordNotes, noteMidi } from '../src/music/chart'
 import { LIBRARY, OPEN, voicingFor, voicingMidi, voicings } from '../src/music/chords'
-import { parseSheet } from '../src/music/cifra'
-import { arrange } from '../src/music/simplify'
-import { chordName, chordTones, parseChordName } from '../src/music/theory'
+import { layoutLine, parseSheet } from '../src/music/cifra'
+import { arrange, nearest } from '../src/music/simplify'
+import { chordName, chordTones, guessKey, parseChordName } from '../src/music/theory'
 import { LESSONS } from '../src/data/curriculum'
 import { SONGS } from '../src/data/songs'
 
@@ -129,8 +129,8 @@ E|-----------------|
     expect(s.lines.find((l) => l.text.startsWith('Primeira'))).toMatchObject({ chords: [{ col: 0, name: 'G' }, { col: 13, name: 'D' }] })
   })
   it('lê a tablatura no tempo certo', () => {
-    expect(s.tabs.map((t) => t.nome)).toEqual(['Tablatura'])
-    expect(parseSheet(`[Solo]\n${text.slice(text.indexOf('E|'))}`)).toMatchObject({ lines: [], tabs: [{ nome: 'Solo' }] })
+    expect(s.tabs.map((t) => t.nome)).toEqual(['Verso'])
+    expect(parseSheet(`[Solo]\n${text.slice(text.indexOf('E|'))}`)).toMatchObject({ lines: [{ kind: 'secao', text: 'Solo' }, { kind: 'tab', tab: 0 }], tabs: [{ nome: 'Solo' }] })
     const e = s.tabs[0].events
     expect(e.map((x) => [x.beat, x.notes[0].string, x.notes[0].fret])).toEqual([
       [0, 1, 7], [0.5, 1, 9], [1, 2, 7], [1.5, 2, 9], [2, 3, 9], [2.5, 3, 7], [3, 2, 9], [3.5, 2, 7],
@@ -140,6 +140,31 @@ E|-----------------|
     expect(s.tabs[0].events.map((e) => e.notes[0].finger)).toEqual([1, 3, 1, 3, 3, 1, 3, 1])
     const move = parseSheet('e|-0-3-5-8-3-|\nB|-----------|\nG|-----------|\nD|-----------|\nA|-----------|\nE|-----------|')
     expect(move.tabs[0].events.map((e) => e.notes[0].finger)).toEqual([0, 1, 3, 4, 1])
+  })
+  it('lê o formato do Cifra Club: caracteres invisíveis, partes e linhas perdidas', () => {
+    const z = '\u200b'
+    const row = (n: string, b: string) => `${n}|${b}| `
+    const block = (b: string) => ['E', 'B', 'G', 'D', 'A', 'E'].map((n, i) => row(n, i === 4 ? b : '---------')).join('\n')
+    const t = `${z}[Intro] Em  C7M  G6  D6(9)/F#\n\n${z}[Primeira Parte]\n\n${z}Em${z}       C7M\nUma linha qualquer\n\n[Tab - Solo]\n\nParte 1 de 2\n\n${row('E', '---------')}\n${block('-7-9-----')}\n\nParte 2 de 2\n\n${block('-5-3-----').replace(/\nE\|/, '\n\nE|')}`
+    const p = parseSheet(t)
+    expect(p.chords).toEqual(['Em', 'C7M', 'G6', 'D6(9)/F#'])
+    expect(p.lines.map((l) => l.text)).toEqual(['Intro', '', 'Primeira Parte', 'Uma linha qualquer', 'Solo', '', ''])
+    expect(p.tabs.map((x) => [x.nome, x.events.map((e) => e.notes[0].fret)])).toEqual([['Solo', [7, 9, 5, 3]]])
+    expect(p.tabs[0].events[2].beat).toBe(4)
+  })
+  it('lê o tom informado', () => {
+    expect(parseSheet('Tom: F#m\nEm').tom).toMatchObject({ root: 6, quality: 'm' })
+    expect(parseSheet('Tom: A (forma dos acordes no tom de G)\nCapotraste na 2ª casa\nG D').capo).toBe(2)
+    expect(parseSheet('Tomorrow never knows').tom).toBeNull()
+  })
+  it('prende cada acorde na sílaba e deixa a letra quebrar entre palavras', () => {
+    const text = 'Uma linha de teste'
+    const words = layoutLine(text, [{ col: 0, name: 'G' }, { col: 6, name: 'D' }, { col: 30, name: 'C' }, { col: 34, name: 'Am' }], 5)
+    expect(words.flat().map((u) => u.text).join('')).toBe(text)
+    expect(words.flat().flatMap((u) => (u.chord ? [[u.chord, u.index]] : []))).toEqual([['G', 5], ['D', 6], ['C', 7], ['Am', 8]])
+    const word = words.find((w) => w.some((u) => u.chord === 'D'))!
+    expect(word.map((u) => u.text.trim()).join('')).toBe('linha')
+    expect(layoutLine('', [{ col: 0, name: 'G' }, { col: 4, name: 'D' }])).toHaveLength(2)
   })
   it('não confunde letra com acorde', () => {
     const t = parseSheet('E agora eu vou\nA gente some')
@@ -155,11 +180,31 @@ describe('modo fácil', () => {
   })
   it('sem capotraste informa quanto mudou o tom', () => {
     const a = arrange(['F#m', 'D', 'A', 'E'], 'facil', { known: ['Em', 'G', 'C', 'D'], useCapo: false })
-    expect(a).toMatchObject({ capo: 0, shift: -2 })
+    expect(a).toMatchObject({ capo: 0, tom: -2 })
   })
   it('power chord mantém a tônica', () => {
     expect(arrange(['F#m', 'Bb7'], 'power', { known: [], useCapo: false }).map).toEqual({ 'F#m': 'F#5', Bb7: 'Bb5' })
     expect(arrange(['G'], 'power', { known: [], useCapo: false, sheetCapo: 2 }).map).toEqual({ G: 'A5' })
+  })
+  it('troca de tom', () => {
+    const o = { known: [], useCapo: false }
+    expect(arrange(['G', 'D/F#', 'Em'], 'original', { ...o, tom: 2 })).toMatchObject({ map: { G: 'A', 'D/F#': 'E/G#', Em: 'F#m' }, tom: 2, capo: 0 })
+    expect(arrange(['Bb7(9)'], 'original', { ...o, tom: 12 }).map).toEqual({ 'Bb7(9)': 'Bb7(9)' })
+    // Com capotraste, o tom pedido é o que soa.
+    const c = arrange(['Em', 'C', 'G', 'D'], 'facil', { known: ['Em', 'C', 'G', 'D'], useCapo: true, tom: 2 })
+    expect(c).toMatchObject({ capo: 2, tom: 2, map: { Em: 'Em' } })
+    expect(arrange(['Em'], 'facil', { ...o, tom: 1 })).toMatchObject({ map: { Em: 'Fm' }, tom: 1 })
+    expect([-7, -5, 6, 7, 12].map(nearest)).toEqual([5, -5, 6, -5, 0])
+  })
+  it('acha o tom pelos acordes', () => {
+    const k = (s: string) => chordName(guessKey(s.split(' '))!)
+    expect(k('G D Em C')).toBe('G')
+    expect(k('Am F C G Am')).toBe('Am')
+    expect(k('Em C G D')).toBe('Em')
+    expect(k('A D E A')).toBe('A')
+    expect(k('Dm Bb F C')).toBe('Dm')
+    expect(k('Am Dm E7 Am')).toBe('Am')
+    expect(guessKey([])).toBeNull()
   })
   it('chordNotes não inclui cordas mudas', () => expect(chordNotes('D')).toHaveLength(4))
 })

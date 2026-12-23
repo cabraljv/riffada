@@ -2,13 +2,9 @@ import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import type { Guitar } from '../data/rewards'
 import type { Spot } from '../data/types'
+import { FINGER_COLORS, type Marker, type Marks } from '../ui/fingers'
 import { disposeTree } from './geometry'
 import { buildGuitar, FRETS, fretX, pressX, SCALE, stringY, STRING_Z, type StringMesh } from './guitar-model'
-
-export const FINGER_COLORS = ['#efe7d2', '#ffc629', '#f0453a', '#9b6bff', '#2cc5a5']
-
-export type Marker = { string: number; fret: number; finger: number }
-export type Marks = { notes: Marker[]; muted?: number[]; next?: Marker[]; barre?: { fret: number; from: number; to: number; finger: number } }
 
 type Region = { x0: number; x1: number; y: number; h: number; pitch: number; yaw: number; roll?: number; anchor?: boolean }
 type Pop = { obj: THREE.Object3D; born: number; dying: number; key: string }
@@ -73,7 +69,11 @@ export class GuitarScene {
   private last = 0
   private visible = true
   private snap = true
+  private aimed = false
   private flip = 1
+  private settled = true
+  private ratio = Math.min(devicePixelRatio, 2)
+  private slow = 0
   private marks: Marks = { notes: [] }
   private gesture: { mode: 'rodar' | 'tocar'; x: number; y: number; id: number; sy: number } | null = null
   private cleanups: (() => void)[] = []
@@ -82,10 +82,12 @@ export class GuitarScene {
 
   constructor(private canvas: HTMLCanvasElement, private reduced: boolean) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+    this.renderer.setPixelRatio(this.ratio)
     this.renderer.toneMapping = THREE.NeutralToneMapping
     this.renderer.toneMappingExposure = 0.95
     this.renderer.shadowMap.enabled = true
+    // A sombra só muda quando um dedo entra, sai ou a guitarra troca.
+    this.renderer.shadowMap.autoUpdate = false
     const pm = new THREE.PMREMGenerator(this.renderer)
     this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture
     this.scene.environmentIntensity = 0.42
@@ -134,6 +136,7 @@ export class GuitarScene {
     this.model = group
     this.strings = strings
     this.root.add(group)
+    this.renderer.shadowMap.needsUpdate = true
     this.wake()
   }
 
@@ -279,6 +282,8 @@ export class GuitarScene {
   }
 
   private aim(r: Region) {
+    // O primeiro enquadramento é direto; só os seguintes viajam.
+    if (!this.aimed) this.snap = this.aimed = true
     this.region = r
     this.drag.yaw = this.drag.pitch = 0
     this.fit()
@@ -332,11 +337,23 @@ export class GuitarScene {
     }
   }
 
+  /** Aparelho que não acompanha ganha uma imagem menos densa em vez de engasgar. */
+  private adapt(dt: number) {
+    this.slow = dt > 0.028 ? this.slow + 1 : Math.max(0, this.slow - 0.5)
+    if (this.slow < 24 || this.ratio <= 0.75) return
+    this.slow = 0
+    this.ratio = Math.max(0.75, this.ratio * 0.75)
+    this.renderer.setPixelRatio(this.ratio)
+    const el = this.canvas.parentElement!
+    this.renderer.setSize(el.clientWidth, el.clientHeight, false)
+  }
+
   private frame = (t: number) => {
     this.raf = 0
     const dt = Math.min(0.05, Math.max(0.001, (t - this.last) / 1000))
     this.last = t
     let busy = false
+    this.adapt(dt)
 
     const k = 1 - Math.exp(-dt * 5.5)
     for (const p of ['x', 'y', 'dist', 'pitch', 'yaw', 'roll', 'shift'] as const) {
@@ -367,6 +384,9 @@ export class GuitarScene {
     }
 
     const now = t / 1000
+    const moving = this.pops.some((p) => p.dying || now - p.born < 0.6)
+    if (moving || this.settled !== moving) this.renderer.shadowMap.needsUpdate = true
+    this.settled = moving
     this.pops = this.pops.filter((p) => {
       if (p.dying) {
         const s = 1 - (now - p.dying) / 0.12

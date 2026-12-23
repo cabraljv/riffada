@@ -1,8 +1,11 @@
 import { LESSONS } from '../data/curriculum'
+import type { AudioInput } from '../audio/mic'
+import type { Mode } from '../ui/hud/types'
 
+export type Versao = 'facil' | 'power' | 'original'
 export type LessonRecord = { status: 'feita' | 'sabia'; palhetas: number; em: number }
 export type ChordRecord = { nivel: number; ultimo: number }
-export type ImportedSong = { id: string; titulo: string; artista: string; texto: string; bpm: number; batida: string; tempos: number; em: number }
+export type ImportedSong = { id: string; titulo: string; artista: string; texto: string; bpm: number; batida: string; tempos: number; em: number; versao?: Versao; tom?: number | null; letra?: number }
 
 export type Save = {
   v: 1
@@ -15,16 +18,22 @@ export type Save = {
   metas: Record<string, true>
   trofeus: Record<string, number>
   musicas: ImportedSong[]
+  teoria: Record<string, { palhetas: number; em: number }>
   setlist: { dia: string; feitos: string[] }
   guitarra: string
   canhoto: boolean
   capo: boolean
   meta: number
+  /** Aparelho de onde vem o som da guitarra. id vazio é o padrão do sistema. */
+  entrada: AudioInput
+  /** Guitarra ligada por cabo: o app pode tocar a guia sem se ouvir. */
+  cabo: boolean
+  avaliar: Mode
 }
 
 export const EMPTY: Save = {
   v: 1, comecou: false, lessons: {}, chords: {}, trocas: {}, fas: 0, dias: {}, metas: {}, trofeus: {},
-  musicas: [], setlist: { dia: '', feitos: [] }, guitarra: 'sangria', canhoto: false, capo: false, meta: 15,
+  musicas: [], teoria: {}, setlist: { dia: '', feitos: [] }, guitarra: 'sangria', canhoto: false, capo: false, meta: 15, entrada: { id: '', nome: '' }, cabo: false, avaliar: 'livre',
 }
 
 const DAY = 86_400_000

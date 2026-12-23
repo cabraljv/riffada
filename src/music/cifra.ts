@@ -1,13 +1,16 @@
 import type { ChartEvent } from './chart'
-import { parseChordName } from './theory'
+import { parseChordName, type Chord } from './theory'
 
 export type ChordMark = { col: number; name: string }
 export type SheetLine =
   | { kind: 'secao'; text: string }
   | { kind: 'letra'; text: string; chords: ChordMark[] }
+  /** Trecho de tablatura; `tab` é a posição em `tabs`. */
+  | { kind: 'tab'; text: string; tab: number; rows: string[] }
 export type TabBlock = { events: ChartEvent[]; beats: number }
 export type NamedTab = TabBlock & { nome: string }
-export type Sheet = { lines: SheetLine[]; tabs: NamedTab[]; capo: number; chords: string[] }
+/** `tom` é o tom que soa na gravação, em semitons a partir de Dó, quando o texto informa. */
+export type Sheet = { lines: SheetLine[]; tabs: NamedTab[]; capo: number; chords: string[]; tom: Chord | null }
 
 const NOISE = /^(\(?\d+x\)?|x\d+|\||\|\||\/|-|–|\(|\)|%|\.\.\.)$/i
 const strip = (t: string) => t.replace(/^[([|]+/, '').replace(/[|\]]+$/, '').replace(/^([^(]*)\)+$/, '$1')
@@ -23,7 +26,7 @@ function chordMarks(line: string): ChordMark[] | null {
   return marks.length ? marks : null
 }
 
-const TAB_LINE = /^\s*(?:[eEBGDAb][#b]?)?\s*[|:]?[-0-9hpbrstvxX~/\\|().^=*<> ]*-[-0-9hpbrstvxX~/\\|().^=*<> ]*$/
+const TAB_LINE = /^\s*(?:[eEBGDAb][#b]?)?\s*[|:]?[-0-9hpbrstvxX~/\\|().^=*<>¼½¾ ]*-[-0-9hpbrstvxX~/\\|().^=*<>¼½¾ ]*$/
 const isTabLine = (l: string) => TAB_LINE.test(l) && (l.match(/-/g)?.length ?? 0) >= 4
 
 /** Escolhe os dedos como a mão faria: fica numa posição de quatro casas e só anda quando precisa. */
@@ -39,6 +42,8 @@ function finger(chords: number[][]): number[][] {
     return frets.map((f) => (f === 0 ? 0 : Math.min(4, f - pos + 1)))
   })
 }
+
+const tabName = (t: string) => t.replace(/^(tab|dedilhado|tablatura)\s*[-–:]\s*/i, '')
 
 /** Seis linhas de tablatura (Mi agudo em cima) viram eventos; o menor espaço entre notas vale meio tempo. */
 export function parseTab(rows: string[]): TabBlock {
@@ -88,11 +93,42 @@ export function parseTab(rows: string[]): TabBlock {
   return { events, beats: Math.ceil((last.beat + last.dur) / 4) * 4 }
 }
 
+/** Junta as seis linhas de um trecho, mesmo com uma linha vazia perdida no meio. */
+function takeTab(src: string[], from: number): { rows: string[]; end: number } | null {
+  if (!isTabLine(src[from])) return null
+  const rows: string[] = []
+  let i = from
+  for (; i < src.length && rows.length < 6; i++) {
+    if (isTabLine(src[i])) {
+      // Duas linhas "E" no começo: a primeira sobrou de outro trecho.
+      if (rows.length === 1 && /^\s*E/i.test(rows[0]) && /^\s*E/i.test(src[i])) rows.pop()
+      rows.push(src[i])
+    } else if (src[i].trim() || !isTabLine(src[i + 1] ?? '')) break
+  }
+  return rows.length === 6 ? { rows, end: i - 1 } : null
+}
+
 export function parseSheet(input: string): Sheet {
-  const src = input.replace(/\r/g, '').replace(/\t/g, '    ').replace(/ /g, ' ').split('\n')
+  // O Cifra Club espalha espaços de largura zero pelo texto.
+  const src = input.replace(/[\u200b-\u200d\u2060\ufeff\u00ad\r]/g, '').replace(/\t/g, '    ').replace(/ /g, ' ').split('\n')
   const lines: SheetLine[] = []
   const tabs: NamedTab[] = []
   let title = ''
+  let fresh = true
+  let tom: Chord | null = null
+  /** Trechos seguidos da mesma seção ("Parte 1 de 3") são uma tablatura só. */
+  const addTab = (b: TabBlock) => {
+    const prev = tabs[tabs.length - 1]
+    if (prev && !fresh) {
+      prev.events.push(...b.events.map((e) => ({ ...e, beat: e.beat + prev.beats })))
+      prev.beats += b.beats
+      return
+    }
+    const nome = title || 'Tablatura'
+    const same = tabs.filter((t) => t.nome === nome || t.nome.startsWith(`${nome} `)).length
+    tabs.push({ ...b, nome: same ? `${nome} ${same + 1}` : nome })
+    fresh = false
+  }
   let capo = 0
   let pending: ChordMark[] | null = null
   const flush = () => {
@@ -101,31 +137,35 @@ export function parseSheet(input: string): Sheet {
   }
   for (let i = 0; i < src.length; i++) {
     const line = src[i]
-    if (i + 5 < src.length && src.slice(i, i + 6).every(isTabLine)) {
+    const tab = takeTab(src, i)
+    if (tab) {
       flush()
-      const block = parseTab(src.slice(i, i + 6))
-      // Um título logo acima da tablatura é o nome dela, não uma parte da letra.
-      const last = lines[lines.length - 1]
-      if (last?.kind === 'secao') {
-        title = last.text
-        lines.pop()
+      const block = parseTab(tab.rows)
+      if (block.events.length) {
+        addTab(block)
+        lines.push({ kind: 'tab', text: '', tab: tabs.length - 1, rows: tab.rows })
       }
-      const same = tabs.filter((t) => t.nome.replace(/ \d+$/, '') === (title || 'Tablatura')).length
-      if (block.events.length) tabs.push({ ...block, nome: `${title || 'Tablatura'}${same ? ` ${same + 1}` : ''}` })
-      i += 5
+      i = tab.end
       continue
     }
+    if (isTabLine(line)) continue
     const cap = /capo(?:traste)?\D{0,20}(\d{1,2})/i.exec(line)
     if (cap) {
       capo = Math.min(11, Number(cap[1]))
       continue
     }
-    if (/^\s*(tom|key|afinação|tuning)\s*:/i.test(line)) continue
+    const key = /^\s*(?:tom|key)\s*:\s*([A-G][#b]?m?)\b/i.exec(line)
+    if (key) {
+      tom = parseChordName(key[1][0].toUpperCase() + key[1].slice(1))
+      continue
+    }
+    if (/^\s*(tom|afinação|tuning)\s*:/i.test(line) || /^\s*parte \d+ de \d+\s*$/i.test(line)) continue
     const sec = /^\s*\[([^\]]+)\]\s*(.*)$/.exec(line)
     if (sec && !parseChordName(sec[1])) {
       flush()
-      title = ''
-      lines.push({ kind: 'secao', text: sec[1].trim() })
+      title = tabName(sec[1].trim())
+      fresh = true
+      lines.push({ kind: 'secao', text: title })
       const inline = chordMarks(sec[2])
       if (inline) lines.push({ kind: 'letra', text: '', chords: inline })
       continue
@@ -136,6 +176,9 @@ export function parseSheet(input: string): Sheet {
       pending = marks
       continue
     }
+    // Copiar a página inteira traz menus e rodapé: ficam de fora.
+    if (/^\s*(composição de|colaboração e revisão|enviar cifra|dúvidas\?|comentários|mais acessados)/i.test(line) && lines.length > 4) break
+    if (/^\s*capotraste\b/i.test(line) || /\(cifra verificada\)/i.test(line)) continue
     if (!line.trim()) {
       flush()
       continue
@@ -147,5 +190,49 @@ export function parseSheet(input: string): Sheet {
   }
   flush()
   const chords = [...new Set(lines.flatMap((l) => (l.kind === 'letra' ? l.chords.map((c) => c.name) : [])))]
-  return { lines, tabs, capo, chords }
+  // Título que ficou sem nada embaixo não ajuda ninguém.
+  const full = lines.filter((l, i) => l.kind !== 'secao' || (lines[i + 1] && lines[i + 1].kind !== 'secao'))
+  return { lines: full, tabs, capo, chords, tom }
+}
+
+export type Unit = { chord?: string; index?: number; text: string }
+/**
+ * Divide a linha em palavras com os acordes presos na sílaba certa.
+ * Assim a letra pode quebrar de linha em tela estreita sem perder o lugar do acorde.
+ */
+export function layoutLine(text: string, chords: ChordMark[], from = 0): Unit[][] {
+  const cuts = [...new Set([0, ...chords.map((c) => Math.min(c.col, text.length)), text.length])].sort((a, b) => a - b)
+  const units: Unit[] = []
+  for (let i = 0; i < cuts.length; i++) {
+    const at = cuts[i]
+    const here = chords.map((c, k) => ({ c, k })).filter(({ c }) => Math.min(c.col, text.length) === at)
+    // Vários acordes no mesmo ponto (depois do fim da letra): um espaço para cada.
+    here.slice(0, -1).forEach(({ c, k }) => units.push({ chord: c.name, index: from + k, text: '' }))
+    const last = here[here.length - 1]
+    const piece = text.slice(at, cuts[i + 1] ?? at)
+    if (last || piece) units.push({ ...(last ? { chord: last.c.name, index: from + last.k } : {}), text: piece })
+  }
+  // Separa em grupos que não podem quebrar no meio.
+  const words: Unit[][] = [[]]
+  for (const u of units) {
+    const parts = u.text.match(/\s*\S+|\s+$/g) ?? ['']
+    parts.forEach((p, k) => {
+      const lead = /^\s*/.exec(p)![0]
+      if (lead && words[words.length - 1].length) {
+        // O espaço fica com a palavra anterior; a nova palavra começa um grupo.
+        const group = words[words.length - 1]
+        if (k === 0 && u.chord) {
+          words.push([{ ...u, text: p }])
+          return
+        }
+        group[group.length - 1].text += lead
+        words.push([])
+        if (p.trim()) words[words.length - 1].push({ text: p.slice(lead.length) })
+        return
+      }
+      words[words.length - 1].push(k === 0 ? { ...u, text: p } : { text: p })
+    })
+    if (!u.text && u.chord) words.push([])
+  }
+  return words.filter((w) => w.length)
 }

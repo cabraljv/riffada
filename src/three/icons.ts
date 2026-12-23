@@ -659,6 +659,55 @@ export const ICONS: Record<IconName, IconDef> = {
       }
     }, dur: 1.6,
   },
+  piano: {
+    build(k) {
+      const g = k.group({ rot: [0.62, -0.12, 0] })
+      k.box(2.25, 0.34, 1.5, mat(C.sangue), { at: [0, -0.2, -0.1], in: g }, 0.1)
+      k.box(2.25, 0.5, 0.4, mat(C.preto), { at: [0, 0.05, -0.75], in: g }, 0.1)
+      const white = Array.from({ length: 7 }, (_, i) => k.box(0.275, 0.16, 1.08, mat(C.osso), { at: [-0.87 + i * 0.29, 0.06, 0.02], in: g }, 0.035))
+      const black = [0, 1, 3, 4, 5].map((i) => k.box(0.17, 0.18, 0.62, mat(C.preto), { at: [-0.725 + i * 0.29, 0.2, -0.2], in: g }, 0.035))
+      return (t) => {
+        white.forEach((w, i) => (w.position.y = 0.06 - 0.09 * fade(span(t, i * 0.09, 0.3 + i * 0.09))))
+        black.forEach((w, i) => (w.position.y = 0.2 - 0.06 * fade(span(t, 0.1 + i * 0.12, 0.35 + i * 0.12))))
+      }
+    }, dur: 1.5, zoom: 0.95,
+  },
+  relogio: {
+    build(k) {
+      const g = k.group({ rot: [0, -0.2, 0] })
+      k.cyl(1.05, 0.24, mat(C.roxo), { rot: [Math.PI / 2, 0, 0], in: g }, 1.05, 56)
+      k.cyl(0.88, 0.05, mat(C.osso), { at: [0, 0, 0.12], rot: [Math.PI / 2, 0, 0], in: g }, 0.88, 56)
+      const cols = [C.sangue, C.preto, C.enxofre]
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2
+        k.ball(i % 4 === 0 ? 0.115 : 0.06, mat(i % 4 === 0 ? cols[i / 4] : C.grafite), { at: [Math.sin(a) * 0.7, Math.cos(a) * 0.7, 0.17], in: g })
+      }
+      const hand = k.group({ at: [0, 0, 0.2], in: g })
+      k.box(0.08, 0.62, 0.05, mat(C.sangue), { at: [0, 0.27, 0], in: hand }, 0.02)
+      k.cyl(0.1, 0.08, mat(C.preto), { rot: [Math.PI / 2, 0, 0], in: hand })
+      return (t) => (hand.rotation.z = -Math.floor(ease(t) * 12.001) * (Math.PI / 6))
+    }, dur: 1.9, zoom: 0.95,
+  },
+  diapasao: {
+    build(k) {
+      const g = k.group({ at: [0, -0.1, 0], rot: [0, -0.3, 0.22] })
+      const steel = mat(C.aco, 'metal')
+      const arms = [-1, 1].map((s) => {
+        const a = k.group({ at: [s * 0.32, -0.1, 0], in: g })
+        k.box(0.17, 1.25, 0.2, steel, { at: [0, 0.6, 0], in: a }, 0.05)
+        return a
+      })
+      k.ring(0.32, 0.095, steel, { at: [0, -0.1, 0], rot: [0, 0, Math.PI], in: g }, Math.PI)
+      k.cyl(0.085, 0.62, steel, { at: [0, -0.7, 0], in: g })
+      k.ball(0.16, mat(C.sangue), { at: [0, -1.02, 0], in: g })
+      return (t) => {
+        const w = 0.05 * wobble(t, 12)
+        arms[0].rotation.z = w
+        arms[1].rotation.z = -w
+        g.scale.setScalar(1 + 0.05 * fade(span(t, 0, 0.3)))
+      }
+    }, dur: 1.4,
+  },
   ferrugem: {
     build(k) {
       const g = k.group({ rot: [0, -0.35, 0] })

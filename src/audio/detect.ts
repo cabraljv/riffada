@@ -40,7 +40,7 @@ export function detectPitch(x: Float32Array, rate: number): { freq: number; clar
 }
 
 /** Módulo do espectro com janela de Hann. O tamanho precisa ser potência de 2. */
-export function spectrum(x: Float32Array): Float32Array {
+export function spectrum(x: Float32Array, hann = true): Float32Array {
   const n = x.length
   const re = new Float32Array(n)
   const im = new Float32Array(n)
@@ -48,7 +48,7 @@ export function spectrum(x: Float32Array): Float32Array {
   for (let i = 0; i < n; i++) {
     let r = 0
     for (let b = 0; b < bits; b++) r |= ((i >> b) & 1) << (bits - 1 - b)
-    re[r] = x[i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1)))
+    re[r] = hann ? x[i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1))) : x[i]
   }
   for (let size = 2; size <= n; size *= 2) {
     const half = size / 2
@@ -71,9 +71,9 @@ export function spectrum(x: Float32Array): Float32Array {
 }
 
 /** Energia por nota (C a B), só dos picos do espectro, normalizada. */
-export function chroma(x: Float32Array, rate: number): Float32Array {
-  const mag = spectrum(x)
-  const hz = rate / x.length
+export const chroma = (x: Float32Array, rate: number) => chromaOf(spectrum(x), rate / x.length)
+
+export function chromaOf(mag: Float32Array, hz: number): Float32Array {
   const out = new Float32Array(12)
   const lo = Math.ceil(75 / hz)
   const hi = Math.min(mag.length - 2, Math.floor(1000 / hz))
@@ -122,4 +122,141 @@ export function noteDistance(freq: number, midi: number): number {
   const diff = freqToMidi(freq) - midi
   const folded = Math.abs(((diff % 12) + 18) % 12 - 6)
   return Math.abs(diff) <= 12.6 ? folded : 12
+}
+
+/**
+ * Percebe cada palhetada. O volume sozinho não basta: com distorção ele quase não muda,
+ * então também olha quanto o espectro ganhou de energia nova desde o quadro anterior.
+ */
+export class OnsetDetector {
+  private slow = 0
+  private last = -1
+  private prev: Float32Array | null = null
+  private mean = 0
+  private dev = 0
+  private armed = true
+
+  /** `block` são as 1024 amostras mais recentes. */
+  feed(block: Float32Array, at: number): boolean {
+    const level = rms(block)
+    const mag = spectrum(block)
+    let flux = 0
+    let total = 0
+    const top = Math.min(mag.length, 220)
+    for (let i = 2; i < top; i++) {
+      const v = Math.log1p(mag[i] * 4)
+      if (this.prev) flux += Math.max(0, v - this.prev[i])
+      total += v
+      mag[i] = v
+    }
+    this.prev = mag
+    const rel = total > 1 ? flux / total : 0
+    const loud = level > 0.006
+    const rise = level > this.slow * 1.55
+    const burst = rel > Math.max(0.16, this.mean + 3.2 * this.dev)
+    const hit = loud && this.armed && at - this.last > 0.085 && (burst || (rise && rel > 0.1))
+    if (hit) {
+      this.last = at
+      this.armed = false
+    } else if (rel < Math.max(0.12, this.mean + this.dev)) this.armed = true
+    const err = Math.abs(rel - this.mean)
+    this.mean += (Math.min(rel, 0.3) - this.mean) * 0.08
+    this.dev += (Math.min(err, 0.2) - this.dev) * 0.08
+    this.slow += (level - this.slow) * (level > this.slow ? 0.5 : 0.12)
+    return hit
+  }
+}
+
+const FFT = 8192
+/** Espectro de um trecho de qualquer tamanho até 8192, na mesma escala para poder comparar. */
+export function snapshot(x: Float32Array): Float32Array {
+  const pad = new Float32Array(FFT)
+  const n = Math.min(FFT, x.length)
+  const from = x.length - n
+  for (let i = 0; i < n; i++) pad[i] = (x[from + i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1))) * 4) / n
+  return spectrum(pad, false)
+}
+
+/** Quanta energia existe na série harmônica da nota, tolerando ±20 centésimos de afinação. */
+export function salience(mag: Float32Array, rate: number, midi: number): number {
+  let best = 0
+  for (const cents of [-20, 0, 20]) {
+    const f0 = (440 * 2 ** ((midi + cents / 100 - 69) / 12) * FFT) / rate
+    let s = 0
+    for (let h = 1; h <= 9; h++) {
+      const at = f0 * h
+      const i = Math.floor(at)
+      if (i + 1 >= mag.length) break
+      const v = mag[i] + (mag[i + 1] - mag[i]) * (at - i)
+      s += Math.sqrt(Math.max(0, v)) / h ** 0.35
+    }
+    best = Math.max(best, s)
+  }
+  return best
+}
+
+/** Quanto a nota esperada precisa superar as vizinhas. */
+const CLEAR = 1.12
+/** Só o que apareceu de novo entre dois espectros. */
+export const gained = (before: Float32Array, after: Float32Array) => after.map((v, i) => Math.max(0, v - before[i] * 1.05))
+export const SNAP = FFT
+
+const LOW = 38
+const HIGH = 88
+/**
+ * Qual nota acabou de nascer? Subtrai o que já soava antes da palhetada, para que
+ * cordas ainda vibrando não confundam. Devolve null se quase nada mudou.
+ */
+export function newborn(before: Float32Array, after: Float32Array, rate: number, expected: number, repeated: boolean): { ok: boolean; midi: number } | null {
+  const diff = gained(before, after)
+  const energy = (m: Float32Array) => m.reduce((s, v) => s + v * v, 0)
+  const total = energy(after)
+  if (total < 1e-7) return null
+  const fresh = energy(diff) / total
+  const near = (m: Float32Array) => {
+    const own = salience(m, rate, expected)
+    let rival = 0
+    for (let d = -6; d <= 6; d++) if (d) rival = Math.max(rival, salience(m, rate, expected + d))
+    return own / (rival || 1e-9)
+  }
+  // Repetir a mesma nota quase não cria energia nova: aí vale o que está soando.
+  if (fresh < 0.08) return repeated && near(after) > CLEAR ? { ok: true, midi: expected } : null
+  if (near(diff) > CLEAR) return { ok: true, midi: expected }
+  let midi = expected
+  let top = 0
+  for (let m = LOW; m <= HIGH; m++) {
+    const s = salience(diff, rate, m)
+    if (s > top) {
+      top = s
+      midi = m
+    }
+  }
+  return { ok: ((midi - expected) % 12 + 12) % 12 === 0, midi }
+}
+
+/** Confere uma nota por vez, mesmo com as outras cordas ainda soando. */
+export class NoteEar {
+  private born = -1
+  private before: Float32Array | null = null
+  private votes = 0
+  private last = ''
+
+  feed(f: { samples: Float32Array; rate: number; onset: boolean; at: number }, expected: number): { ok: boolean; midi: number } | null {
+    if (f.onset) {
+      this.born = f.at
+      this.before = snapshot(f.samples.subarray(0, f.samples.length - Math.round(f.rate * 0.028)))
+      this.votes = 0
+    }
+    const since = f.at - this.born
+    if (!this.before || since < 0.09 || since > 0.6) return null
+    const span = Math.min(f.samples.length, Math.round(since * f.rate))
+    const n = newborn(this.before, snapshot(f.samples.subarray(f.samples.length - span)), f.rate, expected, true)
+    if (!n) return null
+    const key = n.ok ? 'ok' : String(n.midi % 12)
+    this.votes = key === this.last ? this.votes + 1 : 1
+    this.last = key
+    if (this.votes < 3) return null
+    this.before = null
+    return n
+  }
 }

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { mic } from './audio/mic'
 import { rankFor } from './data/rewards'
 import type { IconName } from './data/types'
 import { Chords } from './pages/Chords'
@@ -6,6 +7,7 @@ import { LessonPage } from './pages/LessonPage'
 import { Onboarding } from './pages/Onboarding'
 import { Practice, PracticeTool } from './pages/Practice'
 import { ImportSong, MySong, SongPage, Songs } from './pages/Songs'
+import { ScaleLab, Theory, TheoryLessonPage } from './pages/Theory'
 import { Tour } from './pages/Tour'
 import { Vest } from './pages/Vest'
 import { href, useRoute } from './router'
@@ -17,6 +19,7 @@ const NAV: { rota: string; nome: string; icon: IconName }[] = [
   { rota: '', nome: 'Turnê', icon: 'van' },
   { rota: 'treino', nome: 'Treino', icon: 'metronomo' },
   { rota: 'musicas', nome: 'Músicas', icon: 'vinil' },
+  { rota: 'teoria', nome: 'Teoria', icon: 'piano' },
   { rota: 'acordes', nome: 'Acordes', icon: 'braco' },
   { rota: 'colete', nome: 'Colete', icon: 'colete' },
 ]
@@ -68,6 +71,7 @@ function Page({ route }: { route: string[] }) {
     if (b === 'minha') return <MySong key={c} id={c} />
     return <SongPage key={b} id={b} />
   }
+  if (a === 'teoria') return b === 'laboratorio' ? <ScaleLab /> : <Theory />
   if (a === 'acordes') return <Chords name={b || undefined} />
   if (a === 'colete') return <Vest />
   return <Tour />
@@ -76,7 +80,10 @@ function Page({ route }: { route: string[] }) {
 export function App() {
   const route = useRoute()
   const started = useStore((s) => s.comecou)
+  const input = useStore((s) => s.entrada)
+  useEffect(() => void mic.select(input.id ? input : null).catch(() => {}), [input])
   if (!started) return <main className="bare"><Onboarding /></main>
+  if (route[0] === 'teoria' && route[1] && route[1] !== 'laboratorio') return <><main className="bare"><TheoryLessonPage key={route[1]} id={route[1]} /></main><Notices /></>
   if (route[0] === 'licao') return <><main className="bare"><LessonPage key={route[1]} id={route[1]} /></main><Notices /></>
   return (
     <div className="shell">

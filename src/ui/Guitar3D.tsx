@@ -5,7 +5,8 @@ import type { Spot } from '../data/types'
 import { chordNotes, type Note } from '../music/chart'
 import { voicingFor } from '../music/chords'
 import { useStore } from '../state/store'
-import { GuitarScene, type Marks } from '../three/guitar-scene'
+import type { GuitarScene } from '../three/guitar-scene'
+import type { Marks } from './fingers'
 import { Glyph } from './Glyph'
 import { useLatest, useReducedMotion } from './hooks'
 
@@ -51,7 +52,7 @@ const VIEWS: { spot: Spot; nome: string }[] = [
 
 export function Guitar3D({ marks, spot = 'mao', frets, guides = true, views = false, guitar, hold = false, onTap, ref, label }: Props) {
   const box = useRef<HTMLDivElement>(null)
-  const scene = useRef<GuitarScene>(null)
+  const [scene, setScene] = useState<GuitarScene | null>(null)
   const reduced = useReducedMotion()
   const left = useStore((s) => s.canhoto)
   const owned = useStore((s) => s.guitarra)
@@ -63,42 +64,46 @@ export function Guitar3D({ marks, spot = 'mao', frets, guides = true, views = fa
   useEffect(() => {
     // O canvas nasce aqui porque um contexto WebGL descartado não pode ser reaproveitado.
     const canvas = document.createElement('canvas')
-    box.current!.append(canvas)
-    let s: GuitarScene
-    try {
+    const host = box.current!
+    let s: GuitarScene | null = null
+    let gone = false
+    // O three.js chega depois da primeira pintura da página.
+    import('../three/guitar-scene').then(({ GuitarScene }) => {
+      if (gone) return
+      host.append(canvas)
       s = new GuitarScene(canvas, reduced)
-    } catch {
+      s.onPluck = (string, fret, isTap) => {
+        engine.pluck(string, fret, { vel: 0.6 })
+        s?.pluck(string, fret)
+        if (isTap) tap.current?.(string, fret)
+      }
+      setScene(s)
+    }).catch(() => {
       canvas.remove()
-      setBroken(true)
-      return
-    }
-    scene.current = s
-    s.onPluck = (string, fret, isTap) => {
-      engine.pluck(string, fret, { vel: 0.6 })
-      s.pluck(string, fret)
-      if (isTap) tap.current?.(string, fret)
-    }
+      if (!gone) setBroken(true)
+    })
     return () => {
-      s.dispose()
+      gone = true
+      s?.dispose()
       canvas.remove()
-      scene.current = null
+      setScene(null)
     }
   }, [reduced, tap])
 
-  useEffect(() => scene.current?.setGuitar(GUITARS.find((g) => g.id === id) ?? GUITARS[0]), [id, reduced])
-  useEffect(() => scene.current?.setLeftHanded(left), [left, reduced])
-  useEffect(() => scene.current?.setGuides(guides), [guides, reduced])
-  useEffect(() => scene.current?.setMarks(marks ?? { notes: [] }), [marks, reduced])
+  useEffect(() => scene?.setGuitar(GUITARS.find((g) => g.id === id) ?? GUITARS[0]), [id, scene])
+  useEffect(() => scene?.setLeftHanded(left), [left, scene])
+  useEffect(() => scene?.setGuides(guides), [guides, scene])
+  useEffect(() => scene?.setMarks(marks ?? { notes: [] }), [marks, scene])
   useEffect(() => setView(null), [spot])
   const [a, b] = frets ?? [0, 0]
-  useEffect(() => scene.current?.focus(view ?? spot, a ? [a, b] : undefined), [view, spot, a, b, reduced, left])
+  useEffect(() => scene?.focus(view ?? spot, a ? [a, b] : undefined), [view, spot, a, b, scene, left])
 
   useImperativeHandle(ref, () => ({
     strum: (notes, sound = false) => {
       if (sound) engine.strum(notes)
-      notes.forEach((n, i) => setTimeout(() => scene.current?.pluck(n.string, n.fret), i * 11))
+      notes.forEach((n, i) => setTimeout(() => scene?.pluck(n.string, n.fret), i * 11))
     },
-  }), [])
+  }), [scene])
 
   return (
     <div className="guitar3d">

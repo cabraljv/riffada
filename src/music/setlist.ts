@@ -1,8 +1,9 @@
 import { SONGS, type Song } from '../data/songs'
+import { THEORY } from '../data/teoria'
 import { rustyChords, type Save } from '../state/progress'
 import { chordChart, uniqueChords, type Chart } from './chart'
 
-export type SetItem = { id: string; titulo: string; texto: string; minutos: number; rota: string[]; icon: 'afinador' | 'aranha' | 'ferrugem' | 'bateria' | 'vinil' }
+export type SetItem = { id: string; titulo: string; texto: string; minutos: number; rota: string[]; icon: 'afinador' | 'aranha' | 'ferrugem' | 'bateria' | 'vinil' | 'piano' }
 
 /** Pares que valem treinar, com os acordes que a pessoa já conhece. */
 const PAIRS: [string, string][] = [['Em', 'E'], ['E', 'Am'], ['E', 'A'], ['A', 'D'], ['Em', 'G'], ['G', 'D'], ['C', 'Am'], ['G', 'C'], ['Am', 'Dm'], ['D', 'Em'], ['E5', 'A5'], ['G5', 'C5'], ['C', 'F'], ['Bm', 'G']]
@@ -36,12 +37,14 @@ export function grooveChart(known: string[]): Chart {
 export function setlist(s: Save, day = Math.floor(Date.now() / 864e5)): SetItem[] {
   const [a, b] = pairForToday(s)
   const rusty = rustyChords(s.chords)
+  const theory = THEORY.find((l) => !s.teoria[l.id])
   const song = songForToday(Object.keys(s.chords), day)
   return [
     { id: 'afinar', titulo: 'Afinar', texto: 'Antes de qualquer nota', minutos: 1, rota: ['treino', 'afinador'], icon: 'afinador' },
     { id: 'aranha', titulo: 'Aranha', texto: 'Aquecimento, um dedo por casa', minutos: 2, rota: ['treino', 'aranha'], icon: 'aranha' },
     { id: 'troca', titulo: `Trocar ${a} e ${b}`, texto: rusty.includes(a) || rusty.includes(b) ? 'Estão enferrujando, hora de polir' : 'Um minuto valendo recorde', minutos: 2, rota: ['treino', 'trocas', a, b], icon: 'ferrugem' },
     { id: 'batida', titulo: 'Batida com a banda', texto: 'Seus acordes, bateria e ritmo', minutos: 4, rota: ['treino', 'batida'], icon: 'bateria' },
+    ...(theory ? [{ id: 'teoria', titulo: theory.titulo, texto: 'Teoria do dia, sem a guitarra', minutos: 3, rota: ['teoria', theory.id], icon: 'piano' as const }] : []),
     { id: 'musica', titulo: song.titulo, texto: `Feche a noite com ${song.artista}`, minutos: 5, rota: ['musicas', song.id], icon: 'vinil' },
   ]
 }

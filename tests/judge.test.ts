@@ -1,51 +1,120 @@
 import { describe, expect, it } from 'vitest'
-import { Judge, matches, type Verdict } from '../src/audio/judge'
+import { OnsetDetector } from '../src/audio/detect'
 import { pluckSamples } from '../src/audio/engine'
-import { chordChart, noteMidi, riff, type Chart, type ChartEvent } from '../src/music/chart'
+import { explain, Judge, ONSET_BACK, matches, worstSpot, type Outcome } from '../src/audio/judge'
+import { chordChart, noteMidi, riff, sliceChart, type Chart, type ChartEvent } from '../src/music/chart'
 
-const RATE = 44100
-/** Som de um evento, 170 ms depois do ataque. */
-const sound = (e: ChartEvent) => {
-  const parts = e.notes.map((n) => pluckSamples(noteMidi(n), RATE, 1))
-  return Float32Array.from({ length: 8192 }, (_, i) => parts.reduce((s, p) => s + p[400 + i], 0) / parts.length)
-}
-const spb = 0.6
-function play(c: Chart, o: { delay?: number; wrong?: boolean } = {}) {
-  const seen: Verdict[] = []
-  const at = (i: number) => c.events[i].beat * spb + 1
-  const j = new Judge(c.events, at, (_, v) => seen.push(v))
+const RATE = 48000
+type Fault = (e: ChartEvent, i: number) => { shift?: number; fret?: number; skip?: boolean }
+type Opts = { bpm?: number; drive?: number; delay?: number; noise?: number; guess?: number; fault?: Fault }
+
+/** Grava um guitarrista tocando o chart e passa a gravação pelo mesmo caminho do app, quadro a quadro. */
+function perform(c: Chart, o: Opts = {}) {
+  const spb = 60 / (o.bpm ?? c.bpm)
+  const lead = 0.5
+  const len = Math.ceil((lead + c.beats * spb + 1) * RATE)
+  const tape = new Float32Array(len)
+  const stops: { string: number; at: number }[] = []
   c.events.forEach((e, i) => {
-    const t = at(i) + (o.delay ?? 0)
-    j.onset(t)
-    const heard = o.wrong ? { ...e, notes: e.notes.map((n) => ({ ...n, fret: n.fret + 1 })) } : e
-    j.hear(sound(heard), RATE, t + 0.19)
-    j.expire(t + 0.19, 0.42)
+    const f = o.fault?.(e, i) ?? {}
+    if (f.skip) return
+    const at = Math.round((lead + e.beat * spb + (o.delay ?? 0) + (f.shift ?? 0)) * RATE)
+    e.notes.forEach((n, k) => stops.push({ string: n.string, at: at + k * 480 }))
   })
-  j.expire(Infinity)
-  return { j, seen }
+  const until = (string: number, at: number) => Math.min(...stops.filter((s) => s.string === string && s.at > at).map((s) => s.at), len)
+  c.events.forEach((e, i) => {
+    const f = o.fault?.(e, i) ?? {}
+    if (f.skip) return
+    const at = Math.round((lead + e.beat * spb + (o.delay ?? 0) + (f.shift ?? 0)) * RATE)
+    e.notes.forEach((n, k) => {
+      const s = pluckSamples(noteMidi(n) + (f.fret ?? 0), RATE, 2.5)
+      const from = at + k * 480
+      const end = until(n.string, from)
+      const decay = e.tech === 'pm' ? 0.09 : Infinity
+      for (let j = 0; j < s.length && from + j < end; j++) tape[from + j] += (s[j] * Math.exp(-j / RATE / decay)) / Math.sqrt(e.notes.length)
+    })
+  })
+  let seed = 3
+  for (let i = 0; i < len; i++) {
+    seed = (seed * 16807) % 2147483647
+    const hiss = ((seed / 2147483647) * 2 - 1) * (o.noise ?? 0.0015)
+    tape[i] = o.drive ? Math.tanh((tape[i] + hiss) * o.drive) * 0.5 : tape[i] * 0.4 + hiss
+  }
+  const outcomes: Outcome[] = []
+  const judge = new Judge(c.events, (i) => lead + c.events[i].beat * spb, (i, r) => (outcomes[i] = r), o.guess)
+  const ear = new OnsetDetector()
+  let hits = 0
+  const hop = 1024
+  for (let end = 8192; end < len; end += hop) {
+    const at = end / RATE
+    if (ear.feed(tape.subarray(end - 1024, end), at)) {
+      hits++
+      judge.onset(at - ONSET_BACK)
+    }
+    judge.hear(tape.subarray(end - 8192, end), RATE, at)
+    judge.expire(at, 0.42)
+  }
+  judge.expire(Infinity)
+  return { judge, outcomes, hits, good: outcomes.filter((x) => x.v !== 'erro').length / outcomes.length }
 }
 
-describe('juiz', () => {
-  const melody = riff('6:0*1 6:3*1 5:2*1 4:2*1 3:0*1 2:1*1 1:0*1 1:3*1', { bpm: 100 })
-  const chords = chordChart('Em | G | D | C', 'inteira', { bpm: 100 })
-  it('aprova riff e acordes tocados certo', () => {
-    expect(play(melody).j.score).toBe(1)
-    expect(play(chords).j.score).toBe(1)
+const melody = riff('6:0*1 6:3*1 5:2*1 4:2*1 3:0*1 2:1*1 1:0*1 1:3*1 1:3*1 1:0*1 2:3*1 2:1*1', { bpm: 100 })
+const mountain = riff('6:0 6:2 6:3 5:0 5:2 6:3 5:2*1 5:1 6:2 5:1*1 5:0 6:1 5:0*1 6:0 6:2 6:3 5:0 5:2 6:3 5:2 4:2 4:0 5:2 6:3 5:2 4:0*2', { bpm: 92 })
+const chords = chordChart('Em | G | D | C | Am | E', 'baixo4', { bpm: 90 })
+
+describe('juiz: tocar certo', () => {
+  it('riff limpo', () => expect(perform(melody).good).toBe(1))
+  it('riff com distorção pesada', () => expect(perform(melody, { drive: 14 }).good).toBeGreaterThanOrEqual(0.9))
+  it('riff em colcheias', () => expect(perform(mountain).good).toBeGreaterThanOrEqual(0.95))
+  it('acordes batidos', () => expect(perform(chords).good).toBeGreaterThanOrEqual(0.9))
+  it('mesma nota repetida conta palhetada por palhetada', () => {
+    const c = riff('6:0*1 6:0*1 6:0*1 6:0*1 6:0 6:0 6:0 6:0', { bpm: 90 })
+    expect(perform(c).good).toBeGreaterThanOrEqual(0.85)
+    const abafado = riff('6:0. 6:0. 6:0. 6:0. 6:0. 6:0. 6:0. 6:0.', { bpm: 90 })
+    expect(perform(abafado).good).toBeGreaterThanOrEqual(0.85)
   })
-  it('se adapta a um aparelho com atraso constante', () => {
-    const { seen } = play(riff('6:0*1 6:3*1 5:2*1 4:2*1', { bpm: 100, repeat: 4 }), { delay: 0.12 })
-    expect(seen.slice(-6)).toEqual(Array(6).fill('otimo'))
-    expect(seen).not.toContain('erro')
+  it('palpite de atraso errado se corrige sozinho em poucas notas', () => {
+    for (const x of [{ guess: 0.33 }, { delay: 0.36 }]) {
+      const { outcomes } = perform(melody, x)
+      expect(outcomes.slice(7).every((o) => o.v !== 'erro'), JSON.stringify([x, outcomes])).toBe(true)
+    }
   })
-  it('reprova nota errada tocada no tempo certo', () => {
-    expect(play(melody, { wrong: true }).j.score).toBe(0)
-    expect(play(chords, { wrong: true }).j.score).toBe(0)
+  it('aparelho com atraso constante é compensado', () => expect(perform(melody, { delay: 0.11 }).good).toBe(1))
+})
+
+describe('juiz: tocar errado', () => {
+  it('nota errada no tempo certo é erro, e diz o que soou', () => {
+    const { good, outcomes } = perform(melody, { fault: () => ({ fret: 1 }) })
+    expect(good).toBe(0)
+    expect(outcomes[0]).toMatchObject({ v: 'erro', motivo: 'nota', soou: 'F' })
   })
-  it('silêncio é erro em tudo', () => {
-    const j = new Judge(melody.events, (i) => i, () => {})
-    j.expire(Infinity)
-    expect(j.tally).toMatchObject({ erro: 8, otimo: 0, bom: 0 })
+  it('aponta só a nota que falhou', () => {
+    const { outcomes } = perform(melody, { fault: (_e, i) => (i === 3 ? { fret: -2 } : i === 6 ? { skip: true } : {}) })
+    expect(outcomes.flatMap((o, i) => (o.v === 'erro' ? [[i, o.motivo]] : []))).toEqual([[3, 'nota'], [6, 'silencio']])
+    expect(outcomes[3].soou).toBe('D')
   })
+  it('separa adiantado de atrasado', () => {
+    const { outcomes } = perform(melody, { fault: (_e, i) => (i === 4 ? { shift: 0.13 } : i === 8 ? { shift: -0.13 } : {}) })
+    expect(outcomes[4].motivo).toBe('atrasado')
+    expect(outcomes[8].motivo).toBe('adiantado')
+  })
+  it('acorde trocado é erro e diz qual soou', () => {
+    const played = chordChart('Em | G | Em | C | Am | E', 'baixo4', { bpm: 90 })
+    const swap = { ...chords, events: chords.events.map((e, i) => ({ ...e, notes: played.events[i].notes })) }
+    const { outcomes } = perform(swap)
+    const third = outcomes.slice(8, 12)
+    expect(third.filter((o) => o.v === 'erro').length).toBeGreaterThanOrEqual(3)
+    expect(third.some((o) => o.soou === 'Em')).toBe(true)
+  })
+  it('não tocar nada não pontua, nem com chiado de amplificador', () => {
+    const r = perform(melody, { noise: 0.004, fault: () => ({ skip: true }) })
+    expect(r.good).toBe(0)
+    expect(r.hits).toBeLessThanOrEqual(1)
+    expect(r.outcomes.every((o) => o.motivo === 'silencio')).toBe(true)
+  })
+})
+
+describe('juiz: resto', () => {
   it('no toque, cada evento conta uma vez e a sequência zera no erro', () => {
     const j = new Judge(melody.events, (i) => i, () => {})
     j.tap(0.01)
@@ -57,6 +126,20 @@ describe('juiz', () => {
   })
   it('power chord é reconhecido', () => {
     const [e] = riff('6:3:1+5:5:3+4:5:4*2', { bpm: 90 }).events
-    expect(matches(e, sound(e), RATE)).toBe(true)
+    const parts = e.notes.map((n) => pluckSamples(noteMidi(n), RATE, 1))
+    expect(matches(e, Float32Array.from({ length: 8192 }, (_, i) => parts.reduce((s, p) => s + p[400 + i], 0) / 3), RATE)).toBe(true)
+  })
+  it('acha o pior trecho e recorta para treinar', () => {
+    const bad: Outcome[] = mountain.events.map((e) => ({ v: e.beat >= 8 && e.beat < 12 ? 'erro' : 'otimo' }))
+    const spot = worstSpot(mountain.events, bad, 4, mountain.beats / 4)!
+    expect(spot.from <= 2 && spot.to > 2).toBe(true)
+    const cut = sliceChart(mountain, spot.from, spot.to)
+    expect(cut.beats).toBe(8)
+    expect(cut.events[0].beat).toBe(0)
+    expect(worstSpot(mountain.events, [], 4, 4)).toBeNull()
+  })
+  it('explica em português', () => {
+    expect(explain({ v: 'erro', motivo: 'nota', soou: 'F' }, melody.events[0])).toEqual({ titulo: 'Soou F', texto: 'Era 6ª corda solta (E)' })
+    expect(explain({ v: 'erro', motivo: 'silencio' }, chords.events[0])).toEqual({ titulo: 'Não ouvi', texto: 'Era Em' })
   })
 })
