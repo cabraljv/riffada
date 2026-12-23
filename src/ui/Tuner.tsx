@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Afinador, type Leitura } from '../audio/afinador'
 import { engine } from '../audio/engine'
-import { mic, micError } from '../audio/mic'
 import { nomeAfinacao, PADRAO, type Afinacao } from '../music/afinacao'
 import { noteName, notaFalada, STRING_SPOKEN, stringNumber, TUNING } from '../music/theory'
 import { log } from '../log/log'
@@ -10,9 +9,10 @@ import { anotaAfinada } from '../state/afinacao'
 import { useStore } from '../state/store'
 import { Cabeca, type CabecaHandle } from './afinador/Cabeca'
 import { Glyph } from './Glyph'
-import { touchActivity, useLatest, useWakeLock } from './hooks'
+import { useLatest, useWakeLock } from './hooks'
 import { InputButton } from './InputPicker'
 import { BotaoTelaCheia } from './telaCheia'
+import { useEscuta } from './useEscuta'
 
 type Acao = { texto: string; faz: () => void }
 type Props = {
@@ -24,7 +24,6 @@ type Props = {
   /** Só conferir as seis cordas, afinando a que estiver fora. */
   confere?: boolean
 }
-type Entrada = 'abrindo' | 'ouvindo' | 'dormindo' | 'erro'
 
 /** "Mi grave" só existe na afinação padrão; fora dela vale o nome da nota. */
 const nomeDaCorda = (cordas: Afinacao, i: number) => (cordas[i] === TUNING[i] ? STRING_SPOKEN[i] : notaFalada(cordas[i]))
@@ -55,67 +54,54 @@ export function Tuner({ onAllTuned, onSair, pular, fim, cordas = PADRAO, confere
   /** "Afinar de novo" deixa de ser só uma conferência. */
   const [soConfere, setSoConfere] = useState(confere)
   const [l, setL] = useState<Leitura>(() => afinador.estado)
-  const [entrada, setEntrada] = useState<Entrada>('abrindo')
   const [error, setError] = useState('')
   const [muda, setMuda] = useState(false)
   const [vez, setVez] = useState(0)
+  const [acordada, setAcordada] = useState(true)
   const cabeca = useRef<CabecaHandle>(null)
   const cabo = useStore((s) => s.cabo)
   const aparelho = useStore((s) => s.entrada)
-  const agora = useLatest({ onAllTuned, cabo, cordas })
-  useWakeLock(entrada === 'ouvindo')
 
   useEffect(() => {
     const t0 = tempoVisivel()
     return () => log.ev({ tipo: 'ferramenta', nome: 'afinador', ms: tempoVisivel() - t0 })
   }, [])
 
+  // Outra entrada, ou outra tentativa, começa a contar o silêncio do zero.
+  const silencio = useRef({ som: 0, desde: 0 })
   useEffect(() => {
-    let stop: (() => void) | null = null
-    let gone = false
-    let som = 0
-    let desde = 0
+    silencio.current = { som: 0, desde: 0 }
     setError('')
     setMuda(false)
-    setEntrada('abrindo')
-    const acorda = () => !gone && setEntrada(engine.ctx?.state === 'running' ? 'ouvindo' : 'dormindo')
-    mic.listen((f) => {
-      desde ||= f.at
-      if (f.level > 0.0012) som = f.at
-      if (f.onset) touchActivity()
-      setMuda(f.at - Math.max(som, desde) > 7)
-      cabeca.current?.som(Math.min(1, Math.sqrt(f.level) * 3))
-      const antes = afinador.estado
-      const n = afinador.ouve(f)
-      if (n.fase !== antes.fase || n.corda !== antes.corda || n.cents !== antes.cents || n.soando !== antes.soando || n.segura !== antes.segura || n.medidor !== antes.medidor || n.passou !== antes.passou || n.pronta !== antes.pronta) setL(n)
-      // Pelo microfone o app ouviria o próprio sinal.
-      if (agora.current.cabo && n.passou && !antes.passou) engine.jingle('acerto')
-      if (n.fase === 'pronta' && antes.fase !== 'pronta') {
-        if (agora.current.cabo) engine.jingle('acerto')
-        anotaAfinada(agora.current.cordas)
-        agora.current.onAllTuned?.()
-      }
-    }).then((s) => {
-      if (gone) return s()
-      stop = s
-      mic.onLost = () => {
-        setEntrada('erro')
-        setError('A entrada de áudio foi desconectada. Ligue o cabo e tente de novo.')
-      }
-      engine.ctx?.addEventListener('statechange', acorda)
-      acorda()
-    }, (e) => {
-      if (gone) return
-      setError(micError(e))
-      setEntrada('erro')
-    })
-    return () => {
-      gone = true
-      stop?.()
-      mic.onLost = () => {}
-      engine.ctx?.removeEventListener('statechange', acorda)
+  }, [vez, aparelho])
+  const aberta = useEscuta(true, (f) => {
+    const s = silencio.current
+    s.desde ||= f.at
+    if (f.level > 0.0012) s.som = f.at
+    setMuda(f.at - Math.max(s.som, s.desde) > 7)
+    cabeca.current?.som(Math.min(1, Math.sqrt(f.level) * 3))
+    const antes = afinador.estado
+    const n = afinador.ouve(f)
+    if (n.fase !== antes.fase || n.corda !== antes.corda || n.cents !== antes.cents || n.soando !== antes.soando || n.segura !== antes.segura || n.medidor !== antes.medidor || n.passou !== antes.passou || n.pronta !== antes.pronta) setL(n)
+    // Pelo microfone o app ouviria o próprio sinal.
+    if (cabo && n.passou && !antes.passou) engine.jingle('acerto')
+    if (n.fase === 'pronta' && antes.fase !== 'pronta') {
+      if (cabo) engine.jingle('acerto')
+      anotaAfinada(cordas)
+      onAllTuned?.()
     }
-  }, [vez, aparelho, afinador, agora])
+  }, setError, { entrada: aparelho, vez })
+  // Aberta sem clique, a entrada fica muda até a pessoa tocar na tela.
+  useLayoutEffect(() => {
+    if (!aberta) return
+    const ve = () => setAcordada(engine.ctx?.state === 'running')
+    ve()
+    engine.ctx?.addEventListener('statechange', ve)
+    return () => engine.ctx?.removeEventListener('statechange', ve)
+  }, [aberta])
+
+  const entrada = error ? 'erro' : !aberta ? 'abrindo' : acordada ? 'ouvindo' : 'dormindo'
+  useWakeLock(entrada === 'ouvindo')
 
   const ir = (corda: number) => {
     afinador.ir((corda + 6) % 6)

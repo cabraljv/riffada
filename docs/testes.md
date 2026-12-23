@@ -8,6 +8,7 @@ Ficam em `tests/` e rodam no Vitest. Escolha o tipo mais barato que prova o que 
 | Que o app ouve certo | Fita sintetizada com `grava` e `escuta` | `judge.test.ts`, `parcial.test.ts` |
 | Que uma lição é tocável | O guitarrista simulado toca o chart inteiro | `licoes.test.ts` |
 | O comportamento de uma tela | happy-dom com o áudio trocado | `preparo.test.tsx`, `linha.test.tsx` |
+| O que acontece quando o cabo sai | Aparelho de mentira | `cabo-solto.test.tsx`, `microfone.test.ts` |
 | Sincronização | `fetch` de mentira e `fake-indexeddb` | `sincronia.test.ts` |
 | As camadas | Leitura dos imports | `arquitetura.test.ts` |
 
@@ -25,7 +26,7 @@ A fita é limpa demais: não tem zumbido de rede, ruído da mão nem corda que c
 ## Telas
 
 - Comece o arquivo com `// @vitest-environment happy-dom`.
-- Não há Web Audio no happy-dom: troque `src/audio/engine` com `vi.mock`. Para a entrada, troque `mic.listen` com `vi.spyOn`, como em `escuta-tela.test.tsx`.
+- Não há Web Audio no happy-dom: troque `src/audio/engine` com `vi.mock`. Para a entrada, use `tests/aparelho.ts`: uma placa de som de mentira que liga, toca e perde o cabo, por baixo do `Mic` de verdade. Exemplo em `cabo-solto.test.tsx`.
 - Procure pelo texto que a pessoa lê, não por classe de CSS.
 - Zere o progresso com `useStore.getState().restore({ ...EMPTY, comecou: true })`.
 
