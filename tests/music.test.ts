@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { chordNotes, noteMidi } from '../src/music/chart'
-import { LIBRARY, OPEN, voicingFor, voicingMidi, voicings } from '../src/music/chords'
+import { chordNotes, noteMidi, uniqueChords } from '../src/music/chart'
+import { isOpenShape, LIBRARY, OPEN, voicingFor, voicingMidi, voicings } from '../src/music/chords'
 import { layoutLine, parseSheet } from '../src/music/cifra'
 import { arrange, nearest } from '../src/music/simplify'
 import { chordName, chordTones, guessKey, parseChordName } from '../src/music/theory'
 import { LESSONS } from '../src/data/curriculum'
-import { SONGS } from '../src/data/songs'
+import { songById, SONGS } from '../src/data/songs'
 
 const check = (name: string, frets: number[]) => {
   const c = parseChordName(name)!
@@ -100,6 +100,39 @@ describe('conteúdo', () => {
         for (const c of used) expect([...known], l.id).toContain(c)
       }
     }
+  })
+})
+
+describe('repertório', () => {
+  it('tem música para todo nível, com mais fáceis e médias', () => {
+    const n = (nivel: number) => SONGS.filter((s) => s.nivel === nivel).length
+    expect(SONGS.length).toBeGreaterThanOrEqual(50)
+    expect(n(1)).toBeGreaterThanOrEqual(24)
+    expect(n(2)).toBeGreaterThanOrEqual(16)
+    expect(n(3)).toBeLessThanOrEqual(10)
+  })
+  it('música com autor protegido é só sequência de acordes', () => {
+    for (const s of SONGS) {
+      expect(s.chart.kind, s.id).toBe(s.tipo)
+      if (s.dominio !== 'comercial') continue
+      expect(s.tipo, s.id).toBe('acordes')
+      expect(s.loop, s.id).toBe(true)
+      for (const e of s.chart.events) expect(e.chord, `${s.id} @${e.beat}`).toBeTruthy()
+    }
+  })
+  it('todo acorde tem posição na guitarra, e pestana não entra no nível fácil', () => {
+    for (const s of SONGS) for (const c of uniqueChords(s.chart)) {
+      expect(voicingFor(c), `${s.id}: ${c}`).toBeTruthy()
+      if (s.nivel === 1) expect(isOpenShape(c), `${s.id}: ${c}`).toBe(true)
+    }
+  })
+  it('o mesmo título não aparece duas vezes para um artista', () => {
+    const keys = SONGS.map((s) => `${s.titulo} / ${s.artista}`.toLowerCase())
+    expect(new Set(keys).size).toBe(keys.length)
+  })
+  it('os ids que já estão no histórico das pessoas continuam valendo', () => {
+    for (const id of ['ode', 'parabens', 'marcha', 'quinta', 'montanha', 'toccata', 'korobeiniki', 'sol-nascente', 'amazing', 'que-pais', 'zombie', 'heavens-door', 'self-esteem'])
+      expect(songById(id), id).toBeTruthy()
   })
 })
 
