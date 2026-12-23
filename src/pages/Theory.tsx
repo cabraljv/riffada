@@ -4,7 +4,7 @@ import { nextTheoryAfter, rng, round, theoryById, THEMES, THEORY, themeOf, type 
 import { DEGREES, FLATS, harmonicField, MAJOR_KEYS, mod12, pitch, SCALES, scalePitches, spellScale, type ScaleId } from '../music/escalas'
 import { log } from '../log/log'
 import { go, href } from '../router'
-import { useStore, type Reward } from '../state/store'
+import { useStore } from '../state/store'
 import { Clock } from '../ui/Clock'
 import { Glyph } from '../ui/Glyph'
 import { useLatest, usePracticeClock } from '../ui/hooks'
@@ -17,6 +17,7 @@ import { Palco } from '../ui/teoria/Palco'
 import { marcas, Timbre, Tocar, useGiro } from '../ui/teoria/partes'
 import { escalaComChao, Regua } from '../ui/teoria/Relogios'
 import { tocaNota, useTocando } from '../ui/teoria/toque'
+import type { Reward } from '../regras/ganhos'
 
 function CardView({ c, id, volta, onNext, last }: { c: Card; id: string; volta: boolean; onNext: () => void; last: boolean }) {
   const caixa = useRef<HTMLDivElement>(null)

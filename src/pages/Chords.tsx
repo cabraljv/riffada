@@ -2,9 +2,9 @@ import { useMemo, useRef, useState } from 'react'
 import { fingerSteps, LIBRARY, voicings } from '../music/chords'
 import { parseChordName, spokenChord } from '../music/theory'
 import { go, href } from '../router'
-import { rust } from '../state/progress'
+import { rust } from '../regras/memoria'
 import { useStore } from '../state/store'
-import { FINGER_COLORS, type Marks } from '../ui/fingers'
+import { FINGER_COLORS, type Marks } from '../three/fingers'
 import { ChordDiagram } from '../ui/ChordDiagram'
 import { Glyph } from '../ui/Glyph'
 import { fretRange, Guitar3D, type GuitarHandle } from '../ui/Guitar3D'
@@ -76,7 +76,7 @@ export function Chords({ name = 'Em' }: { name?: string }) {
             </ul>
             <div className="row">
               <button className="btn" onClick={() => { guitar.current?.strum(view.notes, true); if (!cabo) calado.current = engine.now + 3 }}><Glyph name="som" /> Ouvir</button>
-              {record && <button className="btn btn-line" onClick={() => practiced(name, true)}>{rust(record) >= 1 ? 'Toquei, tirar a ferrugem' : 'Toquei agora'}</button>}
+              {record && <button className="btn btn-line" onClick={() => practiced(name, true)}>{rust(record, Date.now()) >= 1 ? 'Toquei, tirar a ferrugem' : 'Toquei agora'}</button>}
             </div>
           </div>
         </section>
@@ -89,12 +89,12 @@ export function Chords({ name = 'Em' }: { name?: string }) {
           <div className="chord-grid">
             {g.acordes.map((c) => {
               const r = known[c]
-              const state = !r ? '' : rust(r) >= 1 ? 'rust' : 'known'
+              const state = !r ? '' : rust(r, Date.now()) >= 1 ? 'rust' : 'known'
               return (
                 <a key={c} href={href('acordes', c)} className={`${state} ${c === name ? 'sel' : ''}`} onClick={() => { setShape(0); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
                   <strong>{c}</strong>
                   <ChordDiagram name={c} width={92} />
-                  <small>{!r ? 'Falta aprender' : rust(r) >= 1 ? 'Enferrujando' : 'Você sabe'}</small>
+                  <small>{!r ? 'Falta aprender' : rust(r, Date.now()) >= 1 ? 'Enferrujando' : 'Você sabe'}</small>
                 </a>
               )
             })}

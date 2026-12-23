@@ -13,20 +13,24 @@ main.tsx, App.tsx        abre o app, escolhe a tela, adota a guitarra ligada no 
       three/             guitarra e ícones 3D
       conta/             login e sincronização
         log/             registro de treino (IndexedDB)
-          state/         progresso (Zustand + localStorage)
-            data/        lições, músicas, exercícios, prêmios
+          state/         guarda o progresso (Zustand + localStorage)
+            regras/      fãs, troféus, memória dos acordes, treino do dia
+              data/      lições, músicas, exercícios, prêmios
             audio/       som, microfone, avaliação
               music/     notas, acordes, cifra, evolução: regra pura
+                tipos/   o formato do que fica guardado e o vocabulário comum
 ```
 
-O que cada uma pode importar está em `tests/arquitetura.test.ts`, que falha se alguém furar. A lista `DIVIDA` guarda as exceções que já existiam; o [plano](plano-refactoring.md) diz quando cada uma sai.
+O que cada uma pode importar está em `tests/arquitetura.test.ts`, que falha se alguém furar. A lista `DIVIDA`, de exceções, está vazia e deve continuar assim.
 
 | Pasta | Pode | Não pode |
 | --- | --- | --- |
-| `music` | funções puras sobre notas, tempo e progresso | React, navegador, Zustand |
+| `tipos` | só tipos: `Save`, `Mode`, `Tone`, `IconName` | ter código que roda |
+| `music` | funções puras sobre notas, tempo e evolução | React, navegador, Zustand |
 | `data` | conteúdo escrito à mão e buscas nele | guardar estado |
+| `regras` | decidir o que o treino rende e o que treinar hoje, com a hora recebida por parâmetro | olhar o relógio, guardar |
 | `audio` | Web Audio, detecção e avaliação | saber que tela está aberta |
-| `state` | guardar e ler o progresso | desenhar |
+| `state` | guardar e ler o progresso | desenhar, decidir quanto algo vale |
 | `ui` | desenhar e reagir | conter regra que daria para testar sem tela |
 | `pages` | montar a tela da rota | ser importada por `ui` |
 
@@ -50,6 +54,17 @@ O que muda a cada quadro (posição da música, medidor) passa por `Signal` ou d
 ### Escutar a guitarra
 
 Componentes usam `useEscuta(on, onFrame, onErro)`, que abre a entrada, fecha ao sair e avisa por `onErro` se ela não abrir ou se o cabo sair no meio. Dois lugares falam direto com `mic`: `usePlayer`, até a fase 3 do plano, e `useRetorno`, que só mantém a entrada aberta para o som no fone. Ver [ADR 8](adr/0008-um-caminho-para-o-microfone.md).
+
+## Do treino ao troféu
+
+```
+tela ─► store.finishLesson(id, nota)
+          ├─ ganhos.licao(save, lição, nota, agora) ─► o que muda e quantos fãs rende
+          ├─ premios.premiar(save, fãs, agora) ──────► fãs, troféus e avisos novos
+          └─ grava tudo de uma vez
+```
+
+O store lê o relógio uma vez por ação, chama as regras e grava. `regras/ganhos.ts` diz quanto cada coisa rende, `regras/premios.ts` soma os fãs e confere troféus, níveis e guitarras, e `regras/memoria.ts` cuida da ferrugem dos acordes. Ver [ADR 9](adr/0009-regras-fora-do-store.md).
 
 ## Onde o treino fica
 

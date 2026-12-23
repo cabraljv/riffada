@@ -1,9 +1,7 @@
-import type { Tone } from '../music/chart'
+import type { Ajuste, Timbre, Tone } from '../tipos/som'
 import { ampli } from './ampli'
 
 /** "auto" segue a música aberta; "direto" não mexe no som, para quando a pedaleira já manda ele pronto. */
-export type Timbre = 'auto' | Tone | 'direto'
-export type Ajuste = { ligado: boolean; timbre: Timbre; volume: number }
 
 /**
  * Cala o chiado entre as notas e nivela a entrada, porque cada pedaleira manda um volume e a distorção

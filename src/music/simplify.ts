@@ -1,4 +1,4 @@
-import type { Versao } from '../state/progress'
+import type { Versao } from '../tipos/salvo'
 import { chordDifficulty, isOpenShape } from './chords'
 import { chordName, parseChordName, transpose, transposeName, type Quality } from './theory'
 

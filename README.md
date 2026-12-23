@@ -69,7 +69,9 @@ Como o código se organiza está em [docs/arquitetura.md](docs/arquitetura.md), 
 | Lições e perguntas de teoria | `src/data/teoria` (um arquivo por tema) |
 | Adicionar músicas prontas | `src/data/songs` (um arquivo por grupo) |
 | Exercícios do treino | `src/data/exercicios.ts` |
-| Guitarras, níveis e troféus | `src/data/rewards.ts` |
+| Guitarras, níveis e troféus | `src/data/rewards.ts` (a lista), `src/regras/premios.ts` (quando saem) |
+| Quantos fãs cada coisa rende | `src/regras/ganhos.ts` |
+| O treino do dia | `src/regras/setlist.ts` |
 | Acordes e posições | `src/music/chords.ts` |
 | Leitura de cifra e tablatura | `src/music/cifra.ts` |
 | Afinação e acordes antes da música | `src/pages/musicas/Preparo.tsx`, `src/pages/musicas/Aquecimento.tsx`, `src/music/afinacao.ts` |

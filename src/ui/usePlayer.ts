@@ -9,11 +9,11 @@ import { NOTES } from '../music/theory'
 import { useStore } from '../state/store'
 import { Transport } from '../audio/transport'
 import { ouvidoDe, type Chart } from '../music/chart'
-import type { Marks } from './fingers'
+import type { Marks } from '../three/fingers'
 import { chordMarks, fretRange, type GuitarHandle } from './Guitar3D'
 import { touchActivity, useLatest, useWakeLock } from './hooks'
 import { Signal, type HudState } from './hud/types'
-import type { Mode } from '../audio/modo'
+import type { Mode } from '../tipos/modo'
 import { entraTelaCheia } from './telaCheia'
 
 const SPEEDS = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.25]

@@ -1,6 +1,7 @@
 import { voicingFor } from './chords'
 import { semitons, sobra, type Afinacao } from './afinacao'
 import { TUNING } from './theory'
+import type { Tone } from '../tipos/som'
 
 export type Note = { string: number; fret: number; finger: number }
 export type Stroke = 'd' | 'u'
@@ -14,7 +15,6 @@ export type ChartEvent = {
   tech?: Technique
 }
 export type Drums = 'rock' | 'metal' | 'punk' | 'lento' | 'seis' | 'valsa' | 'nenhuma'
-export type Tone = 'limpo' | 'crunch' | 'metal'
 export type Chart = {
   events: ChartEvent[]
   beats: number

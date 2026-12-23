@@ -5,7 +5,7 @@ import { useStore } from '../state/store'
 import { BotaoAmpli } from './Ampli'
 import { Glyph } from './Glyph'
 import { Estrada } from './hud/Estrada'
-import type { Mode } from '../audio/modo'
+import type { Mode } from '../tipos/modo'
 import { InputButton } from './InputPicker'
 import { usePlayer } from './usePlayer'
 

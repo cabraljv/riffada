@@ -1,4 +1,4 @@
-import type { ImportedSong } from '../state/progress'
+import type { ImportedSong } from '../tipos/salvo'
 
 /** Favorito que lê a cifra aberta no Cifra Club e abre aqui, já preenchida. */
 export const bookmarklet = () => {

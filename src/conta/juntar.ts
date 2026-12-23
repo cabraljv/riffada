@@ -1,6 +1,7 @@
-import { guarda, type Tentativa } from '../music/evolucao'
+import { guarda } from '../music/evolucao'
 import { igual } from '../state/igual'
-import { EMPTY, type Save } from '../state/progress'
+import { EMPTY } from '../state/progress'
+import type { Save, Tentativa } from '../tipos/salvo'
 
 /**
  * O que vai para a conta. A entrada de áudio, o som no fone, o modo de avaliar e o plano do dia são deste aparelho:

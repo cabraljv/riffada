@@ -1,4 +1,5 @@
-import type { IconName, PatchShape } from '../data/types'
+import type { PatchShape } from '../data/types'
+import type { IconName } from '../tipos/icone'
 import { Icon } from './Icon'
 
 const SHAPES: Record<PatchShape, string> = {
