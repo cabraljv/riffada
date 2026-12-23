@@ -1,4 +1,4 @@
-# Publica o app em https://guitar.cabraljv.dev a cada release.
+# Publica o app em https://riffada.cabraljv.dev a cada release.
 #
 #   gh release create v0.2.0 --target main --generate-notes
 #   gh workflow run deploy.yml -f ref=v0.1.0      # publicar outra tag ou branch, por exemplo para voltar

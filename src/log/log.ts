@@ -1,6 +1,6 @@
+import { REGISTRO } from '../state/chaves'
 import { golpes, somar, VERSAO, type Evento, type Habilidade, type Registro } from './eventos'
 
-const NOME = 'guitar-pratice-tracker-dados'
 const DIA = 86_400_000
 /** Notas soltas são o grosso do volume: depois disso fica só o resumo delas. */
 const GUARDAR_NOTAS = 400 * DIA
@@ -32,7 +32,7 @@ class Log {
   private abrir() {
     return (this.db ??= new Promise((resolve) => {
       try {
-        const r = indexedDB.open(NOME, 1)
+        const r = indexedDB.open(REGISTRO, 1)
         r.onupgradeneeded = () => {
           const e = r.result.createObjectStore('eventos', { autoIncrement: true })
           e.createIndex('t', 't')
@@ -133,6 +133,18 @@ class Log {
     const chaves = await this.ler('eventos', (s) => s.getAllKeys(faixa, max) as IDBRequest<number[]>, [])
     const lista = chaves.length ? await this.ler('eventos', (s) => s.getAll(IDBKeyRange.bound(chaves[0], chaves[chaves.length - 1])) as IDBRequest<Registro[]>, []) : []
     return { ate: chaves[chaves.length - 1] ?? depois, lista }
+  }
+
+  /** Recebe o registro inteiro de outro endereço, com as mesmas posições: a conta sabe por elas o que já foi enviado. */
+  async receber(eventos: [number, Registro][], habilidades: Habilidade[]) {
+    const db = await this.abrir()
+    if (!db) return
+    await new Promise<void>((done) => {
+      const tx = db.transaction(['eventos', 'habilidades'], 'readwrite')
+      tx.oncomplete = tx.onerror = tx.onabort = () => done()
+      for (const [chave, e] of eventos) tx.objectStore('eventos').put(e, chave)
+      for (const h of habilidades) tx.objectStore('habilidades').put(h)
+    })
   }
 
   /** Um evento por linha (JSONL): abre em pandas, DuckDB ou planilha sem preparo. */

@@ -1,8 +1,8 @@
-# Guitar Pratice Tracker
+# Riffada
 
 App de navegador para aprender guitarra com cara de rock e metal. O roadmap é uma turnê, da garagem ao festival, e cada lição aprendida vira um patch no seu colete.
 
-**https://guitar.cabraljv.dev**
+**https://riffada.cabraljv.dev**
 
 ![Roadmap: patches costurados no colete jeans](docs/turne.webp)
 
@@ -48,7 +48,7 @@ O `npm run dev` encaminha `/api` para a porta 8088. As migrações ficam em `api
 
 ## Publicar
 
-Uma release publica o site e a API em https://guitar.cabraljv.dev:
+Uma release publica o site e a API em https://riffada.cabraljv.dev:
 
 ```bash
 gh release create v0.2.0 --target main --generate-notes

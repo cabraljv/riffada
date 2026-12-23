@@ -6,12 +6,10 @@ import { GUITARS, rankFor, TROPHIES, type Trophy } from '../data/rewards'
 import { anota } from '../music/cartas'
 import { feito, guarda, type Feito, type Tentativa } from '../music/evolucao'
 import { setlist as planToday } from '../music/setlist'
+import { SALVO } from './chaves'
 import { cofre, useGravacao } from './gravacao'
 import { igual } from './igual'
 import { dayKey, EMPTY, picksFor, streak, totalSeconds, type ImportedSong, type Save } from './progress'
-
-/** Onde o progresso fica no navegador. */
-export const SALVO = 'guitar-pratice-tracker'
 
 export type Notice = { id: number; tipo: 'trofeu'; trofeu: Trophy } | { id: number; tipo: 'nivel'; nome: string } | { id: number; tipo: 'guitarra'; nome: string } | { id: number; tipo: 'meta'; fas: number }
 export type Reward = { fas: number; palhetas: number; primeira: boolean }
