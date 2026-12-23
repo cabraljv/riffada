@@ -43,7 +43,7 @@ export function Icon({ name, size = 48, loop = false, playOnMount = false, class
       handle.current?.dispose()
       handle.current = null
     }
-  }, [name, size, reduced, playOnMount])
+  }, [name, size, reduced, playOnMount, looping])
   useEffect(() => handle.current?.setLoop(loop && !reduced), [loop, reduced, name, size])
   return <canvas ref={ref} aria-hidden className={`icon ${className ?? ''}`} style={{ width: size, height: size, ...style }} />
 }

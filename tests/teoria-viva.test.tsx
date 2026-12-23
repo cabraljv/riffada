@@ -10,6 +10,7 @@ vi.mock('../src/audio/engine', () => ({
   engine: new Proxy({}, { get: (_, k) => (k === 'now' ? relogio.now : k === 'latency' ? 0 : k === 'start' ? () => contexto : () => {}) }),
 }))
 /** Um nó de áudio de mentira: aceita tudo e não faz nada. */
+// oxlint-disable-next-line typescript/no-explicit-any
 const no = (): any => new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : no()), apply: () => no(), construct: () => no(), set: () => true })
 const contexto = new Proxy({}, { get: (_, k) => (k === 'currentTime' ? relogio.now : k === 'state' ? 'running' : no()) })
 for (const n of ['GainNode', 'AnalyserNode', 'DynamicsCompressorNode', 'AudioBufferSourceNode', 'BiquadFilterNode']) vi.stubGlobal(n, function () { return no() })
@@ -27,7 +28,7 @@ beforeEach(() => { vi.useFakeTimers(); relogio.now = 0 })
 afterEach(() => { tocador.parar(); vi.useRealTimers() })
 
 const cartoes = THEORY.flatMap((l) => l.cartoes.map((c, i) => ({ c, onde: `${l.id}/${i + 1}` })))
-const naFaixa = (clip: number[][]) => clip.length > 0 && clip.some((g) => g.length) && clip.flat().every((m) => Number.isFinite(m) && m >= 26 && m <= 100)
+const naFaixa = (clip: number[][]) => clip.some((g) => g.length) && clip.flat().every((m) => Number.isFinite(m) && m >= 26 && m <= 100)
 
 describe('sons da teoria', () => {
   it('todo trecho de cartão toca notas que existem e tem um nome por acorde', () => {

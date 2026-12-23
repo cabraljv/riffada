@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "import", "unicorn", "oxc"],
+  "categories": { "correctness": "error" },
+  "options": { "reportUnusedDisableDirectives": "error" },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "import/no-cycle": "error",
+    "typescript/no-explicit-any": "error",
+    "no-unused-expressions": ["error", { "allowTernary": true, "allowShortCircuit": true }],
+    // Só fazem sentido com o React Compiler, que não usamos: ver docs/adr/0007-oxlint.md
+    "react/refs": "off",
+    "react/set-state-in-effect": "off",
+    "react/immutability": "off",
+    "react/purity": "off",
+    "react/use-memo": "off",
+    "react/preserve-manual-memoization": "off"
+  },
+  "ignorePatterns": ["dist", "public", "dev", "api", ".claude"]
+}

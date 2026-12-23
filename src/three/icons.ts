@@ -342,10 +342,16 @@ export const ICONS: Record<IconName, IconDef> = {
         const s = new THREE.Shape()
         s.moveTo(x0, -0.56)
         s.lineTo(x1, -0.56)
-        if (x1 > 0.9) s.lineTo(x1, -0.18), s.absarc(x1, 0, 0.18, -Math.PI / 2, Math.PI / 2, true)
+        if (x1 > 0.9) {
+          s.lineTo(x1, -0.18)
+          s.absarc(x1, 0, 0.18, -Math.PI / 2, Math.PI / 2, true)
+        }
         s.lineTo(x1, 0.56)
         s.lineTo(x0, 0.56)
-        if (x0 < -0.9) s.lineTo(x0, 0.18), s.absarc(x0, 0, 0.18, Math.PI / 2, -Math.PI / 2, true)
+        if (x0 < -0.9) {
+          s.lineTo(x0, 0.18)
+          s.absarc(x0, 0, 0.18, Math.PI / 2, -Math.PI / 2, true)
+        }
         s.closePath()
         return s
       }
