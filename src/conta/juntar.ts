@@ -3,11 +3,11 @@ import { igual } from '../state/igual'
 import { EMPTY, type Save } from '../state/progress'
 
 /**
- * O que vai para a conta. A entrada de áudio, o modo de avaliar e o plano do dia são deste aparelho:
+ * O que vai para a conta. A entrada de áudio, o som no fone, o modo de avaliar e o plano do dia são deste aparelho:
  * se fossem junto, dois aparelhos abertos ficariam regravando a conta um por cima do outro.
  */
-export type Documento = Omit<Save, 'entrada' | 'cabo' | 'avaliar' | 'setlist'> & { setlist: { dia: string; feitos: string[] } }
-export function documento({ entrada: _e, cabo: _c, avaliar: _a, setlist: { dia, feitos }, ...resto }: Save): Documento {
+export type Documento = Omit<Save, 'entrada' | 'cabo' | 'retorno' | 'avaliar' | 'setlist'> & { setlist: { dia: string; feitos: string[] } }
+export function documento({ entrada: _e, cabo: _c, retorno: _r, avaliar: _a, setlist: { dia, feitos }, ...resto }: Save): Documento {
   return { ...resto, setlist: { dia, feitos } }
 }
 
