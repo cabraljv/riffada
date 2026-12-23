@@ -26,7 +26,7 @@ const clica = (nome: string) => act(async () => [...document.querySelectorAll<HT
 const marcado = (nome: string) => [...document.querySelectorAll('[role=radio]')].find((b) => b.textContent === nome)?.getAttribute('aria-checked')
 const nada = () => {}
 const hud = (p: Partial<HudState> = {}): HudState => ({
-  chart, playing: true, count: 0, tally: EMPTY_TALLY, crowd: 0.5, marks: { notes: [] }, frets: [1, 4], guitar: null, frame: new Signal(), outcome: new Signal(), respostas: [], vai: nada,
+  chart, playing: true, preparando: false, count: 0, tally: EMPTY_TALLY, crowd: 0.5, marks: { notes: [] }, frets: [1, 4], guitar: null, frame: new Signal(), outcome: new Signal(), respostas: [], vai: nada,
   c: { toggle: nada, speed: 1, step: nada, slowest: false, fastest: false, mode: 'mic', loop: false, setLoop: nada, guide: true, setGuide: nada, drums: true, setDrums: nada, click: false, setClick: nada },
   ...p,
 })

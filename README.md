@@ -49,6 +49,26 @@ TESTE_DATABASE_URL="postgres://guitar:guitar@localhost:5432/teste?sslmode=disabl
 
 O `npm run dev` encaminha `/api` para a porta 8088. As migrações ficam em `api/migracoes` e rodam sozinhas quando a API sobe.
 
+## Gravações
+
+Uma música pronta pode tocar com a gravação de verdade. No repositório fica só onde a cifra cai nela; o áudio fica no servidor, para as contas com acesso. Para ligar músicas novas, crie um `.env.local`:
+
+```bash
+RIFFADA_GRAVACOES=C:/Users/voce/Music/Pasta   # o nome de cada arquivo precisa ter o título da música
+RIFFADA_SERVIDOR=usuario@maquina
+RIFFADA_SSH=wsl -e ssh                        # só se a chave estiver no WSL
+```
+
+Com o `npm run dev` aberto, vá em http://localhost:5173/dev/ligar.html e clique em **Ligar todas**. Depois:
+
+```bash
+npm run gravacoes            # mostra o que falta no servidor
+npm run gravacoes -- --vai   # envia
+docker exec guitar-db psql -U guitar guitar -c "UPDATE contas SET ouve_gravacoes = true WHERE nome = '...'"   # no servidor
+```
+
+`dev/alinhar.html` toca qualquer música com um clique em cima, para conferir de ouvido.
+
 ## Publicar
 
 Uma release publica o site e a API em https://riffada.cabraljv.dev:
@@ -77,6 +97,7 @@ Como o código se organiza está em [docs/arquitetura.md](docs/arquitetura.md), 
 | Leitura de cifra e tablatura | `src/music/cifra.ts` |
 | Afinação e acordes antes da música | `src/pages/musicas/Preparo.tsx`, `src/pages/musicas/Aquecimento.tsx`, `src/music/afinacao.ts` |
 | Linha do tempo | `src/ui/hud/Linha.tsx` |
+| Gravação das músicas | `src/data/gravacoes` (onde a cifra cai), `src/music/gravada.ts`, `src/audio/gravacao.ts`, `dev/alinhar` |
 | O que conta como certo ou errado | `src/audio/judge.ts`, `src/audio/detect.ts`, `src/audio/parcial.ts` |
 | O que acontece ao tocar, do começo ao resultado | `src/tocar/sessao.ts` |
 | Tela de tocar | `src/ui/hud/Estrada.tsx` |

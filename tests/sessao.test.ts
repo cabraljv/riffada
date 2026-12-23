@@ -190,3 +190,77 @@ describe('sem ouvir', () => {
     expect(avisos).toBeLessThanOrEqual(10)
   })
 })
+
+describe('com a gravação', () => {
+  // A gravação começa em 75 bpm e acaba mais devagar.
+  const gravado = { ...chart, marcas: Array.from({ length: chart.beats + 1 }, (_, i) => i * 0.8 + (i > 8 ? (i - 8) * 0.1 : 0)) }
+  /** `libera` termina o preparo que estiver esperando. */
+  const faixa = () => {
+    const f = { pedidas: [] as number[], toques: [] as number[][], calou: 0, abafada: false, libera: (_ok: boolean) => {}, quebra: (_e: Error) => {} }
+    return {
+      f,
+      g: {
+        prepara: (v: number) => { f.pedidas.push(v); return new Promise<boolean>((sim, nao) => Object.assign(f, { libera: sim, quebra: nao })) },
+        toca: (...a: number[]) => void f.toques.push(a), cala: () => void f.calou++, abafa: (s: boolean) => void (f.abafada = s),
+      },
+    }
+  }
+  const livre: Ajustes = { ...AJUSTES, modo: 'livre', velocidade: 1 }
+  const resolve = async () => { for (let i = 0; i < 6; i++) await Promise.resolve() }
+
+  it('só larga quando ela está pronta, na velocidade que a pessoa quer por último', async () => {
+    const { s } = monta()
+    const { f, g } = faixa()
+    s.troca(gravado, g)
+    s.ajusta(livre)
+    void s.comeca(livre)
+    expect(s.le()).toMatchObject({ preparando: true, tocando: false })
+    s.ajusta({ ...livre, velocidade: 0.5 })
+    f.libera(true)
+    await resolve()
+    expect([f.pedidas, s.le().tocando]).toEqual([[1, 0.5], false])
+    f.libera(true)
+    await resolve()
+    expect(s.le()).toMatchObject({ preparando: false, tocando: true })
+    expect(f.toques).toHaveLength(1)
+    expect(f.toques[0].slice(1)).toEqual([0, gravado.marcas[chart.beats]])
+  })
+  it('sair antes de ela chegar não começa a música depois', async () => {
+    const { s } = monta()
+    const { f, g } = faixa()
+    s.troca(gravado, g)
+    void s.comeca(livre)
+    s.interrompe()
+    f.libera(true)
+    await resolve()
+    expect([s.le().tocando, s.le().preparando, f.toques.length]).toEqual([false, false, 0])
+  })
+  it('mudar a velocidade segue tocando até a nova ficar pronta e volta ao começo do compasso', async () => {
+    const { s } = monta()
+    const { f, g } = faixa()
+    s.troca(gravado, g)
+    void s.comeca(livre)
+    f.libera(true)
+    await resolve()
+    passa(s, 7.5)
+    s.acelera(0.8)
+    expect(s.le()).toMatchObject({ preparando: true, tocando: true })
+    expect(f.toques).toHaveLength(1)
+    f.libera(true)
+    await resolve()
+    expect(f.toques).toHaveLength(2)
+    expect(f.toques[1][1]).toBeCloseTo(gravado.marcas[4], 6)
+    expect(s.le()).toMatchObject({ preparando: false, tocando: true })
+  })
+  it('se ela não abrir, diz o que fazer e fecha a entrada', async () => {
+    const { s, x } = monta()
+    const { f, g } = faixa()
+    s.troca(gravado, g)
+    void s.comeca({ ...livre, modo: 'mic' })
+    await resolve()
+    f.quebra(new Error('404'))
+    await resolve()
+    expect(s.le().erro).toContain('Gravação')
+    expect([s.le().tocando, x.abertas]).toEqual([false, 0])
+  })
+})

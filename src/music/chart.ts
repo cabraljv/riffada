@@ -24,6 +24,8 @@ export type Chart = {
   tone: Tone
   /** Semitons que cada corda soa além da afinação padrão: outra afinação, capotraste. Sem isto, nenhum. */
   soa?: number[]
+  /** Com gravação: o segundo dela em que cai cada tempo, do primeiro ao fim. São `beats + 1`. */
+  marcas?: number[]
   kind: 'acordes' | 'riff'
 }
 
@@ -126,6 +128,7 @@ export function sliceChart(c: Chart, from: number, to: number): Chart {
   return {
     ...c,
     beats: b - a,
+    ...(c.marcas ? { marcas: c.marcas.slice(a, b + 1) } : {}),
     events: c.events.filter((e) => e.beat >= a - 1e-6 && e.beat < b - 1e-6).map((e) => ({ ...e, beat: e.beat - a, dur: Math.min(e.dur, b - e.beat) })),
   }
 }

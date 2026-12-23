@@ -31,7 +31,7 @@ const Pill = ({ on, set, off, children }: { on: boolean; set: (v: boolean) => vo
  * Tela de tocar: a guitarra em cima, a pista de seis cordas no meio,
  * o público de um lado, o multiplicador do outro e os controles embaixo.
  */
-export function Estrada({ s, input, canGuide, linha }: { s: HudState; input: ReactNode; canGuide: boolean; /** Mostra a linha do tempo; `de` é o primeiro compasso. */ linha?: { de: number } }) {
+export function Estrada({ s, input, canGuide, linha, gravacao }: { s: HudState; input: ReactNode; canGuide: boolean; /** Mostra a linha do tempo; `de` é o primeiro compasso. */ linha?: { de: number }; /** Liga e desliga a gravação da música. */ gravacao?: { on: boolean; set: (v: boolean) => void } }) {
   const { c, tally, playing } = s
   const x = multiplier(tally.combo)
   const scored = c.mode !== 'livre'
@@ -40,6 +40,7 @@ export function Estrada({ s, input, canGuide, linha }: { s: HudState; input: Rea
   const wide = useMedia('(min-width: 1000px)')
   const pills = (
     <>
+      {gravacao && <Pill on={gravacao.on} set={gravacao.set} off={playing}>Gravação</Pill>}
       <Pill on={c.click} set={c.setClick}>Metrônomo</Pill>
       <Pill on={c.drums} set={c.setDrums}>Bateria</Pill>
       <Pill on={c.guide && canGuide} set={c.setGuide} off={!canGuide}>Guitarra-guia</Pill>
@@ -53,6 +54,7 @@ export function Estrada({ s, input, canGuide, linha }: { s: HudState; input: Rea
       </div>
       <div className="estrada-lane">
         <Pista s={s} />
+        {s.preparando && <strong className="preparando" role="status">Preparando a gravação...</strong>}
         {s.count > 0 && <strong key={s.count} className="count-in" aria-hidden>{s.count}</strong>}
       </div>
       <div className="estrada-placar">
