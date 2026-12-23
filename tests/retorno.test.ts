@@ -3,14 +3,14 @@ import { PORTA } from '../src/audio/retorno'
 import { pluckSamples } from '../src/audio/engine'
 
 const RATE = 48_000
-type Porta = { process(i: Float32Array[][], o: Float32Array[][], p: { limiar: Float32Array }): boolean }
+type Porta = { process(i: Float32Array[][], o: Float32Array[][], p: Record<string, Float32Array>): boolean }
 /** Roda o processador de verdade, o mesmo texto que vai para a thread de áudio, em blocos de 128. */
-function passa(entrada: Float32Array, limiar = 0.004): Float32Array {
+function passa(entrada: Float32Array, nivela = 1): Float32Array {
   let Classe!: new () => Porta
-  new Function('registerProcessor', 'AudioWorkletProcessor', 'sampleRate', PORTA)((_: string, c: typeof Classe) => (Classe = c), class {}, RATE)
+  new Function('registerProcessor', 'AudioWorkletProcessor', 'sampleRate', PORTA)((_: string, c: typeof Classe) => (Classe = c), class { port = {} }, RATE)
   const porta = new Classe()
   const saida = new Float32Array(entrada.length)
-  for (let i = 0; i + 128 <= entrada.length; i += 128) porta.process([[entrada.subarray(i, i + 128)]], [[saida.subarray(i, i + 128)]], { limiar: new Float32Array([limiar]) })
+  for (let i = 0; i + 128 <= entrada.length; i += 128) porta.process([[entrada.subarray(i, i + 128)]], [[saida.subarray(i, i + 128)]], { limiar: new Float32Array([0.004]), nivela: new Float32Array([nivela]) })
   return saida
 }
 const pico = (x: Float32Array) => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0)
@@ -39,5 +39,18 @@ describe('guitarra no fone', () => {
     // Dezoito vezes de diferença na entrada viram menos de duas aqui.
     expect(baixa / alta).toBeGreaterThan(0.5)
     expect(alta).toBeLessThanOrEqual(1)
+  })
+  it('palhetada forte depois de nota morrendo, ou de silêncio, não estoura', () => {
+    const espera = new Float32Array(RATE * 6).fill(0)
+    for (const antes of [nota(0.03), chiado(RATE * 2, 0.005)]) {
+      const s = passa(new Float32Array([...antes, ...espera, ...nota(0.9)]))
+      expect(pico(s)).toBeLessThanOrEqual(0.61)
+    }
+  })
+  it('sem efeito é sem efeito: sai igual ao que entrou', () => {
+    const fita = new Float32Array([...chiado(RATE, 0.002), ...nota(0.4)])
+    const s = passa(fita, 0)
+    const inteiro = fita.length - (fita.length % 128)
+    expect(s.subarray(0, inteiro)).toEqual(fita.subarray(0, inteiro))
   })
 })

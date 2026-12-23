@@ -54,6 +54,10 @@ class Mic {
   /** Avisa quando o aparelho é desconectado no meio do uso. */
   onLost: () => void = () => {}
 
+  get aberto() {
+    return !!this.stream
+  }
+
   /** Troca o aparelho. null usa o padrão do sistema. */
   async select(input: AudioInput | null) {
     const same = (input?.id ?? '') === (this.wanted?.id ?? '')
@@ -98,7 +102,7 @@ class Mic {
     if (!navigator.mediaDevices?.getUserMedia) throw new DOMException('sem microfone', 'NotSupportedError')
     setSession('play-and-record')
     // Os filtros de voz do navegador destroem o som da guitarra.
-    const raw = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, latency: { ideal: 0 } }
+    const raw = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, ...(engine.aoVivo ? { latency: { ideal: 0 } } : {}) }
     const want = await this.resolve()
     this.stream = await navigator.mediaDevices.getUserMedia({ audio: { ...raw, ...(want ? { deviceId: { exact: want } } : {}) } })
     this.stream.getAudioTracks()[0]?.addEventListener('ended', () => {

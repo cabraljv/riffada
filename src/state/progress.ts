@@ -97,5 +97,6 @@ export function readBackup(text: string): Save {
   }
   const s = Object.fromEntries(Object.keys(EMPTY).map((k) => [k, r[k] ?? EMPTY[k as keyof Save]])) as unknown as Save
   const { dia, feitos } = s.setlist
-  return { ...s, treinos: limpaTreinos(s.treinos), ritmos: limpaRitmos(s.ritmos), setlist: { dia, feitos } }
+  // O backup pode ter vindo de outro computador: o som no fone volta desligado.
+  return { ...s, treinos: limpaTreinos(s.treinos), ritmos: limpaRitmos(s.ritmos), setlist: { dia, feitos }, retorno: EMPTY.retorno }
 }

@@ -15,11 +15,15 @@ const SOBRE: Record<Timbre, string> = {
   direto: 'Para quando a pedaleira já manda o som pronto.',
 }
 
-/** Atraso e timbre mudam fora do React: confere de vez em quando. */
+const ler = () => ({ atraso: retorno.atraso, timbre: retorno.timbre, erro: retorno.erro })
+/** Isto muda fora do React: confere de vez em quando. */
 function useAgora() {
-  const [agora, setAgora] = useState({ atraso: retorno.atraso, timbre: retorno.timbre })
+  const [agora, setAgora] = useState(ler)
   useEffect(() => {
-    const id = setInterval(() => setAgora((a) => (a.atraso === retorno.atraso && a.timbre === retorno.timbre ? a : { atraso: retorno.atraso, timbre: retorno.timbre })), 500)
+    const id = setInterval(() => setAgora((a) => {
+      const b = ler()
+      return a.atraso === b.atraso && a.timbre === b.timbre && a.erro === b.erro ? a : b
+    }), 500)
     return () => clearInterval(id)
   }, [])
   return agora
@@ -42,6 +46,7 @@ export function Ampli() {
           </div>
           <p className="muted">{SOBRE[timbre]}{timbre === 'auto' && ` Agora: ${NOME[agora.timbre]}.`}</p>
           <label>Volume da guitarra<input type="range" min={0} max={1.5} step={0.05} value={volume} onChange={(e) => muda({ volume: +e.target.value })} /></label>
+          {agora.erro && <p className="error" role="alert">{agora.erro}</p>}
           {agora.atraso !== null && <p className="muted">Atraso aproximado: {agora.atraso} ms.{agora.atraso > 30 && ' Dá para sentir. Fone com fio e outros programas de áudio fechados ajudam.'}</p>}
         </>
       )}
