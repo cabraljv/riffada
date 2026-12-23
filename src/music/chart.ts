@@ -108,3 +108,9 @@ export function sliceChart(c: Chart, from: number, to: number): Chart {
     events: c.events.filter((e) => e.beat >= a - 1e-6 && e.beat < b - 1e-6).map((e) => ({ ...e, beat: e.beat - a, dur: Math.min(e.dur, b - e.beat) })),
   }
 }
+
+/** O mesmo chart com outros acordes no lugar (tom ou versão diferente). */
+export const comAcordes = (chart: Chart, map: Record<string, string>): Chart => ({
+  ...chart,
+  events: chart.events.map((e) => (e.chord ? { ...e, chord: map[e.chord] ?? e.chord, notes: chordNotes(map[e.chord] ?? e.chord) } : e)),
+})
