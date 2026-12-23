@@ -70,7 +70,9 @@ jobs:
           docker run -d --network teste --name guitar-api -e DATABASE_URL=postgres://guitar:teste@172.17.0.1:5432/teste?sslmode=disable --read-only api
           docker run -d --network teste --name web --read-only --tmpfs /tmp:size=64m -p 8081:8080 web
           for i in $(seq 20); do curl -sf localhost:8081/api/eu && break; sleep 1; done
-          curl -sf localhost:8081/ | grep -q '<title>Guitar'
+          curl -sf localhost:8081/ | grep -q '<title>Riffada'
+          curl -s -o /dev/null -w '%{redirect_url}' -H 'Host: guitar.cabraljv.dev' localhost:8081/ | grep -q 'https://riffada.cabraljv.dev/'
+          curl -sfI -H 'Host: guitar.cabraljv.dev' localhost:8081/levar.html | grep -q 'frame-ancestors https://riffada.cabraljv.dev'
           curl -s localhost:8081/api/eu | grep -q '"nome":null' || { docker logs guitar-api; docker logs web; exit 1; }
 
           # Corpo grande só entra onde é preciso
