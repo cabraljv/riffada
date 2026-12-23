@@ -11,7 +11,10 @@ const VOLTAS = 2
 export function Pulsos({ linhas }: { linhas: Pulso[] }) {
   const [agora, setAgora] = useState<{ linha: number; nota: number } | null>(null)
   const timer = useRef(0)
-  useEffect(() => () => clearInterval(timer.current), [])
+  useEffect(() => () => {
+    clearInterval(timer.current)
+    engine.stopClip()
+  }, [])
   const maior = Math.max(...linhas.map((l) => l.tempos))
   const toca = (linha: number) => {
     const { grupos, tempos } = linhas[linha]

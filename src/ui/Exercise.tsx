@@ -12,9 +12,11 @@ type Verdict = 'certo' | 'errado' | null
 type Of<T extends Question['t']> = Extract<Question, { t: T }>
 type Part<T extends Question['t']> = { q: Of<T>; verdict: Verdict; answer: (ok: boolean) => void }
 
-export const Listen = ({ clip, passo, children = 'Ouvir' }: { clip: Clip; passo?: number; children?: ReactNode }) => (
-  <button type="button" className="btn btn-line" onClick={() => engine.clip(clip, passo)}><Glyph name="som" /> {children}</button>
-)
+export function Listen({ clip, passo, children = 'Ouvir' }: { clip: Clip; passo?: number; children?: ReactNode }) {
+  // Trecho comprido não continua soando na próxima tela.
+  useEffect(() => () => engine.stopClip(), [])
+  return <button type="button" className="btn btn-line" onClick={() => engine.clip(clip, passo)}><Glyph name="som" /> {children}</button>
+}
 
 function Escolha({ q, verdict, answer }: Part<'escolha'>) {
   const [picked, setPicked] = useState(-1)

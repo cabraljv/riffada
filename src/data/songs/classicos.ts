@@ -42,9 +42,9 @@ export const CLASSICOS: Song[] = [
     id: 'fur-elise', titulo: 'Für Elise', artista: 'Beethoven', tipo: 'riff', nivel: 2, dominio: 'publico',
     sobre: 'O vai e vem entre a casa 4 da 2ª corda e a 1ª solta é o treino. Deixe o mínimo sempre perto.',
     chart: riff(`r*2 1:0 2:4 | 1:0 2:4 1:0 2:0 2:3 2:1 | 3:2*1 r 5:3 4:2 3:2 | 2:0*1 r 4:2 3:1 2:0 | 2:1*1 r 4:2 1:0 2:4
-      | 1:0 2:4 1:0 2:0 2:3 2:1 | 3:2*1 r 5:3 4:2 3:2 | 2:0*1 r 4:0 2:1 2:0 | 3:2*2 1:0 2:4
+      | 1:0 2:4 1:0 2:0 2:3 2:1 | 3:2*1 r 5:3 4:2 3:2 | 2:0*1 r 4:2 2:1 2:0 | 3:2*2 1:0 2:4
       | 1:0 2:4 1:0 2:0 2:3 2:1 | 3:2*1 r 5:3 4:2 3:2 | 2:0*1 r 4:2 3:1 2:0 | 2:1*1 r 4:2 1:0 2:4
-      | 1:0 2:4 1:0 2:0 2:3 2:1 | 3:2*1 r 5:3 4:2 3:2 | 2:0*1 r 4:0 2:1 2:0 | 3:2*3`, { bpm: 112, meter: 3, drums: 'nenhuma', tone: 'crunch' }),
+      | 1:0 2:4 1:0 2:0 2:3 2:1 | 3:2*1 r 5:3 4:2 3:2 | 2:0*1 r 4:2 2:1 2:0 | 3:2*3`, { bpm: 112, meter: 3, drums: 'nenhuma', tone: 'crunch' }),
   },
   {
     id: 'lago-dos-cisnes', titulo: 'O Lago dos Cisnes', artista: 'Tchaikovsky', tipo: 'riff', nivel: 2, dominio: 'publico',

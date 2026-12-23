@@ -4,7 +4,7 @@ import type { Theme } from './tipos'
 
 /** Começo de melodias que quase todo mundo conhece, para ancorar cada salto. */
 const ANCORA: Record<number, string> = {
-  3: 'como o começo de Greensleeves', 4: 'como o começo de When the Saints Go Marching In', 5: 'como o começo da Marcha Nupcial',
+  3: 'como o começo de Greensleeves', 4: 'como o começo de When the Saints Go Marching In', 5: 'como o começo da Marcha Nupcial de Wagner',
   7: 'como o começo de Brilha, Brilha, Estrelinha', 12: 'a mesma nota, mais aguda',
 }
 const maiuscula = (s: string) => s[0].toUpperCase() + s.slice(1)
@@ -16,7 +16,7 @@ export const ouvido: Theme = {
       id: 't-ouvir-saltos', titulo: 'Reconhecer saltos', resumo: 'Cantar, comparar e só depois dar nome', icon: 'fone', patch: 'escudo',
       cartoes: [
         { titulo: 'Cante antes de responder', texto: ['Ouça, repita com a voz e só então dê o nome. Para cantar, a cabeça precisa medir a distância, e é essa medida que você quer treinar.', 'Não precisa cantar bonito. Murmurar já serve.'], ouvir: [{ nome: 'Cante isto', clip: [[60], [64], [67], [64], [60]] }] },
-        { titulo: 'Melodias de apoio', texto: ['Ligue cada salto ao começo de uma melodia que você já conhece. Terça menor: Greensleeves. Terça maior: When the Saints Go Marching In.', 'Quarta justa: a Marcha Nupcial. Quinta justa: Brilha, Brilha, Estrelinha, no salto entre os dois "brilha".'], ouvir: [3, 4, 5, 7].map((n) => ({ nome: maiuscula(INTERVALS[n]), clip: [[60], [60 + n]] })) },
+        { titulo: 'Melodias de apoio', texto: ['Ligue cada salto ao começo de uma melodia que você já conhece. Terça menor: Greensleeves. Terça maior: When the Saints Go Marching In.', 'Quarta justa: a Marcha Nupcial de Wagner. Quinta justa: Brilha, Brilha, Estrelinha, no salto entre os dois "brilha".'], ouvir: [3, 4, 5, 7].map((n) => ({ nome: maiuscula(INTERVALS[n]), clip: [[60], [60 + n]] })) },
       ],
       perguntas: {
         salto: (r) => { const set = pick(r, [[3, 5, 7], [4, 5, 7], [3, 4, 7], [5, 7, 12], [4, 7, 12], [3, 4, 5, 7]]); const n = pick(r, set); const a = int(r, 54, 65); return choice(r, 'Que salto é este, de baixo para cima?', maiuscula(INTERVALS[n]), set.map((x) => maiuscula(INTERVALS[x])), `${n} semitons: ${ANCORA[n]}.`, [[a], [a + n]]) },
