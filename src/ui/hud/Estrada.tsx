@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { explain, type Outcome, type Verdict } from '../../audio/judge'
+import { Dedos } from '../Dedos'
 import { FINGER_COLORS } from '../fingers'
 import { Glyph } from '../Glyph'
 import { Guitar3D } from '../Guitar3D'
 import { useLatest, useMedia } from '../hooks'
 import { Icon } from '../Icon'
+import { BotaoTelaCheia } from '../telaCheia'
+import { Linha } from './Linha'
 import { multiplier, type HudState } from './types'
 
 const V_COLOR: Record<Verdict, string> = { otimo: '#2cc5a5', bom: '#ffc629', erro: '#f0453a' }
@@ -21,6 +24,8 @@ function Highway({ s }: { s: HudState }) {
     const g = canvas.getContext('2d')!
     const seen = new Map<number, { v: Verdict; at: number }>()
     let beat = 0
+    /** Na contagem de entrada, o que vem antes da largada não é para tocar. */
+    let largada = 0
     let W = 0
     let H = 0
     const draw = () => {
@@ -28,7 +33,8 @@ function Highway({ s }: { s: HudState }) {
       const now = performance.now()
       const hit = H * 0.8
       const top = H * 0.03
-      const lane = Math.min(W * (W < 600 ? 0.113 : 0.125), 92)
+      // No computador a pista cresce com a tela; a altura é que segura, para a perspectiva não achatar.
+      const lane = Math.min(W * (W < 600 ? 0.113 : 0.125), Math.max(92, H * 0.2))
       const cx = W / 2
       // Escala 1 na linha de toque, diminuindo com a distância.
       const at = (ahead: number) => {
@@ -108,7 +114,7 @@ function Highway({ s }: { s: HudState }) {
       for (let i = events.length - 1; i >= 0; i--) {
         const e = events[i]
         const ahead = e.beat - beat
-        if (ahead > AHEAD || ahead < -0.5) continue
+        if (ahead > AHEAD || ahead < -0.5 || e.beat < largada - 1e-6) continue
         const v = seen.get(i)
         const p = at(v && v.v !== 'erro' ? Math.max(0, ahead) : ahead)
         const fadeIn = Math.min(1, (AHEAD - ahead) / 1.6)
@@ -168,8 +174,9 @@ function Highway({ s }: { s: HudState }) {
       draw()
     })
     ro.observe(canvas.parentElement!)
-    const offFrame = frame.on((b) => {
+    const offFrame = frame.on((b, de) => {
       beat = b
+      largada = de
       draw()
     })
     const offOutcome = outcome.on((i, o) => (o === null ? seen.clear() : seen.set(i, { v: o.v, at: performance.now() })))
@@ -202,7 +209,7 @@ const Pill = ({ on, set, off, children }: { on: boolean; set: (v: boolean) => vo
  * Tela de tocar: a guitarra em cima, a pista de seis cordas vindo na direção de quem toca,
  * o público de um lado, o multiplicador do outro e os controles embaixo.
  */
-export function Estrada({ s, input, canGuide }: { s: HudState; input: ReactNode; canGuide: boolean }) {
+export function Estrada({ s, input, canGuide, linha }: { s: HudState; input: ReactNode; canGuide: boolean; /** Mostra a linha do tempo; `de` é o primeiro compasso. */ linha?: { de: number } }) {
   const { c, tally, playing } = s
   const x = multiplier(tally.combo)
   const scored = c.mode !== 'livre'
@@ -224,6 +231,7 @@ export function Estrada({ s, input, canGuide }: { s: HudState; input: ReactNode;
         <Highway s={s} />
         {s.count > 0 && <strong key={s.count} className="count-in" aria-hidden>{s.count}</strong>}
       </div>
+      <Dedos marks={s.marks} />
       {scored && (
         <>
           <div className="estrada-crowd" aria-hidden>
@@ -240,6 +248,7 @@ export function Estrada({ s, input, canGuide }: { s: HudState; input: ReactNode;
         </>
       )}
       <div className="estrada-bar">
+        {linha && <Linha s={s} de={linha.de} />}
         <button className="play" onClick={c.toggle} aria-label={playing ? 'Parar' : 'Tocar'}><Glyph name={playing ? 'parar' : 'tocar'} size={26} /></button>
         <div className="stepper" role="group" aria-label="Velocidade">
           <button onClick={() => c.step(-1)} disabled={c.slowest} aria-label="Mais devagar"><Glyph name="menos" /></button>
@@ -248,6 +257,7 @@ export function Estrada({ s, input, canGuide }: { s: HudState; input: ReactNode;
         </div>
         {wide ? <div className="pills">{pills}</div> : <details className="estrada-more"><summary>Ajustes</summary><div className="pills">{pills}</div></details>}
         <div className="estrada-input">{input}</div>
+        <BotaoTelaCheia />
       </div>
     </div>
   )

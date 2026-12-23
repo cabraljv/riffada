@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { detectPitch } from '../audio/detect'
-import { inputs, mic, micError, type AudioInput } from '../audio/mic'
+import { inputs, mic, micError, nomeCurto, pareceCabo, type AudioInput } from '../audio/mic'
 import { freqToMidi, noteName } from '../music/theory'
 import { useStore } from '../state/store'
 import { Ampli } from './Ampli'
@@ -88,11 +88,11 @@ export function InputSheet({ onClose }: { onClose: () => void }) {
           <select value={atual?.id ?? chosen.id} onChange={(e) => {
             const d = named.find((x) => x.id === e.target.value)
             // O som no fone precisa ser religado de propósito: um microfone tomado por cabo daria microfonia.
-            set({ entrada: d ?? { id: '', nome: '' }, ...(d ? { cabo: !/micro|mic\b|webcam|camera|headset|airpods/i.test(d.nome) } : { cabo: false }), retorno: { ...retorno, ligado: false } })
+            set({ entrada: d ?? { id: '', nome: '' }, ...(d ? { cabo: pareceCabo(d.nome) } : { cabo: false }), retorno: { ...retorno, ligado: false } })
           }}>
-            <option value="">Padrão do sistema</option>
-            {chosen.id && !atual && <option value={chosen.id}>{chosen.nome} (desligada)</option>}
-            {named.map((d) => <option key={d.id} value={d.id}>{d.nome}</option>)}
+            <option value="">Automática: guitarra no cabo, se houver</option>
+            {chosen.id && !atual && <option value={chosen.id}>{nomeCurto(chosen.nome)} (desligada)</option>}
+            {named.map((d) => <option key={d.id} value={d.id}>{nomeCurto(d.nome)}</option>)}
           </select>
         </label>
         <label className="switch"><input type="checkbox" checked={cable} onChange={(e) => set({ cabo: e.target.checked })} /> A guitarra chega por cabo ou USB</label>
@@ -112,14 +112,13 @@ export function InputSheet({ onClose }: { onClose: () => void }) {
 }
 
 /** Mostra de onde o app está ouvindo e abre a escolha. */
-export function InputButton({ listening }: { listening: boolean }) {
+export function InputButton({ listening, trocavel = !listening }: { listening: boolean; trocavel?: boolean }) {
   const nome = useStore((s) => s.entrada.nome)
   const [open, setOpen] = useState(false)
-  // "Cube Baby (USB Audio Device)" → só o que a pessoa reconhece.
-  const short = nome.replace(/\s*\([^)]*\)\s*$/, '') || 'microfone'
+  const short = nome ? nomeCurto(nome) : 'automática'
   return (
     <>
-      <button className="input-button" disabled={listening} onClick={() => setOpen(true)} aria-label={`Entrada: ${short}. Trocar`}>
+      <button className="input-button" disabled={!trocavel} onClick={() => setOpen(true)} aria-label={`Entrada: ${short}. Trocar`}>
         <LevelBars active={listening} />
         <span>{listening ? `Ouvindo: ${short}` : `Entrada: ${short}`}</span>
       </button>

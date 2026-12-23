@@ -51,6 +51,8 @@ class Mic {
   private listeners = new Set<(f: MicFrame) => void>()
   private opening: Promise<void> | null = null
   private wanted: AudioInput | null = null
+  /** Aparelho que o navegador abriu, com o nome que ele diz ter. */
+  onAberto: (a: AudioInput) => void = () => {}
   /** Avisa quando o aparelho é desconectado no meio do uso. */
   onLost: () => void = () => {}
 
@@ -65,6 +67,8 @@ class Mic {
     // Se ainda está abrindo o aparelho antigo, espera para poder trocar.
     await this.opening?.catch(() => {})
     if (same || !this.stream) return
+    // Dar nome ao aparelho que já está aberto não precisa interromper o som.
+    if (input && this.stream.getAudioTracks()[0]?.getSettings?.().deviceId === input.id) return
     this.close()
     if (this.listeners.size) await this.ensure()
   }
@@ -104,7 +108,16 @@ class Mic {
     // Os filtros de voz do navegador destroem o som da guitarra.
     const raw = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, ...(engine.aoVivo ? { latency: { ideal: 0 } } : {}) }
     const want = await this.resolve()
-    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { ...raw, ...(want ? { deviceId: { exact: want } } : {}) } })
+    const abre = (id: string | null) => navigator.mediaDevices.getUserMedia({ audio: { ...raw, ...(id ? { deviceId: { exact: id } } : {}) } })
+    this.stream = await abre(want)
+    if (!want) {
+      // Na primeira permissão os nomes só aparecem agora: se a guitarra está em outra entrada, troca para ela.
+      const g = guitarraEm(await inputs())
+      if (g && g.id !== this.stream.getAudioTracks()[0]?.getSettings?.().deviceId) {
+        this.stream.getTracks().forEach((t) => t.stop())
+        this.stream = await abre(g.id)
+      }
+    }
     this.stream.getAudioTracks()[0]?.addEventListener('ended', () => {
       this.close()
       this.onLost()
@@ -115,6 +128,8 @@ class Mic {
     this.node = new AudioWorkletNode(ctx, 'escuta', { numberOfOutputs: 0 })
     this.source.connect(this.node)
     retorno.conectar(ctx, this.source, (this.stream.getAudioTracks()[0]?.getSettings?.() as { latency?: number } | undefined)?.latency)
+    const track = this.stream.getAudioTracks()[0]
+    if (track?.label) this.onAberto({ id: track.getSettings?.().deviceId ?? '', nome: track.label.replace(/^(Default|Padrão) - /, '') })
     const buf = new Float32Array(KEEP)
     const ear = new OnsetDetector()
     this.node.port.onmessage = (e: MessageEvent<{ b: Float32Array; at: number }>) => {
@@ -128,7 +143,8 @@ class Mic {
 
   /** O id pode mudar entre visitas; o nome do aparelho, não. */
   private async resolve(): Promise<string | null> {
-    if (!this.wanted?.id) return null
+    // Sem escolha da pessoa, a guitarra no cabo vem antes do microfone padrão do sistema.
+    if (!this.wanted?.id) return guitarraEm(await inputs())?.id ?? null
     let all = await inputs()
     if (!all.some((d) => d.nome)) {
       // Sem permissão o navegador esconde nomes e ids, e o id guardado pode ser de outro endereço: abre o padrão só
@@ -160,12 +176,24 @@ export async function inputs(): Promise<AudioInput[]> {
   return all.filter((d) => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications').map((d) => ({ id: d.deviceId, nome: d.label }))
 }
 
+const VOZ = /micro|mic\b|webcam|camera|c[âa]mera|headset|headphone|airpods|broadcast|array/i
+/** Escolhido na lista, tudo que não tem cara de microfone é cabo. */
+export const pareceCabo = (nome: string) => !VOZ.test(nome)
+/** Sem escolha nenhuma, só vale o que se anuncia como linha ou placa: errar aqui faria o app ouvir a si mesmo. */
+export const comCertezaCabo = (nome: string) => pareceCabo(nome) && /usb.?audio|\blinha\b|\bline\b|guitar|interface/i.test(nome)
+
+/** O Cube Baby não diz o nome no Windows: aparece como "Linha (USB-Audio) (301a:5555)". */
+const CUBE = /cube.?baby|301a:5555/i
+export const guitarraEm = (lista: AudioInput[]) => lista.find((d) => CUBE.test(d.nome)) ?? lista.find((d) => comCertezaCabo(d.nome))
+/** Só o que a pessoa reconhece do nome do aparelho. */
+export const nomeCurto = (nome: string) => (CUBE.test(nome) ? 'Cube Baby' : nome.replace(/(\s*\([^)]*\))+\s*$/, '') || nome)
+
 export function micError(e: unknown): string {
   const name = e instanceof DOMException ? e.name : ''
   if (name === 'NotAllowedError') return 'O navegador bloqueou a entrada de áudio. Libere o acesso no cadeado ao lado do endereço e tente de novo.'
   if (name === 'NotFoundError' || name === 'OverconstrainedError') {
     const nome = e instanceof DOMException && e.message && e.message.length < 60 && !/found|device/i.test(e.message) ? e.message : 'nenhuma entrada de áudio'
-    return nome === 'nenhuma entrada de áudio' ? 'Não achei nenhuma entrada de áudio. Conecte o microfone ou a pedaleira e tente de novo.' : `${nome} não está conectado. Ligue o cabo ou escolha outra entrada.`
+    return nome === 'nenhuma entrada de áudio' ? 'Não achei nenhuma entrada de áudio. Conecte o microfone ou a pedaleira e tente de novo.' : `${nomeCurto(nome)} não está conectado. Ligue o cabo ou escolha outra entrada.`
   }
   if (name === 'NotSupportedError') return 'A entrada de áudio só funciona em endereço seguro (https ou localhost).'
   return 'A entrada de áudio não abriu. Feche outros programas que estejam usando ela e tente de novo.'

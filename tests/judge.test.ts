@@ -150,8 +150,34 @@ describe('juiz: resto', () => {
     expect(cut.events[0].beat).toBe(0)
     expect(worstSpot(mountain.events, [], 4, 4)).toBeNull()
   })
+  it('ruído da mão antes da hora não rouba a vez da nota certa', () => {
+    const c = riff('1:0*1 1:0*1 1:1*1 1:3*1', { bpm: 80 })
+    const spb = 60 / 80
+    const fita = new Float32Array(Math.ceil((1.5 + 4 * spb) * RATE))
+    const poe = (midi: number, at: number, dura: number, vol: number) => {
+      const s = pluckSamples(midi, RATE, 1)
+      for (let j = 0; j < dura * RATE; j++) fita[Math.round(at * RATE) + j] += s[j] * vol * Math.min(1, (dura * RATE - j) / 200)
+    }
+    c.events.forEach((e, i) => {
+      // O dedo sai da casa 2 e estala a corda bem antes da próxima nota, como na gravação de uma guitarra de verdade.
+      if (i === 1) poe(66, 0.5 + e.beat * spb - 0.23, 0.13, 0.25)
+      poe(noteMidi(e.notes[0]), 0.5 + e.beat * spb, i === 0 ? spb - 0.24 : spb - 0.02, 0.4)
+    })
+    const out: Outcome[] = []
+    const j = new Judge(c.events, (i) => 0.5 + c.events[i].beat * spb, (i, o) => (out[i] = o))
+    const ear = new OnsetDetector()
+    const hits: number[] = []
+    for (let end = 8192; end < fita.length; end += 1024) {
+      const at = end / RATE
+      if (ear.feed(fita.subarray(end - 1024, end), at)) { hits.push(at); j.onset(at - ONSET_BACK) }
+      j.hear(fita.subarray(end - 8192, end), RATE, at)
+      j.expire(at, 0.42)
+    }
+    expect(hits.length).toBe(5)
+    expect(out.map((o) => o.v)).not.toContain('erro')
+  })
   it('explica em português', () => {
-    expect(explain({ v: 'erro', motivo: 'nota', soou: 'F' }, melody.events[0])).toEqual({ titulo: 'Soou F', texto: 'Era 6ª corda solta (E)' })
+    expect(explain({ v: 'erro', motivo: 'nota', soou: 'F' }, melody.events[0])).toEqual({ titulo: 'Soou F', texto: 'Saiu a casa 1, era a corda solta' })
     expect(explain({ v: 'erro', motivo: 'silencio' }, chords.events[0])).toEqual({ titulo: 'Não ouvi', texto: 'Era Em' })
   })
 })

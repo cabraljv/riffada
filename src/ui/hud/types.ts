@@ -31,9 +31,13 @@ export type HudState = {
   marks: Marks
   frets: [number, number]
   guitar: Ref<GuitarHandle>
-  /** Posição em tempos; negativa na contagem de entrada. */
-  frame: Signal<[number]>
+  /** Posição em tempos e, na contagem de entrada, o ponto de onde a música vai largar. */
+  frame: Signal<[number, number]>
   outcome: Signal<[number, Outcome | null]>
+  /** Resposta de cada nota até aqui, para a linha do tempo. */
+  respostas: (Outcome | undefined)[]
+  /** Leva a música para um tempo. Tocando, larga dali com contagem; parada, é dali que ela começa. */
+  vai: (tempo: number) => void
   c: {
     toggle: () => void
     speed: number

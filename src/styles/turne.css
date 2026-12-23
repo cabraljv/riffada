@@ -59,6 +59,12 @@
 .lesson-split { display: grid; grid-template-columns: minmax(0, 8fr) minmax(20rem, 5fr); gap: clamp(1rem, 3vw, 2.6rem); align-items: center; }
 .lesson-stage, .chord-stage, .rack-stage { position: relative; border-radius: 1.3rem; background: radial-gradient(75% 85% at 50% 42%, #353d63, var(--jeans-0) 95%); overflow: hidden; }
 .lesson-stage { height: min(36rem, calc(100dvh - 9rem)); }
+@media (min-width: 1500px) {
+  /* Tela grande: a guitarra cresce para dar para ler de longe, com ela no colo. */
+  .lesson-stage { height: min(48rem, calc(100dvh - 7rem)); }
+  .lesson-side h2 { font-size: 3.2rem; }
+  .lesson-side > p { font-size: 1.35rem; }
+}
 .lesson-stage-flat { display: grid; place-items: center; }
 .lesson-side { display: grid; gap: 1rem; justify-items: start; align-content: center; }
 .lesson-side > p { font-size: 1.15rem; }

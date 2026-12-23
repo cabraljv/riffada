@@ -248,11 +248,7 @@ export function PracticeTool({ tool, args }: { tool: string; args: string[] }) {
         <h1>{e?.nome ?? FERRAMENTAS[tool] ?? 'Treino'}</h1>
       </header>
       {tool === 'afinador' && (
-        <div className="lesson-single">
-          <Tuner onAllTuned={() => check('afinar')} />
-          <div data-precisa="aparelho"><InputButton listening={false} /></div>
-          <button className="btn btn-line" onClick={() => { check('afinar'); go('treino') }}>Já está afinada</button>
-        </div>
+        <Tuner onAllTuned={() => check('afinar')} onSair={() => go('treino')} pular={{ texto: 'Já está afinada', faz: () => { check('afinar'); go('treino') } }} fim={{ texto: 'Voltar ao treino', faz: () => go('treino') }} />
       )}
       {tool === 'metronomo' && <Metronome />}
       {tool === 'amplificador' && <div className="lesson-single"><Icon name="amp" size={150} loop /><p>Ligue a guitarra no computador e toque à vontade.</p><Ampli /><InputButton listening={false} /></div>}

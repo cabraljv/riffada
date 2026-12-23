@@ -58,6 +58,11 @@ export class GuitarScene {
   private root = new THREE.Group()
   private marksGroup = new THREE.Group()
   private guides = new THREE.Group()
+  /** Número de cada corda na pestana; só aparece quando uma corda é pedida. */
+  private nomes = new THREE.Group()
+  private pedida: number | null = null
+  private faixa: THREE.MeshBasicMaterial | null = null
+  private erro: { corda: number; grupo: THREE.Group; luz: THREE.MeshBasicMaterial; nasceu: number } | null = null
   private model: THREE.Group | null = null
   private strings: StringMesh[] = []
   private pops: Pop[] = []
@@ -106,7 +111,7 @@ export class GuitarScene {
     const warm = new THREE.DirectionalLight('#ff7a3c', 1.4)
     warm.position.set(-7, 4, 2)
     this.scene.add(key, key.target, rim, warm, this.root)
-    this.root.add(this.marksGroup, this.guides)
+    this.root.add(this.marksGroup, this.guides, this.nomes)
 
     const ro = new ResizeObserver(() => this.resize())
     ro.observe(canvas.parentElement!)
@@ -151,6 +156,76 @@ export class GuitarScene {
     const m = this.marks
     this.setMarks({ notes: [] })
     this.setMarks(m)
+    this.pede(this.pedida)
+  }
+
+  /** Uma faixa de luz por baixo da corda: só o fio aceso some de longe. */
+  private luz(corda: number, cor: string) {
+    const h = 0.052
+    const [a, b] = [stringY(corda, 0), stringY(corda, SCALE)]
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute([0, a - h, 0, SCALE, b - h, 0, SCALE, b + h, 0, 0, a + h, 0], 3))
+    g.setIndex([0, 1, 2, 0, 2, 3])
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }))
+    m.position.z = 0.012
+    m.renderOrder = 1
+    return m
+  }
+
+  /** Pisca em vermelho a corda tocada por engano, com um X na casa que soou. Sem casa, só a corda. */
+  erra(corda: number, casa: number | null) {
+    this.semErro()
+    const grupo = new THREE.Group()
+    const faixa = this.luz(corda, '#ff3b30')
+    faixa.position.z = 0.014
+    grupo.add(faixa)
+    if (casa !== null) {
+      const r = casa ? Math.min(0.092, (fretX(casa) - fretX(casa - 1)) * 0.5) : 0.078
+      const m = new THREE.Mesh(
+        new THREE.CircleGeometry(r, 36),
+        new THREE.MeshBasicMaterial({ map: label('×', { bg: '#ff3b30', fg: '#ffffff', size: 122 }), toneMapped: false, depthTest: false, transparent: true }),
+      )
+      m.position.set(casa ? pressX(casa) : -0.2, stringY(corda, Math.max(0, pressX(casa))), STRING_Z + 0.1)
+      m.scale.x = this.flip
+      m.renderOrder = 8
+      grupo.add(m)
+    }
+    this.root.add(grupo)
+    this.erro = { corda, grupo, luz: faixa.material, nasceu: performance.now() }
+    this.wake()
+  }
+  private semErro() {
+    if (!this.erro) return
+    const u = this.strings[this.erro.corda]?.uniforms
+    if (u) u.uErro.value = 0
+    this.root.remove(this.erro.grupo)
+    disposeTree(this.erro.grupo)
+    this.erro = null
+  }
+
+  /** Acende a corda que a pessoa deve tocar e numera todas. null apaga. */
+  pede(corda: number | null) {
+    this.pedida = corda
+    disposeTree(this.nomes)
+    this.nomes.clear()
+    if (corda !== null) for (let i = 0; i < 6; i++) {
+      const vez = i === corda
+      const m = new THREE.Mesh(
+        new THREE.CircleGeometry(vez ? 0.072 : 0.05, 32),
+        new THREE.MeshBasicMaterial({ map: label(`${6 - i}ª`, vez ? { bg: '#ffc629', fg: '#14161f', size: 66 } : { bg: '#14161f', fg: '#b4bbd0', size: 60 }), toneMapped: false, depthTest: false, transparent: true }),
+      )
+      m.position.set(vez ? -0.2 : -0.17, stringY(i, 0), 0.13)
+      m.scale.x = this.flip
+      m.renderOrder = vez ? 6 : 5
+      this.nomes.add(m)
+    }
+    this.faixa = null
+    if (corda !== null) {
+      const m = this.luz(corda, '#ffc629')
+      this.faixa = m.material
+      this.nomes.add(m)
+    }
+    this.wake()
   }
 
   /** Número das casas embaixo do braço e nome das cordas ao lado da pestana. */
@@ -371,17 +446,39 @@ export class GuitarScene {
     this.camera.up.set(Math.sin(this.eye.roll), Math.cos(this.eye.roll), 0)
     this.camera.lookAt(x, y, 0)
 
-    for (const s of this.strings) {
+    if (this.erro) {
+      // Três piscadas e some: dá tempo de ver sem segurar a tela na próxima nota.
+      const idade = (t - this.erro.nasceu) / 1000
+      const forca = idade > 1.5 ? 0 : (this.reduced ? 1 : 0.62 + 0.38 * Math.cos(idade * 12.6)) * Math.min(1, (1.5 - idade) * 4)
+      const u = this.strings[this.erro.corda]?.uniforms
+      if (u) u.uErro.value = forca
+      this.erro.luz.opacity = forca * 0.75
+      const x = this.erro.grupo.children[1]
+      if (x) x.scale.set(this.flip * (this.reduced ? 1 : Math.max(0.001, spring(Math.max(0, idade)))) * Math.min(1, Math.max(0.001, (1.5 - idade) * 6)), Math.min(1, Math.max(0.001, (1.5 - idade) * 6)), 1)
+      if (idade > 1.5) this.semErro()
+      busy = true
+    }
+    this.strings.forEach((s, i) => {
       const u = s.uniforms
+      // Pulsa devagar enquanto espera: chama o olho sem cansar.
+      if (i === this.pedida) {
+        const luz = this.reduced ? 0.8 : 0.7 + 0.3 * Math.sin(t / 260)
+        u.uGlow.value = Math.max(u.uGlow.value * Math.exp(-dt * 5), luz)
+        if (this.faixa) this.faixa.opacity = luz * 0.6
+        u.uTime.value += dt
+        u.uAmp.value *= Math.exp(-dt * 2.6)
+        if (!this.reduced || u.uAmp.value > 0.0004) busy = true
+        return
+      }
       if (u.uAmp.value < 0.0004 && u.uGlow.value < 0.01) {
         u.uAmp.value = u.uGlow.value = 0
-        continue
+        return
       }
       u.uTime.value += dt
       u.uAmp.value *= Math.exp(-dt * 2.6)
       u.uGlow.value *= Math.exp(-dt * 5)
       busy = true
-    }
+    })
 
     const now = t / 1000
     const moving = this.pops.some((p) => p.dying || now - p.born < 0.6)

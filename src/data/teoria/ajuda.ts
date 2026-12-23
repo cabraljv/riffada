@@ -1,5 +1,5 @@
-import { chordOffsets, FLATS, SCALES, SHARPS, type ChordTail, type ScaleId } from '../../music/escalas'
-import type { Clip, Question, Rng } from './tipos'
+import { chordOffsets, FLATS, mod12, pitch, SCALES, SHARPS, type ChordTail, type ScaleId } from '../../music/escalas'
+import type { Clip, Mostra, Question, Rng } from './tipos'
 
 /** Sorteio com semente, para os testes poderem repetir. */
 export const rng = (seed: number): Rng => () => {
@@ -44,3 +44,27 @@ export const pulsos = (grupos: number[], voltas = 1): Clip =>
 /** Os acordes de Dó maior (0 é o I, 5 é o vi), com baixo, em posições vizinhas: um leva ao outro sem saltos. */
 const CAMINHO: number[][] = [[48, 60, 64, 67], [50, 57, 62, 65], [52, 59, 64, 67], [53, 60, 65, 69], [55, 59, 62, 67], [57, 60, 64, 69]]
 export const caminho = (graus: number[], sobe = 0): Clip => graus.map((g) => CAMINHO[g].map((m) => m + sobe))
+
+/** Junta à pergunta o som que ilustra a resposta. */
+export const com = (q: Question, mostra: Mostra | Clip): Question => ({ ...q, mostra: Array.isArray(mostra) ? { clip: mostra } : mostra })
+/** Uma nota a partir do nome, perto do Dó central. */
+export const altura = (nome: string) => 60 + pitch(nome)
+/** Tônica para tocar uma escala subindo sem ficar aguda demais. */
+export const raiz = (nome: string) => 48 + pitch(nome) + (pitch(nome) < 5 ? 12 : 0)
+/** De hertz para nota, sem arredondar. */
+export const hz = (f: number) => 69 + 12 * Math.log2(f / 440)
+
+const CIFRA = /^([A-G][♯♭]*)([^/]*)(?:\/([A-G][♯♭]*))?$/
+/** Notas de uma cifra: baixo grave e o acorde fechado perto do Dó central. "G/B" põe o Si embaixo. */
+export const cifra = (nome: string): number[] => {
+  const [, tonica, cauda, baixo] = CIFRA.exec(nome)!
+  const grave = (p: number) => 40 + mod12(p - 4)
+  const p = pitch(tonica)
+  // Entre Sol e Fá sustenido: os acordes ficam na mesma região e um leva ao outro.
+  return [grave(baixo ? pitch(baixo) : p), ...bloco(55 + mod12(p - 7), cauda as ChordTail)]
+}
+export const cifras = (nomes: string[], o: Omit<Mostra, 'clip'> = {}): Mostra => ({ clip: nomes.map(cifra), nomes, passo: 0.75, ...o })
+/** Figuras tocadas em sequência, em fatias de semicolcheia. */
+export const figurado = (tempos: number[], notas?: number[]): Clip => tempos.flatMap((t, i) => [[notas?.[i] ?? 69], ...Array.from({ length: Math.round(t * 4) - 1 }, () => [])])
+/** `n` batidas iguais, com a primeira de cada grupo mais aguda. */
+export const batidas = (n: number, grupo = 4): Clip => Array.from({ length: n }, (_, i) => [i % grupo ? 69 : 76])

@@ -1,21 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { oQueSoou } from '../audio/afinador'
+import { NoteEar } from '../audio/detect'
 import { engine } from '../audio/engine'
 import { chaveDoPasso, lessonById, nextLessonAfter, stageOf } from '../data/curriculum'
 import type { Lesson, Spot, Step } from '../data/types'
-import { stringNumber } from '../music/theory'
+import { posicaoProvavel } from '../music/braco'
+import { noteName, stringNumber, TUNING } from '../music/theory'
 import { log } from '../log/log'
 import { tempoVisivel } from '../log/tempo'
 import { go, href } from '../router'
 import { useStore, type Reward } from '../state/store'
 import { ChangeDrill } from '../ui/ChangeDrill'
 import { ChordStep } from '../ui/ChordStep'
+import { Dedos } from '../ui/Dedos'
 import { Glyph } from '../ui/Glyph'
-import { Guitar3D } from '../ui/Guitar3D'
+import { Guitar3D, type GuitarHandle } from '../ui/Guitar3D'
 import { Hand } from '../ui/Hand'
 import { usePracticeClock } from '../ui/hooks'
 import { stepView } from '../ui/lesson-view'
 import { Patch, Picks } from '../ui/Patch'
 import { Player } from '../ui/Player'
+import { Acerto, useAcerto } from '../ui/Acerto'
+import { InputButton } from '../ui/InputPicker'
+import { useEscuta, useOuvir } from '../ui/treino/rodada'
 import { Tuner } from '../ui/Tuner'
 
 type Done = (score?: number) => void
@@ -90,33 +97,73 @@ function Quiz({ step, onDone }: { step: Extract<Step, { t: 'quiz' }>; onDone: Do
   )
 }
 
+/** Diz onde a nota errada fica no braço, para a pessoa entender o que o dedo fez. */
+function ondeFoi(midi: number, alvo: { string: number; fret: number }): string {
+  const nota = noteName(midi)
+  const procure = `Procure a ${stringNumber(alvo.string)}ª corda, casa ${alvo.fret}.`
+  // O detector acerta a nota, mas às vezes troca a oitava: compara só o nome.
+  const igual = (m: number) => (((midi - m) % 12) + 12) % 12
+  const solta = TUNING.findIndex((m, i) => i !== alvo.string && !igual(m))
+  const casa = igual(TUNING[alvo.string])
+  if (solta >= 0) return `Ouvi ${nota}, a nota da ${stringNumber(solta)}ª corda solta. ${procure}`
+  return `Ouvi ${nota}. Na ${stringNumber(alvo.string)}ª corda, ela é ${casa ? `a casa ${casa}` : 'a corda solta'}. ${procure}`
+}
+
 function Find({ step, onDone }: { step: Extract<Step, { t: 'ache' }>; onDone: Done }) {
   const [i, setI] = useState(0)
   const [miss, setMiss] = useState(0)
   const [msg, setMsg] = useState('')
-  const [hint, setHint] = useState(false)
   const target = step.alvos[i]
   const over = i >= step.alvos.length
-  const marks = useMemo(() => ({ notes: hint && target ? [{ ...target, finger: Math.min(4, target.fret) }] : [] }), [hint, target])
+  const marks = useMemo(() => ({ notes: target ? [{ ...target, finger: Math.min(4, target.fret) }] : [] }), [target])
+  const { festa, acertou } = useAcerto()
+  const guitar = useRef<GuitarHandle>(null)
+  const achou = () => {
+    guitar.current?.strum([target])
+    calado.current = Math.max(calado.current, acertou(noteName(TUNING[target.string] + target.fret)))
+    setMsg('Achou.')
+    setI(i + 1)
+  }
+  const [ouvir] = useOuvir()
+  const cabo = useStore((s) => s.cabo)
+  const [ear] = useState(() => new NoteEar())
+  /** Pelo microfone, a corda tocada na tela soaria como a guitarra da pessoa. */
+  const calado = useRef(0)
+  const [surdo, setSurdo] = useState('')
+  const ouvindo = useEscuta(ouvir && !over && !surdo, (f) => {
+    if (over || f.at < calado.current) return
+    const midi = TUNING[target.string] + target.fret
+    const r = ear.feed(f, midi)
+    if (r?.ok) achou()
+    else if (r) {
+      const som = oQueSoou(f, r.midi)
+      // A medida exata pode mostrar que era a nota pedida, só fraca demais para valer.
+      if ((som.midi - midi) % 12 === 0) return
+      setMsg(ondeFoi(som.midi, target))
+      const onde = posicaoProvavel(som.midi, target, som.exata) ?? posicaoProvavel(som.midi, target)
+      if (onde) guitar.current?.erra(onde.string, onde.fret)
+    }
+  }, setSurdo)
   const tap = (string: number, fret: number) => {
     if (over) return
-    if (string === target.string && fret === target.fret) {
-      setMsg('Achou.')
-      setHint(false)
-      setI(i + 1)
-    } else {
+    if (!cabo) calado.current = engine.now + 1.5
+    if (string === target.string && fret === target.fret) achou()
+    else {
       setMiss(miss + 1)
+      guitar.current?.erra(string, fret)
       setMsg(`Você tocou a ${stringNumber(string)}ª corda, ${fret === 0 ? 'solta' : `casa ${fret}`}. Lembre: a 6ª é a de baixo, mais grossa.`)
-      setHint(miss % 2 === 1)
     }
   }
   return (
     <div className="lesson-split">
-      <div className="lesson-stage"><Guitar3D marks={marks} frets={[1, 4]} hold onTap={tap} label="Toque no braço para responder" /></div>
+      <div className="lesson-stage"><Guitar3D ref={guitar} marks={marks} frets={[1, 4]} corda={target?.string} hold onTap={tap} label="Toque no braço para responder" /><Acerto festa={festa} /></div>
       <div className="lesson-side">
         <h2>{over ? 'Você já lê o mapa' : `Toque a ${stringNumber(target.string)}ª corda, casa ${target.fret}`}</h2>
-        <p aria-live="polite">{over ? (miss === 0 ? 'Todas de primeira.' : `Com ${miss} ${miss === 1 ? 'erro' : 'erros'} no caminho.`) : msg || 'Toque direto na guitarra 3D.'}</p>
+        {!over && <Dedos marks={marks} />}
+        <p aria-live="polite">{over ? (miss === 0 ? 'Todas de primeira.' : `Com ${miss} ${miss === 1 ? 'erro' : 'erros'} no caminho.`) : msg || (ouvindo ? 'Toque na sua guitarra ou direto na guitarra 3D.' : 'Toque direto na guitarra 3D.')}</p>
         <div className="string-check">{step.alvos.map((_, k) => <span key={k} className={k < i ? 'ok' : k === i ? 'now' : ''}>{k < i ? <Glyph name="certo" size={18} /> : k + 1}</span>)}</div>
+        {!over && ouvir && <InputButton listening={ouvindo} trocavel />}
+        {surdo && <p className="error" role="alert">{surdo}</p>}
         {over && <button className="btn" onClick={() => onDone(Math.max(0.4, 1 - miss * 0.12))}>Continuar</button>}
       </div>
     </div>
@@ -145,11 +192,7 @@ function StepBody({ step, onDone }: { step: Step; onDone: Done }) {
       )
     case 'afinar':
       return (
-        <div className="lesson-single">
-          <h2>Afine as seis cordas</h2>
-          <Tuner />
-          <button className="btn" onClick={() => onDone()}>Continuar</button>
-        </div>
+        <Tuner pular={{ texto: 'Pular', faz: () => onDone() }} fim={{ texto: 'Continuar', faz: () => onDone() }} />
       )
     case 'tocar':
       return (

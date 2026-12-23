@@ -1,0 +1,78 @@
+/* Afinador: palco escuro de tela inteira, e a única cor viva é a corda da vez. */
+.afinador { position: relative; height: calc(100dvh - 5rem); min-height: 26rem; overflow: hidden; background: radial-gradient(55% 60% at 62% 44%, #37346b, transparent 75%), linear-gradient(#0b0d18, #0b0d18 78%, #14121c); }
+:is(.page-tool, .page-song) .afinador { position: fixed; inset: 0; height: auto; z-index: 20; }
+.bare:has(.afinador) { max-width: none; padding: 0 1rem 0.6rem; }
+.lesson .afinador { border-radius: 1.3rem; height: calc(100dvh - 5.6rem); }
+.cabeca { position: absolute; inset: 0 0 5rem; }
+.cabeca canvas, .cabeca > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cabeca > svg { overflow: visible; }
+.cabeca text { text-anchor: middle; dominant-baseline: central; user-select: none; -webkit-user-select: none; }
+
+.tarraxa { cursor: pointer; outline: none; }
+.tarraxa-placa { fill: #20263d; stroke: rgb(180 187 208 / 0.45); stroke-width: 3; transition: fill 0.2s; }
+.tarraxa-letra { fill: #d5d9e6; font: 800 54px var(--texto); transition: fill 0.2s; }
+.tarraxa:hover .tarraxa-placa { fill: #384165; }
+.tarraxa:focus-visible .tarraxa-placa { stroke: var(--enxofre); stroke-width: 7; }
+.tarraxa.vez .tarraxa-placa { fill: var(--cor); stroke: #0b0d18; }
+.tarraxa.vez .tarraxa-letra { fill: #0b0d18; }
+/* Corda pronta: verde com selo, igual em todas. A cor da corda fica só para a da vez. */
+.tarraxa.feita .tarraxa-placa { fill: #1d6b5e; stroke: var(--verde); }
+.tarraxa.feita .tarraxa-letra { fill: #fff; }
+.tarraxa.vez.feita .tarraxa-placa { fill: var(--verde); }
+.tarraxa-anel { fill: none; stroke: #fff; stroke-width: 9; transition: stroke-dasharray 0.09s linear; }
+.tarraxa-pulso { fill: none; stroke: var(--verde); stroke-width: 6; transform-box: fill-box; transform-origin: center; animation: af-pulso 0.7s ease-out both; pointer-events: none; }
+@keyframes af-pulso { from { opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+.selo { pointer-events: none; }
+.selo circle { fill: var(--verde); stroke: #0b0d18; stroke-width: 5; }
+.selo path { fill: none; stroke: #0b0d18; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.selo.falta circle { fill: #0b0d18; stroke: var(--verde); stroke-width: 3; stroke-dasharray: 9 7; }
+.selo.falta path { stroke: var(--verde); stroke-width: 5; opacity: 0.7; }
+.tarraxa.tocada .selo circle { animation: thump 0.3s ease-out; transform-box: fill-box; transform-origin: center; }
+
+.leque { transition: transform 0.35s cubic-bezier(0.3, 1.2, 0.5, 1), opacity 0.25s; }
+.leque.fora, .bolha.fora { opacity: 0; }
+.leque-fundo { fill: rgb(20 24 40 / 0.9); stroke: rgb(180 187 208 / 0.35); stroke-width: 2; }
+.leque-fundo.claro { fill: rgb(43 50 80 / 0.85); }
+.leque-certo { fill: var(--verde); opacity: 0.28; transition: opacity 0.15s; }
+.certa .leque-certo { opacity: 0.95; }
+.leque-risco { stroke: var(--giz); stroke-width: 3; opacity: 0.75; }
+.leque-risco.zero { stroke: #fff; stroke-width: 6; opacity: 1; }
+.leque-aba, .leque-guia { fill: #dfe2ec; }
+.leque-janela { fill: #1f2742; transition: fill 0.15s; }
+.certa .leque-janela, .certa .leque-guia { fill: var(--verde); }
+.leque-numero { fill: #fff; font: 780 40px var(--texto); font-variant-numeric: tabular-nums; }
+.certa .leque-numero { fill: #0b0d18; }
+.cabeca:not(.soa) :is(.leque-numero, .bolha) { opacity: 0.5; }
+.cabeca:not(.soa) .bolha.fora { opacity: 0; }
+.bolha { transition: transform 0.2s ease-out, opacity 0.25s; }
+.bolha > g { transition: transform 0.2s ease-out; }
+.bolha circle { fill: #0b0d18; stroke: var(--cor); stroke-width: 6; }
+.certa .bolha circle { fill: var(--cor); }
+.bolha-letra { fill: var(--cor); font: 800 52px var(--texto); }
+.certa .bolha-letra { fill: #0b0d18; }
+.bolha-fio { stroke: var(--cor); stroke-width: 5; }
+.bolha-seta { fill: #fff; animation: af-seta 0.7s ease-in-out infinite alternate; }
+@keyframes af-seta { from { opacity: 0.55; } to { opacity: 1; } }
+
+.afinador-sair { position: absolute; top: 1.2rem; left: 1.2rem; z-index: 2; }
+.afinador-fala { position: absolute; right: clamp(1rem, 3vw, 3.5rem); bottom: 6.2rem; display: grid; justify-items: end; text-align: right; gap: 0.35rem; pointer-events: none; }
+.afinador-fala[hidden] { display: none; }
+.afinador-fala strong { font: 700 clamp(2.2rem, 4.6vw, 5rem)/0.95 var(--titulo); }
+.afinador-fala span { font-size: clamp(1.05rem, 1.5vw, 1.5rem); font-weight: 560; max-width: 30ch; }
+.afinador-fala small { color: var(--giz); display: grid; justify-items: inherit; }
+.afinador-fala small b { color: var(--osso); font-size: 1.2rem; }
+.afinador-fala.certa strong { color: var(--verde); }
+.afinador-barra { position: absolute; inset: auto 0 0; min-height: 5rem; padding: 0.6rem 1.2rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; background: #0c0e1a; }
+.afinador-barra .pill { display: inline-flex; align-items: center; gap: 0.5rem; }
+.afinador-barra .tela-cheia { margin-left: auto; }
+.afinador-teclas { color: var(--giz); margin-left: 0.6rem; }
+.afinador-teclas ~ .tela-cheia { margin-left: auto; }
+.afinador-aviso { position: absolute; inset: 0 0 5rem; display: grid; place-content: center; justify-items: center; text-align: center; gap: 1rem; padding: 1.5rem; background: rgb(8 9 17 / 0.78); z-index: 1; }
+.afinador-aviso h2 { font-size: clamp(2.6rem, 6vw, 6rem); }
+.afinador-aviso.pronta h2 { color: var(--verde); animation: thump 0.35s ease-out; }
+.afinador-aviso .row { justify-content: center; }
+@media (max-width: 899px) {
+  .afinador-teclas { display: none; }
+  .cabeca { inset: 3.5rem 0 auto; height: 52%; }
+  .afinador-fala { left: 1rem; right: 1rem; bottom: 9rem; justify-items: center; text-align: center; }
+}

@@ -15,10 +15,10 @@ const FEEL = [
   { nota: 1, nome: 'Saiu limpo' },
 ]
 const MODES: [Mode, string][] = [['livre', 'Só tocar'], ['toque', 'Bater no ritmo'], ['mic', 'Ouvir minha guitarra']]
-type Props = { chart: Chart; onDone: (score: number, como: { mode: Mode; bpm: number; de?: [number, number] }) => void; onEvent?: (index: number) => void; children?: ReactNode }
+type Props = { chart: Chart; onDone: (score: number, como: { mode: Mode; bpm: number; de?: [number, number] }) => void; onEvent?: (index: number) => void; /** Linha do tempo para ir a qualquer ponto. */ linha?: boolean; children?: ReactNode }
 
 /** Toca um chart na Estrada, avalia e, no fim, oferece treinar só o trecho que falhou. */
-export function Player({ chart: full, onDone, onEvent, children }: Props) {
+export function Player({ chart: full, onDone, onEvent, linha, children }: Props) {
   const [piece, setPiece] = useState<{ from: number; to: number; of: Chart } | null>(null)
   const part = piece?.of === full ? piece : null
   const chart = useMemo(() => (part ? sliceChart(full, part.from, part.to) : full), [full, part])
@@ -31,14 +31,14 @@ export function Player({ chart: full, onDone, onEvent, children }: Props) {
   const done = (score: number) => onDone(score, { mode: c.mode, bpm: Math.round(chart.bpm * c.speed), ...(result?.score == null ? {} : { de: [tally.otimo + tally.bom, tally.otimo + tally.bom + tally.erro] as [number, number] }) })
   const bars = (f: number, t: number) => `os compassos ${f + 1} e ${t}`
   return (
-    <div className="player">
+    <div className={`player ${playing ? 'tocando' : ''}`}>
       {!playing && !result && (
         <div className="segmented" role="radiogroup" aria-label="Como avaliar">
           {MODES.map(([m, nome]) => <button key={m} data-precisa={m === 'mic' ? 'aparelho' : undefined} role="radio" aria-checked={c.mode === m} onClick={() => setMode(m)}>{nome}</button>)}
         </div>
       )}
       {part && <p className="piece">Treinando só {bars(part.from, part.to)}. <button className="link" onClick={() => setPiece(null)}>Voltar para a música inteira</button></p>}
-      <Estrada s={hud} input={input} canGuide={c.mode !== 'mic' || cable} />
+      <Estrada s={hud} input={input} canGuide={c.mode !== 'mic' || cable} linha={linha ? { de: part?.from ?? 0 } : undefined} />
       {playing && c.mode === 'toque' && <button className="tap-pad" onPointerDown={tap}>Bata aqui no ritmo<span className="only-mouse">, ou use a barra de espaço</span></button>}
       {result && (
         <div className="player-result" role="status">
@@ -60,7 +60,7 @@ export function Player({ chart: full, onDone, onEvent, children }: Props) {
           ) : (
             <>
               <h3>{result.score >= 0.85 ? 'Demolidor' : result.score >= 0.55 ? 'Está ganhando corpo' : 'Baixe a velocidade e tente de novo'}</h3>
-              <p>{Math.round(result.score * 100)}% no alvo: {tally.otimo} em cheio, {tally.bom - tally.parcial} quase no tempo, {tally.parcial > 0 && `${tally.parcial} com uma corda falhando, `}{tally.erro} {tally.erro === 1 ? 'errada' : 'erradas'}. Maior sequência: {tally.melhor}.</p>
+              <p>{Math.round(result.score * 100)}% no alvo: {tally.otimo} em cheio, {tally.bom - tally.parcial} quase no tempo, {tally.parcial > 0 && `${tally.parcial} com uma corda falhando, `}{tally.erro} {tally.erro === 1 ? 'errada' : 'erradas'}. Maior sequência: {tally.melhor}.{!!result.puladas && ` Você pulou ${result.puladas} ${result.puladas === 1 ? 'nota, que ficou' : 'notas, que ficaram'} fora da conta.`}</p>
               <div className="row">
                 {part ? <button className="btn" onClick={() => setPiece(null)}>Voltar para a música inteira</button> : <button className="btn" onClick={() => done(result.score!)}>Continuar</button>}
                 {!part && spot && (
@@ -73,7 +73,7 @@ export function Player({ chart: full, onDone, onEvent, children }: Props) {
           )}
         </div>
       )}
-      {playing && c.loop && c.mode === 'livre' && <button className="btn btn-line self-center" onClick={stop}>Terminei</button>}
+      {playing && c.loop && c.mode === 'livre' && <button className="btn btn-line self-center player-parar" onClick={stop}>Terminei</button>}
       {error && <p className="error" role="alert">{error}</p>}
       {children}
     </div>

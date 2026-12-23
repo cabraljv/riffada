@@ -10,7 +10,11 @@ import type { Marks } from './fingers'
 import { Glyph } from './Glyph'
 import { useLatest, useReducedMotion } from './hooks'
 
-export type GuitarHandle = { strum: (notes: Pick<Note, 'string' | 'fret'>[], sound?: boolean) => void }
+export type GuitarHandle = {
+  strum: (notes: Pick<Note, 'string' | 'fret'>[], sound?: boolean) => void
+  /** Mostra em vermelho a corda, e a casa se der para saber, que soou por engano. */
+  erra: (corda: number, casa: number | null) => void
+}
 
 export function chordMarks(name: string, only?: number): Marks {
   const v = voicingFor(name)
@@ -37,6 +41,8 @@ type Props = {
   /** Mostra os botões de câmera. */
   views?: boolean
   guitar?: string
+  /** Corda que a pessoa deve tocar agora: acende e ganha número. */
+  corda?: number
   /** Deixa o dedo tocar as cordas para cima e para baixo sem rolar a página. */
   hold?: boolean
   onTap?: (string: number, fret: number) => void
@@ -50,7 +56,7 @@ const VIEWS: { spot: Spot; nome: string }[] = [
   { spot: 'inteira', nome: 'Inteira' },
 ]
 
-export function Guitar3D({ marks, spot = 'mao', frets, guides = true, views = false, guitar, hold = false, onTap, ref, label }: Props) {
+export function Guitar3D({ marks, spot = 'mao', frets, guides = true, views = false, guitar, corda, hold = false, onTap, ref, label }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [scene, setScene] = useState<GuitarScene | null>(null)
   const reduced = useReducedMotion()
@@ -94,11 +100,13 @@ export function Guitar3D({ marks, spot = 'mao', frets, guides = true, views = fa
   useEffect(() => scene?.setLeftHanded(left), [left, scene])
   useEffect(() => scene?.setGuides(guides), [guides, scene])
   useEffect(() => scene?.setMarks(marks ?? { notes: [] }), [marks, scene])
+  useEffect(() => scene?.pede(corda ?? null), [corda, scene])
   useEffect(() => setView(null), [spot])
   const [a, b] = frets ?? [0, 0]
   useEffect(() => scene?.focus(view ?? spot, a ? [a, b] : undefined), [view, spot, a, b, scene, left])
 
   useImperativeHandle(ref, () => ({
+    erra: (corda, casa) => scene?.erra(corda, casa),
     strum: (notes, sound = false) => {
       if (sound) engine.strum(notes)
       notes.forEach((n, i) => setTimeout(() => scene?.pluck(n.string, n.fret), i * 11))

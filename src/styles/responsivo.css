@@ -37,7 +37,7 @@
   .lab-grid { grid-template-columns: minmax(0, 1fr); }
   .theory-demo { min-height: 0; padding: 1rem 0.7rem; }
   .steps b { width: 1.95rem; height: 1.95rem; font-size: 0.88rem; } .steps i { left: 1.95rem; top: 0.95rem; }
-  .song-read, .under { grid-template-columns: minmax(0, 1fr); }
+  .song-read, .under, .aquece-meio { grid-template-columns: minmax(0, 1fr); }
   .song-read aside { position: static; max-height: none; }
   .song-read aside .strip { flex-wrap: nowrap; }
   .cifra { padding: 1.1em 1em 1.6em; }
@@ -60,6 +60,11 @@
   .estrada-input { margin: 0 auto; }
   .estrada-bar:not(:has(.input-button)) { min-height: 4.75rem; }
   .estrada:not(:has(.input-button)) .estrada-lane { bottom: 4.75rem; }
+  .estrada:has(.linha) .estrada-lane { bottom: 10.1rem; }
+  .estrada:has(.linha):not(:has(.input-button)) .estrada-lane { bottom: 7.9rem; }
+  .estrada:has(.linha) .estrada-crowd { bottom: auto; }
+  .linha { padding-inline: 0.7rem; gap: 0.5rem; }
+  .linha-trilho { gap: 1px; } .linha-trilho i { font-size: 0; padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }

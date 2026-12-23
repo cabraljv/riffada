@@ -1,74 +1,59 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { engine } from '../audio/engine'
-import { FIGURAS, nextTheoryAfter, rng, round, theoryById, THEMES, THEORY, themeOf, type Card, type Demo } from '../data/teoria'
-import { DEGREES, FLATS, frequency, harmonicField, MAJOR_KEYS, mod12, pitch, SCALES, scalePitches, spellScale, type ScaleId } from '../music/escalas'
+import { efeito, tocador } from '../audio/teoria-sons'
+import { nextTheoryAfter, rng, round, theoryById, THEMES, THEORY, themeOf, type Card } from '../data/teoria'
+import { DEGREES, FLATS, harmonicField, MAJOR_KEYS, mod12, pitch, SCALES, scalePitches, spellScale, type ScaleId } from '../music/escalas'
 import { log } from '../log/log'
 import { go, href } from '../router'
 import { useStore, type Reward } from '../state/store'
 import { Clock } from '../ui/Clock'
-import { Corda } from '../ui/Corda'
-import { Exercise, Listen } from '../ui/Exercise'
-import { Figura } from '../ui/Figura'
 import { Glyph } from '../ui/Glyph'
-import { usePracticeClock } from '../ui/hooks'
+import { useLatest, usePracticeClock } from '../ui/hooks'
 import { Icon } from '../ui/Icon'
 import { Patch, Picks } from '../ui/Patch'
-import { Piano, type Mark } from '../ui/Piano'
-import { Pulsos } from '../ui/Pulsos'
+import { Piano } from '../ui/Piano'
+import { Exercicio } from '../ui/teoria/Exercicio'
+import { Palco } from '../ui/teoria/Palco'
+import { marcas, Timbre, Tocar, useGiro } from '../ui/teoria/partes'
+import { escalaComChao, Regua } from '../ui/teoria/Relogios'
+import { tocaNota, useTocando } from '../ui/teoria/toque'
 
-const marksOf = (list: number[], first?: number): Partial<Record<number, Mark>> => Object.fromEntries(list.map((p) => [p, p === first ? 'dado' : 'sel']))
-
-/** Régua da escala: notas com o tamanho de cada passo entre elas. */
-function Steps({ root, id }: { root: string; id: ScaleId }) {
-  const names = spellScale(root, id)
+function CardView({ c, id, volta, onNext, last }: { c: Card; id: string; volta: boolean; onNext: () => void; last: boolean }) {
+  const caixa = useRef<HTMLDivElement>(null)
+  useEffect(() => tocador.parar, [])
+  const tecla = useLatest((e: KeyboardEvent) => {
+    // Num controle em foco, a tecla é dele.
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest?.('input, select, button, a')) return
+    if (e.key === 'ArrowRight') return onNext()
+    if (e.code !== 'Space') return
+    e.preventDefault()
+    if (tocador.estado) tocador.parar()
+    else caixa.current?.querySelector<HTMLElement>('.theory-demo .faixa')?.click()
+  })
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => tecla.current(e)
+    addEventListener('keydown', f)
+    return () => removeEventListener('keydown', f)
+  }, [tecla])
   return (
-    <div className="steps" aria-label={`${names.join(', ')}. Passos ${SCALES[id].passos.join(', ')}`} role="img">
-      {names.map((n, i) => (
-        <span key={i} style={{ flexGrow: SCALES[id].passos[i] }}><b>{n}</b><i>{SCALES[id].passos[i]}</i></span>
-      ))}
-      <span className="end"><b>{names[0]}</b></span>
-    </div>
-  )
-}
-
-/** Mexa no número de semitons e veja a frequência e a onda mudarem. */
-function Wave() {
-  const [n, setN] = useState(0)
-  const f = frequency(n)
-  const ratio = 2 ** (n / 12)
-  const line = (k: number) => Array.from({ length: 181 }, (_, i) => `${i ? 'L' : 'M'}${i * 2} ${(50 - Math.sin((i / 180) * Math.PI * 2 * 3 * k) * 34).toFixed(1)}`).join('')
-  return (
-    <div className="wave">
-      <svg viewBox="0 0 360 100" role="img" aria-label={`Onda de ${Math.round(f)} hertz sobre a de 440`}><path d={line(1)} className="base" /><path d={line(ratio)} /></svg>
-      <p><strong>440 × 2<sup>{n}/12</sup> = {f.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} Hz</strong></p>
-      <label>Semitons acima do Lá 440: {n}<input type="range" min={-12} max={12} value={n} onChange={(e) => { const v = +e.target.value; setN(v); engine.key(69 + v, { dur: 0.4 }) }} /></label>
-    </div>
-  )
-}
-
-function DemoView({ d }: { d: Demo }) {
-  if (d.t === 'piano') return <Piano marks={marksOf(d.notas)} label="Notas em destaque no teclado" />
-  if (d.t === 'relogio') return <Clock marks={marksOf(d.notas, d.notas[0])} path={d.ligar ? d.notas : []} closed label="Notas em destaque no relógio" />
-  if (d.t === 'onda') return <Wave />
-  if (d.t === 'corda') return <Corda />
-  if (d.t === 'quadro') return <dl className="chord-table">{d.linhas.map((l) => <div key={l.nome}><dt>{l.nome}</dt>{l.acordes.map((a, i) => <dd key={i}>{a}</dd>)}</div>)}</dl>
-  if (d.t === 'pulsos') return <Pulsos linhas={d.linhas} />
-  if (d.t === 'passos') return <><Steps root={d.tonica} id={d.escala} /><Clock marks={marksOf(scalePitches(pitch(d.tonica), d.escala), pitch(d.tonica))} path={scalePitches(pitch(d.tonica), d.escala)} label="A escala no relógio" /></>
-  return <ul className="figures">{FIGURAS.map((f) => <li key={f.nome}><Figura tempos={f.tempos} size={56} /><strong>{f.nome}</strong><span>{{ 0.5: '½', 0.25: '¼' }[f.tempos] ?? f.tempos} {f.tempos > 1 ? 'tempos' : 'tempo'}</span></li>)}</ul>
-}
-
-function CardView({ c, onNext, last }: { c: Card; onNext: () => void; last: boolean }) {
-  return (
-    <div className={`lesson-split theory-card ${c.demo ? '' : 'no-demo'}`}>
-      {c.demo && <div className="theory-demo"><DemoView d={c.demo} /></div>}
+    <div ref={caixa} className={`lesson-split theory-card ${volta ? 'volta' : ''}`}>
+      <Palco c={c} id={id} />
       <div className="lesson-side">
         <h2>{c.titulo}</h2>
         {c.texto.map((t) => <p key={t}>{t}</p>)}
-        {c.ouvir && <div className="row">{c.ouvir.map((o) => <Listen key={o.nome} clip={o.clip} passo={o.passo}>{o.nome}</Listen>)}</div>}
         <button className="btn" onClick={onNext}>{last ? 'Ir para os exercícios' : 'Continuar'}</button>
+        <p className="muted atalhos"><kbd>espaço</kbd> toca, <kbd>→</kbd> continua</p>
       </div>
     </div>
   )
+}
+
+/** As palhetas batem uma a uma junto com os golpes da guitarra. */
+function Palhetas({ n }: { n: number }) {
+  useEffect(() => {
+    if (n) efeito.fim(n)
+    return tocador.parar
+  }, [n])
+  return <div className="palhetas-fim"><Picks n={n} size={56} /></div>
 }
 
 const QUESTIONS = 8
@@ -85,12 +70,15 @@ export function TheoryLessonPage({ id }: { id: string }) {
   const pool = useRef(THEORY.filter((l) => seen[l.id]))
   const questions = useMemo(() => round(lesson ? [lesson] : pool.current.length ? pool.current : [THEORY[0]], QUESTIONS, rng(seed)), [lesson, seed])
   const [right, setRight] = useState(0)
+  const [seguidas, setSeguidas] = useState(0)
+  const [volta, setVolta] = useState(false)
   const [reward, setReward] = useState<Reward | null>(null)
   const total = cards.length + questions.length
   if (!lesson && id !== 'misto') return <div className="lesson-single"><h2>Essa lição não existe</h2><a className="btn" href={href('teoria')}>Voltar para a teoria</a></div>
   const again = () => {
     setSeed(seed + 1)
     setRight(0)
+    setSeguidas(0)
     setReward(null)
     setI(cards.length)
   }
@@ -100,7 +88,7 @@ export function TheoryLessonPage({ id }: { id: string }) {
       <div className="finish">
         {lesson ? <Patch icon={lesson.icon} shape={lesson.patch} color={themeOf(id).cor} state="feita" size={200} sewing /> : <Icon name="relogio" size={180} loop />}
         <h1>{right === questions.length ? 'Nenhum erro' : `${right} de ${questions.length} certas`}</h1>
-        <Picks n={reward.palhetas} size={40} />
+        <Palhetas n={reward.palhetas} />
         <p className="finish-fans">Mais {reward.fas} fãs.</p>
         <div className="row">
           <button className="btn btn-line" onClick={again}>Outras {QUESTIONS} perguntas</button>
@@ -114,15 +102,16 @@ export function TheoryLessonPage({ id }: { id: string }) {
     <div className="lesson">
       <h1 className="sr">{lesson?.titulo ?? 'Treino misto'}</h1>
       <header className="lesson-bar">
-        <button className="round" onClick={() => (i > 0 && i <= cards.length ? setI(i - 1) : go('teoria'))} aria-label={i > 0 && i <= cards.length ? 'Passo anterior' : 'Voltar para a teoria'}><Glyph name="voltar" /></button>
+        <button className="round" onClick={() => { setVolta(true); if (i > 0 && i <= cards.length) setI(i - 1); else go('teoria') }} aria-label={i > 0 && i <= cards.length ? 'Passo anterior' : 'Voltar para a teoria'}><Glyph name="voltar" /></button>
         <div className="stitches" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={i} aria-label={`Passo ${i + 1} de ${total}`}>
           {Array.from({ length: total }, (_, k) => <i key={k} className={k < i ? 'on' : k === i ? 'now' : ''} />)}
         </div>
+        {seguidas > 1 && <strong key={seguidas} className="seguidas" aria-label={`${seguidas} certas seguidas`}><Icon name="fogo" size={34} />{seguidas}</strong>}
         <button className="round" onClick={() => go('teoria')} aria-label="Sair da lição"><Glyph name="fechar" /></button>
       </header>
       {i < cards.length
-        ? <CardView key={i} c={cards[i]} last={i === cards.length - 1} onNext={() => setI(i + 1)} />
-        : <Exercise key={`${seed}-${i}`} q={q} last={i === total - 1} onNext={(ok, ms) => {
+        ? <CardView key={i} c={cards[i]} id={`${id}:${i}`} volta={volta} last={i === cards.length - 1} onNext={() => { setVolta(false); setI(i + 1) }} />
+        : <Exercicio key={`${seed}-${i}`} q={q} seguidas={seguidas} onResposta={(ok) => setSeguidas(ok ? seguidas + 1 : 0)} last={i === total - 1} onNext={(ok, ms) => {
             log.ev({ tipo: 'teoria', licao: q.skill.split('#')[0], habilidade: q.skill, formato: q.t, pergunta: q.pergunta, certa: ok, ms })
             const n = right + (ok ? 1 : 0)
             setRight(n)
@@ -136,39 +125,47 @@ export function TheoryLessonPage({ id }: { id: string }) {
 
 /** Laboratório: escolha tônica e escala e veja tudo ao mesmo tempo. */
 export function ScaleLab() {
-  useEffect(() => () => engine.stopClip(), [])
+  useEffect(() => tocador.parar, [])
   const [root, setRoot] = useState('C')
+  const [giro, gira] = useGiro()
   const [id, setId] = useState<ScaleId>('maior')
+  const toque = useTocando('laboratorio')
   const names = spellScale(root, id)
   const pitches = scalePitches(pitch(root), id)
   const labels = Object.fromEntries(names.map((n, i) => [pitches[i], n]))
   const { passos, clima } = SCALES[id]
-  const play = () => {
-    let m = 48 + pitch(root) + (pitch(root) < 5 ? 12 : 0)
-    engine.clip([[m], ...passos.map((s) => [(m += s)])], 0.3)
+  const play = () => (toque ? tocador.parar() : tocador.tocar(escalaComChao('laboratorio', pitch(root), id)))
+  const vai = (r: string, d = mod12(pitch(r) - pitch(root))) => {
+    tocador.parar()
+    // Pelo lado mais curto do relógio.
+    gira(d > 6 ? d - 12 : d)
+    setRoot(r)
   }
-  const turn = (d: number) => setRoot(FLATS[mod12(pitch(root) + d)])
+  const turn = (d: number) => vai(FLATS[mod12(pitch(root) + d)], d)
   const roots = [...new Set([...MAJOR_KEYS, ...FLATS])]
   return (
     <div className="page lab">
       <header className="tool-head"><a className="round" href={href('teoria')} aria-label="Voltar para a teoria"><Glyph name="voltar" /></a><h1>Laboratório de escalas</h1></header>
       <div className="lab-pick">
-        <label>Tônica<select value={root} onChange={(e) => setRoot(e.target.value)}>{roots.map((r) => <option key={r}>{r}</option>)}</select></label>
-        <label>Escala<select value={id} onChange={(e) => setId(e.target.value as ScaleId)}>{Object.entries(SCALES).map(([k, s]) => <option key={k} value={k}>{s.nome}</option>)}</select></label>
-        <button className="btn" onClick={play}><Glyph name="som" /> Ouvir</button>
+        <label>Tônica<select value={root} onChange={(e) => vai(e.target.value)}>{roots.map((r) => <option key={r}>{r}</option>)}</select></label>
+        <label>Escala<select value={id} onChange={(e) => { tocador.parar(); setId(e.target.value as ScaleId) }}>{Object.entries(SCALES).map(([k, s]) => <option key={k} value={k}>{s.nome}</option>)}</select></label>
+        <Tocar id="laboratorio" fraco={false} faz={play}>Ouvir</Tocar>
+        <Timbre />
       </div>
       <div className="lab-grid">
         <div className="theory-demo">
-          <Clock marks={marksOf(pitches, pitch(root))} path={pitches} label="Escala no relógio" />
-          <div className="row"><button className="btn btn-line" onClick={() => turn(-1)}>Girar −1</button><button className="btn btn-line" onClick={() => turn(1)}>Girar +1</button></div>
-          <p className="muted">Girar é transpor: o desenho não muda, só a posição.</p>
+          <div className="demo-corpo">
+            <Clock marks={marcas(pitches, pitch(root))} path={pitches} giro={giro} desenha aceso={toque?.notas} onSom={tocaNota} label="Escala no relógio" />
+            <div className="row"><button className="btn btn-line" onClick={() => turn(-1)}>Girar −1</button><button className="btn btn-line" onClick={() => turn(1)}>Girar +1</button></div>
+            <p className="muted">Girar é transpor: o desenho não muda, só a posição.</p>
+          </div>
         </div>
         <div className="lab-side">
           <h2>{root} {SCALES[id].nome.toLowerCase()}</h2>
           <p>{clima}</p>
-          <Steps root={root} id={id} />
+          <Regua root={root} id={id} aceso={toque?.notas} fim={toque?.i === pitches.length} />
           <p className="formula">{passos.join(' + ')} = {passos.reduce((a, b) => a + b)}</p>
-          <Piano marks={marksOf(pitches, pitch(root))} labels={labels} label="Escala no teclado" />
+          <Piano marks={marcas(pitches, pitch(root))} labels={labels} aceso={toque?.notas} onSom={tocaNota} label="Escala no teclado" />
           {id === 'maior' && <div className="field"><h3>Campo harmônico</h3><ol>{harmonicField(root).map((c, i) => <li key={c}><small>{DEGREES[i]}</small><strong>{c}</strong></li>)}</ol></div>}
         </div>
       </div>

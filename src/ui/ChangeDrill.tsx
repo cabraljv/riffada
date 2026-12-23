@@ -6,6 +6,7 @@ import { chordNotes } from '../music/chart'
 import { log } from '../log/log'
 import { useStore } from '../state/store'
 import { ChordDiagram } from './ChordDiagram'
+import { Dedos } from './Dedos'
 import { Glyph } from './Glyph'
 import { chordMarks, fretRange, Guitar3D, type GuitarHandle } from './Guitar3D'
 import { useLatest } from './hooks'
@@ -118,6 +119,7 @@ export function ChangeDrill({ pair, seconds = 60, goal, tip, onDone }: { pair: [
         <div className="drill-pair">
           {[a, b].map((c) => <div key={c} className={state === 'valendo' && now === c ? 'now' : ''}><ChordDiagram name={c} width={104} /><strong>{c}</strong></div>)}
         </div>
+        {state !== 'fim' && <Dedos marks={marks} soltas={false} />}
         {state === 'fim' && prize ? (
           <div className="player-result" role="status">
             <h3>{count} trocas em {seconds} segundos</h3>

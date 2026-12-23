@@ -1,0 +1,29 @@
+/* Acertou na guitarra: clarão na borda, raios e o nome do acorde, por cima do braço. */
+.acerto { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; pointer-events: none; border-radius: inherit; overflow: hidden; animation: ac-some 1.1s ease-in both; }
+.acerto-luz { position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 5px var(--verde), inset 0 0 6rem rgb(44 197 165 / 0.75); animation: ac-luz 0.9s ease-out both; }
+.acerto:not(.cheio) .acerto-luz { box-shadow: inset 0 0 0 3px var(--verde), inset 0 0 2.5rem rgb(44 197 165 / 0.4); }
+.acerto-raios { position: absolute; top: 50%; left: 50%; height: 120%; translate: -50% -50%; animation: ac-raios 0.6s cubic-bezier(0.1, 0.8, 0.3, 1) both; }
+.acerto-raios path { stroke: var(--enxofre); stroke-width: 5; stroke-linecap: round; }
+.acerto strong { font: 720 clamp(4.5rem, 11vw, 10rem)/0.9 var(--titulo); color: var(--osso); text-shadow: 0 5px 0 #0c0e1a, 0 0 2.4rem rgb(44 197 165 / 0.9); animation: ac-bate 0.32s cubic-bezier(0.2, 1.7, 0.4, 1) both; }
+.acerto:not(.cheio) strong { font-size: clamp(3rem, 6vw, 5.5rem); }
+.acerto span { font-weight: 760; font-size: 1.5rem; padding: 0.15rem 1.1rem; margin-top: 0.6rem; border-radius: 2rem; background: var(--enxofre); color: var(--tinta); animation: ac-bate 0.32s 0.1s cubic-bezier(0.2, 1.7, 0.4, 1) both; }
+@keyframes ac-some { 0%, 72% { opacity: 1; } to { opacity: 0; } }
+@keyframes ac-luz { 0% { opacity: 0; } 12% { opacity: 1; } to { opacity: 0; } }
+@keyframes ac-raios { from { transform: scale(0.35); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+@keyframes ac-bate { from { transform: scale(1.9) rotate(-5deg); opacity: 0; } }
+/* Sem movimento, o aviso fica parado o mesmo tempo e some de uma vez. */
+@media (prefers-reduced-motion: reduce) { .acerto { animation: ac-some 1.1s step-end both !important; } .acerto-raios { display: none; } }
+
+/* Qual dedo vai onde: mesma cor e número da bolinha na guitarra. */
+.dedos { display: flex; flex-wrap: wrap; gap: 0.6rem 1.4rem; }
+.dedos li { display: flex; align-items: center; gap: 0.7rem; }
+.dedos i { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; display: grid; place-items: center; font: 800 1.35rem/1 var(--texto); color: var(--tinta); }
+.dedos .solta { background: var(--tinta); color: var(--osso); box-shadow: inset 0 0 0 3px var(--osso); }
+.dedos span { display: grid; line-height: 1.2; }
+.dedos strong { font-weight: 760; font-size: 1.15rem; }
+.estrada .dedos { position: absolute; z-index: 1; left: 1.2rem; top: 34%; flex-direction: column; pointer-events: none; padding: 0.8rem 1.1rem; border-radius: 1rem; background: rgb(12 14 26 / 0.72); min-width: 14rem; }
+@media (max-width: 899px) {
+  .estrada .dedos { left: 0; right: 0; top: 27%; flex-direction: row; justify-content: center; gap: 0.3rem 0.8rem; padding: 0.3rem 0.5rem; border-radius: 0; min-width: 0; font-size: 0.85rem; }
+  .estrada .dedos i { width: 1.6rem; height: 1.6rem; font-size: 1rem; }
+  .estrada .dedos strong { display: none; }
+}
