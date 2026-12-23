@@ -1,4 +1,4 @@
-import { chordChart, riff, type Chart } from '../music/chart'
+import { chordChart, motorBlues, riff, type Chart } from '../music/chart'
 import type { Medida } from '../music/evolucao'
 import type { IconName } from './types'
 
@@ -138,7 +138,7 @@ export const EXERCICIOS: Exercicio[] = [
   escada({
     id: 'motor-blues', grupo: 'riffs', nome: 'Motor do blues', icon: 'bar', inicio: 60, meta: 140, ouve: 150, depois: 'blues',
     resumo: 'Duas cordas, casa 2 e casa 4', dica: 'O indicador não sai da casa 2. Só o anelar trabalha, e ele pousa de leve.',
-    chart: riff([[5, 4], [4, 3], [5, 4], [6, 5]].map(([a, b]) => { const x = `${a}:0+${b}:2:1`; const y = `${a}:0+${b}:4:3`; return `${x} ${x} ${y} ${y} ${x} ${x} ${y} ${y}` }).join(' '), { bpm: 140, tone: 'crunch' }),
+    chart: riff(motorBlues([[5, 4], [4, 3], [5, 4], [6, 5]]), { bpm: 140, tone: 'crunch' }),
   }),
   {
     id: 'batida', tipo: 'banda', grupo: 'riffs', nome: 'Batida com a banda', icon: 'bateria', minutos: 4,

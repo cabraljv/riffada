@@ -59,6 +59,7 @@ class AudioEngine {
   private noise!: AudioBuffer
   private buffers = new Map<number, AudioBuffer>()
   private voices: (Voice | null)[] = [null, null, null, null, null, null]
+  private trecho: GainNode | null = null
   tone: Tone = 'crunch'
 
   /** Precisa ser chamado dentro de um toque ou clique (regra dos navegadores). */
@@ -181,7 +182,7 @@ class AudioEngine {
   }
 
   /** Piano elétrico simples, para teoria: som neutro, sem cara de guitarra. */
-  key(midi: number, o: { at?: number; dur?: number; vel?: number } = {}) {
+  key(midi: number, o: { at?: number; dur?: number; vel?: number; saida?: AudioNode } = {}) {
     const ctx = this.start()
     const at = Math.max(o.at ?? 0, ctx.currentTime)
     const dur = o.dur ?? 0.9
@@ -190,7 +191,7 @@ class AudioEngine {
     out.gain.setValueAtTime(0, at)
     out.gain.linearRampToValueAtTime((o.vel ?? 0.7) * 0.26, at + 0.006)
     out.gain.exponentialRampToValueAtTime(0.0008, at + dur + 0.5)
-    out.connect(this.master)
+    out.connect(o.saida ?? this.master)
     ;[[1, 1], [2, 0.36], [3, 0.12], [4, 0.05]].forEach(([h, g]) => {
       const osc = new OscillatorNode(ctx, { type: 'sine', frequency: f * h })
       const amp = new GainNode(ctx, { gain: g })
@@ -202,15 +203,29 @@ class AudioEngine {
     })
   }
 
-  /** Toca grupos de notas em sequência e devolve a duração em segundos. */
+  /** Toca grupos de notas em sequência, no lugar do trecho anterior, e devolve a duração em segundos. */
   clip(groups: number[][], step = 0.42): number {
-    const t = this.start().currentTime + 0.05
-    groups.forEach((g, i) => g.forEach((m) => this.key(m, { at: t + i * step, dur: i === groups.length - 1 ? 1.1 : step, vel: 0.8 / Math.sqrt(g.length) })))
+    const ctx = this.start()
+    this.stopClip()
+    const saida = (this.trecho = new GainNode(ctx))
+    saida.connect(this.master)
+    const t = ctx.currentTime + 0.05
+    groups.forEach((g, i) => g.forEach((m) => this.key(m, { saida, at: t + i * step, dur: i === groups.length - 1 ? 1.1 : step, vel: 0.8 / Math.sqrt(g.length) })))
     return groups.length * step + 1
+  }
+
+  /** Cala o trecho que estiver tocando, inclusive as notas que ainda não soaram. */
+  stopClip() {
+    const velho = this.trecho
+    if (!this.ctx || !velho) return
+    this.trecho = null
+    velho.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02)
+    setTimeout(() => velho.disconnect(), 200)
   }
 
   silence() {
     if (!this.ctx) return
+    this.stopClip()
     for (const x of this.voices) {
       x?.gain.gain.cancelScheduledValues(this.ctx.currentTime)
       x?.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02)

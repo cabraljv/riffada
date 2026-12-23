@@ -116,3 +116,10 @@ export const comAcordes = (chart: Chart, map: Record<string, string>): Chart => 
   ...chart,
   events: chart.events.map((e) => (e.chord ? { ...e, chord: map[e.chord] ?? e.chord, notes: chordNotes(map[e.chord] ?? e.chord) } : e)),
 })
+
+/** O motor do blues: em cada par de cordas, a grave solta e a outra indo e voltando entre as casas 2 e 4. Um compasso por par. */
+export const motorBlues = (pares: [number, number][]) =>
+  pares.map(([a, b]) => {
+    const [x, y] = [`${a}:0+${b}:2:1`, `${a}:0+${b}:4:3`]
+    return `${x} ${x} ${y} ${y} ${x} ${x} ${y} ${y}`
+  }).join(' ')

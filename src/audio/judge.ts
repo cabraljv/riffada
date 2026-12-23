@@ -1,5 +1,5 @@
 import { noteMidi, uniqueChordNames, type ChartEvent } from '../music/chart'
-import { noteName } from '../music/theory'
+import { chordTones, noteName, parseChordName } from '../music/theory'
 import { deslize, type Deslize } from './parcial'
 import { CHORD_OK, chordMatch, chroma, chromaOf, detectPitch, gained, newborn, noteDistance, SNAP, snapshot } from './detect'
 
@@ -21,6 +21,15 @@ const REACH = 0.3
 export const ONSET_BACK = 0.012
 
 type Heard = { off: number; at: number; raw: number; wrong: Map<string, number>; right: number; before: Float32Array | null; certa?: Outcome; fechada?: boolean }
+
+/**
+ * Corda grave do acorde anterior soando por baixo: F5 seguido de C5 continua com cara de F5. Se tudo que entrou agora
+ * é do acorde pedido e nenhuma nota dele falta, a troca foi feita.
+ */
+function encaixa(acorde: string, todo: Float32Array, novo: Float32Array): boolean {
+  const tons = chordTones(parseChordName(acorde)!)
+  return tons.every((t) => todo[t] > 0.25) && tons.reduce((s, t) => s + novo[t] ** 2, 0) > 0.85
+}
 
 const nameOf = (e: ChartEvent) => e.chord ?? noteName(noteMidi(e.notes[0]))
 
@@ -177,7 +186,7 @@ export class Judge {
     const own = snapshot(samples.subarray(samples.length - Math.min(samples.length, Math.round(since * rate))))
     // Corda solta de antes ainda vibrando suja o som: olha também só o que entrou agora.
     const fresh = gained(h.before!, own)
-    if (looksLike(e, chromaOf(own, rate / SNAP), CHORD_OK * 0.7) || looksLike(e, chromaOf(fresh, rate / SNAP), CHORD_OK)) {
+    if (looksLike(e, chromaOf(own, rate / SNAP), CHORD_OK * 0.7) || looksLike(e, chromaOf(fresh, rate / SNAP), CHORD_OK) || (e.chord && encaixa(e.chord, chromaOf(own, rate / SNAP), chromaOf(fresh, rate / SNAP)))) {
       h.certa = this.timed(h.off)
       return
     }
