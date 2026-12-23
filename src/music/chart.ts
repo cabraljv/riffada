@@ -59,7 +59,9 @@ export function chordChart(bars: string, strum: StrumId, o: Opts): Chart {
   const events: ChartEvent[] = []
   all.forEach((bar, n) => {
     const chordAt = (b: number) => bar[Math.min(bar.length - 1, Math.floor((b / meter) * bar.length))]
-    const hs: Hit[] = bar.length > 1 && hits.length === 1 ? bar.map((_x, i) => [(i * meter) / bar.length, 'd'] as Hit) : hits
+    // Acorde novo entra na hora dele. Sem palhetada ali, ele só apareceria na próxima da batida, atrasado.
+    const trocas = bar.map((_x, i) => (i * meter) / bar.length).filter((b, i) => i > 0 && (hits.length === 1 || bar[i] !== bar[i - 1]) && !hits.some(([h]) => Math.abs(h - b) < 1e-6))
+    const hs: Hit[] = trocas.length ? [...hits, ...trocas.map((b) => [b, 'd'] as Hit)].sort((x, y) => x[0] - y[0]) : hits
     hs.forEach(([b, stroke, tech], i) => {
       const next = i + 1 < hs.length ? hs[i + 1][0] : meter
       const chord = chordAt(b)
