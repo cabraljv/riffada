@@ -1,0 +1,46 @@
+import { chordChart, riff } from '../../music/chart'
+import type { Stage } from '../types'
+
+export const arena: Stage = {
+  id: 'arena', nome: 'Arena', publico: 'Vinte mil vozes no refrão', icon: 'arena', cor: '#ff8a2a',
+  objetivo: 'Vencer a pestana e começar a solar.',
+  lessons: [
+    {
+      id: 'pestana', titulo: 'A pestana', resumo: 'O chefão de todo iniciante', icon: 'cadeado', patch: 'escudo', minutos: 10, ensina: ['F'],
+      steps: [
+        { t: 'ler', titulo: 'O dedo que vira pestana', texto: ['O indicador deita sobre as seis cordas e faz o papel da pestana da guitarra. O resto da mão monta um E na frente dele.', 'Gire o indicador um pouco, para usar a lateral, que é mais dura. Puxe com o peso do braço em vez de esmagar com o polegar.'], dica: 'Ninguém acerta na primeira semana. Dois minutos por dia, e um dia sai.', acorde: 'F' },
+        { t: 'acorde', acorde: 'F', dicas: ['Treine só o indicador primeiro. Depois acrescente os outros.', 'As cordas 5, 4 e 3 são apertadas pelos outros dedos. O indicador só precisa segurar a 6ª, a 2ª e a 1ª.'] },
+        { t: 'troca', acordes: ['C', 'F'], segundos: 60, meta: 14, dica: 'Pouse o indicador primeiro. Os outros três chegam juntos.' },
+      ],
+    },
+    {
+      id: 'pestana-movel', titulo: 'Pestana que anda', resumo: 'F#m, Gm e Bm sem decorar nada novo', icon: 'van', patch: 'hexagono', minutos: 9, ensina: ['F#m', 'Gm', 'Bm'],
+      steps: [
+        { t: 'ler', titulo: 'Duas formas, todos os acordes', texto: ['A forma do Em com pestana anda pela 6ª corda: casa 2 é F#m, casa 3 é Gm.', 'A forma do Am com pestana anda pela 5ª corda: casa 2 é Bm, casa 3 é Cm.'], acorde: 'Bm' },
+        { t: 'acorde', acorde: 'Bm', dicas: ['Monte um Am com médio, anelar e mínimo, ande duas casas e deite o indicador atrás.'] },
+        { t: 'tocar', titulo: 'Balada de arena', texto: 'Isqueiros para cima.', chart: chordChart('Bm | G | D | A', 'classica', { bpm: 68, repeat: 3 }) },
+      ],
+    },
+    {
+      id: 'pentatonica', titulo: 'Pentatônica menor', resumo: 'Cinco notas, quase todos os solos de rock', icon: 'braco', patch: 'losango', minutos: 9,
+      steps: [
+        { t: 'ler', titulo: 'A caixa na casa 5', texto: ['Em Lá menor, a primeira caixa começa na casa 5. Indicador sempre na 5, e anelar ou mínimo na 7 ou 8.', 'Decore com os dedos, não com a cabeça. Suba e desça até a mão ir sozinha.'], foco: 'mao', marcas: '6:5:1 6:8:4 5:5:1 5:7:3 4:5:1 4:7:3 3:5:1 3:7:3 2:5:1 2:8:4 1:5:1 1:8:4' },
+        { t: 'tocar', titulo: 'Sobe e desce', texto: 'Palheta alternada: baixo, cima, baixo, cima.', chart: riff('6:5 6:8 5:5 5:7:3 4:5 4:7:3 3:5 3:7:3 2:5 2:8 1:5 1:8 1:8 1:5 2:8 2:5 3:7:3 3:5 4:7:3 4:5 5:7:3 5:5 6:8 6:5', { bpm: 66, repeat: 2, pos: 5, tone: 'crunch', drums: 'lento' }) },
+      ],
+    },
+    {
+      id: 'bend', titulo: 'Bend e vibrato', resumo: 'Faça a guitarra cantar', icon: 'microfone', patch: 'circulo', minutos: 8,
+      steps: [
+        { t: 'ler', titulo: 'Empurre até a nota de cima', texto: ['No bend você empurra a corda com o anelar até a nota subir. Médio e indicador ajudam por trás.', 'Toque antes a nota de destino para saber onde chegar. Bend que não chega soa desafinado.', 'No vibrato, balance a corda num movimento pequeno e regular, girando o antebraço.'], foco: 'mao', marcas: '3:7:3' },
+        { t: 'tocar', titulo: 'Chore, guitarra', texto: 'A nota alvo vem primeiro, depois o bend tem que alcançar a mesma altura.', chart: riff('3:9:4*1 3:7:3b*2 r*1 3:9:4*1 3:7:3b*2 3:5:1*1 4:7:3v*3 r*1', { bpm: 66, repeat: 3, pos: 5, tone: 'crunch', drums: 'lento' }) },
+      ],
+    },
+    {
+      id: 'show-arena', titulo: 'Show na arena', resumo: 'Seu primeiro solo, em Lá menor', icon: 'arena', patch: 'faixa', minutos: 12, show: true,
+      steps: [
+        { t: 'ler', titulo: 'Quatro frases', texto: ['O solo inteiro mora na caixa da casa 5. São quatro frases, com respiro entre elas.', 'Aprenda uma frase por vez. Solo bom respira como quem canta.'], foco: 'mao', marcas: '4:7:3 3:5:1 3:7:3 2:5:1 2:8:4 1:5:1' },
+        { t: 'tocar', titulo: 'Luz no fundo do estádio', texto: 'Solo original do app. Deixe as notas longas cantarem.', chart: riff('4:7:3 3:5 3:7:3b*2 3:5 4:7:3 | 4:5 4:7:3v*3 r | 2:5 2:8 1:5*1 2:8 2:5 3:7:3 3:5 | 3:7:3b*1.5 3:5 4:7:3v*2', { bpm: 72, repeat: 2, pos: 5, tone: 'metal' }) },
+      ],
+    },
+  ],
+}

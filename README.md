@@ -61,8 +61,8 @@ Todo push passa pelo `verificar.yml` (testes, build e as imagens, num runner do 
 
 | Quero | Arquivo |
 | --- | --- |
-| Criar ou editar lições | `src/data/curriculum.ts` |
-| Lições e perguntas de teoria | `src/data/teoria.ts` |
+| Criar ou editar lições | `src/data/curriculum` (um arquivo por palco) |
+| Lições e perguntas de teoria | `src/data/teoria` (um arquivo por tema) |
 | Adicionar músicas prontas | `src/data/songs.ts` |
 | Exercícios do treino | `src/data/exercicios.ts` |
 | Guitarras, níveis e troféus | `src/data/rewards.ts` |
