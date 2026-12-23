@@ -32,7 +32,7 @@ function BuiltIn({ song }: { song: Song }) {
     <div className="page page-song">
       <header className="tool-head">
         <a className="round" href={href('musicas')} aria-label="Voltar para as músicas"><Glyph name="voltar" /></a>
-        <div><h1>{song.titulo}</h1><p className="muted">{song.artista}. {song.sobre}</p></div>
+        <div><h1>{song.titulo}</h1><p className="muted">{song.artista}{/[.!?]$/.test(song.artista) ? '' : '.'} {song.sobre}</p></div>
       </header>
       <Player chart={chart} onDone={(s) => { check('musica'); setDone(finish(s)) }}>
         {names.length > 0 && <section className="under"><div>{panel}</div><ChordStrip shapes={arr.shapes} known={known} /></section>}

@@ -18,7 +18,7 @@ App de navegador para aprender guitarra com cara de rock e metal. O roadmap é u
 
 - **Turnê**: 35 lições em 6 palcos. Na primeira visita você marca o que já sabe.
 - **Tocar**: as notas vêm na sua direção numa pista de seis cordas. O app ouve a guitarra pelo microfone ou por uma pedaleira ou placa USB e diz se cada nota saiu certa, fora do tempo ou trocada. No fim, oferece treinar só o trecho que falhou.
-- **Músicas**: 13 prontas. Para uma nova, traga a cifra do Cifra Club: troca de tom, capotraste, metrônomo, rolagem, letra com os acordes, versão fácil com o que você já sabe e tablaturas tocáveis.
+- **Músicas**: 58 prontas, por nível. Para uma nova, traga a cifra do Cifra Club: troca de tom, capotraste, metrônomo, rolagem, letra com os acordes, versão fácil com o que você já sabe e tablaturas tocáveis.
 - **Treino**: setlist do dia e 14 exercícios para repetir, cada um com histórico, recorde e próximo alvo. Volta limpa sobe 5 bpm na escada de velocidade; nas cartas de acorde, a carta vira quando o app reconhece o que você tocou. Também tem afinador e metrônomo.
 - **Teoria**: 16 lições sobre notas, escalas, tons, acordes e ritmo, com a matemática por trás e exercícios gerados na hora (piano, relógio de doze notas, contas, montagem e escuta).
 - **Pontos fracos**: cada nota vira dado. O app mostra o que você mais erra e leva direto para o treino.
@@ -63,7 +63,7 @@ Todo push passa pelo `verificar.yml` (testes, build e as imagens, num runner do 
 | --- | --- |
 | Criar ou editar lições | `src/data/curriculum.ts` |
 | Lições e perguntas de teoria | `src/data/teoria.ts` |
-| Adicionar músicas prontas | `src/data/songs.ts` |
+| Adicionar músicas prontas | `src/data/songs` |
 | Exercícios do treino | `src/data/exercicios.ts` |
 | Guitarras, níveis e troféus | `src/data/rewards.ts` |
 | Acordes e posições | `src/music/chords.ts` |
