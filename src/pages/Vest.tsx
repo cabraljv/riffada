@@ -133,11 +133,11 @@ export function Vest() {
         <label>Meta por dia
           <select value={s.meta} onChange={(e) => s.set({ meta: +e.target.value })}>{[5, 10, 15, 20, 30, 45, 60].map((m) => <option key={m} value={m}>{m} minutos</option>)}</select>
         </label>
-        <p>Seu progresso fica guardado só neste navegador. Baixe um backup para levar para outro aparelho.</p>
+        <p data-precisa="aparelho">Seu progresso fica guardado só neste navegador. Baixe um backup para levar para outro aparelho.</p>
         <div className="row">
-          <button className="btn btn-line" onClick={download}>Baixar backup</button>
-          <button className="btn btn-line" onClick={() => file.current?.click()}>Restaurar backup</button>
-          <button className="link danger" onClick={() => { if (confirm('Apagar todo o progresso deste navegador? Isso não tem volta.')) { engine.silence(); s.reset(); location.hash = '' } }}>Apagar tudo</button>
+          <button data-precisa="aparelho" className="btn btn-line" onClick={download}>Baixar backup</button>
+          <button data-precisa="aparelho" className="btn btn-line" onClick={() => file.current?.click()}>Restaurar backup</button>
+          <button data-precisa="aparelho" className="link danger" onClick={() => { if (confirm('Apagar todo o progresso deste navegador? Isso não tem volta.')) { engine.silence(); s.reset(); location.hash = '' } }}>Apagar tudo</button>
         </div>
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { void load(e.target.files?.[0]); e.target.value = '' }} />
         {msg && <p role="status">{msg}</p>}

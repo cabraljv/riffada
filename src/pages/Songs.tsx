@@ -250,7 +250,7 @@ export function MySong({ id }: { id: string }) {
         <div><h1>{song.titulo}</h1><p className="muted">{song.artista}</p></div>
         <span className="tool-actions">
           <a className="link" href={href('musicas', 'editar', id)}>Editar</a>
-          <button className="round" aria-label="Excluir música" onClick={() => { if (confirm(`Excluir "${song.titulo}"?`)) { remove(id); go('musicas') } }}><Glyph name="lixo" /></button>
+          <button data-precisa="aparelho" className="round" aria-label="Excluir música" onClick={() => { if (confirm(`Excluir "${song.titulo}"?`)) { remove(id); go('musicas') } }}><Glyph name="lixo" /></button>
         </span>
       </header>
       {sheet.tabs.length > 0 && sheet.chords.length + sheet.tabs.length > 1 && (

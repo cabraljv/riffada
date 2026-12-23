@@ -110,7 +110,7 @@ export function ChordStep({ chord, tips, onDone }: { chord: string; tips: string
                 <div className="row">
                   <button className="btn btn-line" onClick={() => guitar.current?.strum(notes, true)}><Glyph name="som" /> Ouvir</button>
                   <button className="btn btn-line" onClick={() => notes.forEach((n, i) => setTimeout(() => guitar.current?.strum([n], true), i * 420))}>Corda por corda</button>
-                  <button className="btn btn-line" onClick={() => { setHeard({}); setPhase('cordas') }}><Glyph name="mic" /> Conferir no microfone</button>
+                  <button data-precisa="aparelho" className="btn btn-line" onClick={() => { setHeard({}); setPhase('cordas') }}><Glyph name="mic" /> Conferir no microfone</button>
                 </div>
                 <div className="rate">
                   <p>Toque algumas vezes na sua guitarra. Como saiu?</p>

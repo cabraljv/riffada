@@ -260,7 +260,7 @@ export function Player({ chart, onDone, onEvent, doneLabel = 'Continuar', names,
           </div>
           <div className="segmented" role="radiogroup" aria-label="Como avaliar">
             {([['livre', 'Só tocar'], ['toque', 'Bater no ritmo'], ['mic', 'Ouvir pelo microfone']] as const).map(([m, nome]) => (
-              <button key={m} role="radio" aria-checked={mode === m} disabled={playing} onClick={() => setMode(m)}>{nome}</button>
+              <button key={m} data-precisa={m === 'mic' ? 'aparelho' : undefined} role="radio" aria-checked={mode === m} disabled={playing} onClick={() => setMode(m)}>{nome}</button>
             ))}
           </div>
           <label className="switch"><input type="checkbox" checked={guide && mode !== 'mic'} disabled={playing || mode === 'mic'} onChange={(e) => setGuide(e.target.checked)} /> Guitarra-guia</label>

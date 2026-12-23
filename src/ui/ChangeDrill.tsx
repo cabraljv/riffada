@@ -140,7 +140,7 @@ export function ChangeDrill({ pair, seconds = 60, goal, tip, onDone }: { pair: [
           <>
             <p className="tip">{tip}</p>
             <p>Bata um acorde, troque, bata o outro. A cada troca limpa, toque no botão ou na barra de espaço. Meta: {goal} trocas.{best > 0 && ` Seu recorde: ${best}.`}</p>
-            <label className="switch"><input type="checkbox" checked={useMic} onChange={(e) => setUseMic(e.target.checked)} /> Contar pelo microfone</label>
+            <label data-precisa="aparelho" className="switch"><input type="checkbox" checked={useMic} onChange={(e) => setUseMic(e.target.checked)} /> Contar pelo microfone</label>
             <button className="btn" onClick={begin}>Começar o minuto</button>
           </>
         )}
