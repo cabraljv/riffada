@@ -67,6 +67,13 @@ await Promise.all(SHOTS.map(async ([name, route, wait]) => {
   try {
     const page = await browser.newPage()
     await page.setViewport({ width: 1440, height: 750, deviceScaleFactor: 1600 / 1440 })
+    // The tuner's headstock carries the name of a real guitar model, which has no place in promotion.
+    await page.evaluateOnNewDocument(() => {
+      const write = CanvasRenderingContext2D.prototype.fillText
+      CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
+        if (text !== 'TG-510') write.call(this, text, ...rest)
+      }
+    })
     // The pedals only show up for a device this browser really has, so the page is opened once just to ask for its id.
     await page.goto(`${app}/icon.svg`)
     await page.evaluate(async (state, tuner) => {
