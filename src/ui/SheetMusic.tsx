@@ -78,7 +78,7 @@ export function SheetMusic({ sheet, map, scale, chords, onTab }: { sheet: Parsed
         : l.kind === 'tab' ? (
           <div key={i} className="cifra-tab">
             {first[i] && <button className="btn btn-line" onClick={() => onTab(l.tab)}><Glyph name="tocar" size={18} /> Tocar esta tablatura</button>}
-            <pre tabIndex={0}>{l.rows.join('\n')}</pre>
+            <pre tabIndex={0}>{(l.pm ? [l.pm, ...l.rows] : l.rows).join('\n')}</pre>
           </div>
         ) : !chords && !l.text ? null : (
           <Line key={i} line={chords ? l : { ...l, chords: [] }} from={starts[i]} map={map} onChord={setPeek} />

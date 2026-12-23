@@ -6,7 +6,7 @@ export type SheetLine =
   | { kind: 'secao'; text: string }
   | { kind: 'letra'; text: string; chords: ChordMark[] }
   /** Trecho de tablatura; `tab` é a posição em `tabs`. */
-  | { kind: 'tab'; text: string; tab: number; rows: string[] }
+  | { kind: 'tab'; text: string; tab: number; rows: string[]; pm?: string }
 export type TabBlock = { events: ChartEvent[]; beats: number }
 export type NamedTab = TabBlock & { nome: string }
 /** `tom` é o tom que soa na gravação, em semitons a partir de Dó, quando o texto informa. */
@@ -27,6 +27,8 @@ function chordMarks(line: string): ChordMark[] | null {
 }
 
 const TAB_LINE = /^\s*(?:[eEBGDAb][#b]?)?\s*[|:]?[-0-9hpbrstvxX~/\\|().^=*<>¼½¾ ]*-[-0-9hpbrstvxX~/\\|().^=*<>¼½¾ ]*$/
+/** "P.M. . . ." ou "P.M.------|". */
+const PALM = /^\s*P\.?\s?M\b[\s.\-–|]*(?:P\.?\s?M\b[\s.\-–|]*)*$/i
 const isTabLine = (l: string) => TAB_LINE.test(l) && (l.match(/-/g)?.length ?? 0) >= 4
 
 /** Escolhe os dedos como a mão faria: fica numa posição de quatro casas e só anda quando precisa. */
@@ -45,41 +47,63 @@ function finger(chords: number[][]): number[][] {
 
 const tabName = (t: string) => t.replace(/^(tab|dedilhado|tablatura)\s*[-–:]\s*/i, '')
 
-/** Seis linhas de tablatura (Mi agudo em cima) viram eventos; o menor espaço entre notas vale meio tempo. */
-export function parseTab(rows: string[]): TabBlock {
-  const bodies = rows.map((r) => r.replace(/^\s*[eEBGDAb][#b]?\s*(?=[|:\-0-9])/, '').replace(/^[|:]/, ''))
+type Batida = { at: number; pm: boolean; notes: { string: number; fret: number }[] }
+/**
+ * Coloca as notas numa régua de tempo, uma coluna por passo. Com `estreito`, "12" ocupa o mesmo espaço que "9":
+ * algumas tablaturas compensam o segundo algarismo com menos traços, outras não.
+ */
+function regua(bodies: string[], abafado: string, estreito: boolean): Batida[] {
   const width = Math.max(...bodies.map((b) => b.length))
-  // Colunas de barra não contam como tempo.
-  const isBar = Array.from({ length: width }, (_, c) => bodies.filter((b) => b[c] === '|').length >= 3)
+  const digit = (b: string, c: number) => c >= 0 && /\d/.test(b[c] ?? '')
   const time: number[] = []
   let t = 0
   for (let c = 0; c < width; c++) {
     time.push(t)
-    if (!isBar[c]) t++
+    // Colunas de barra não contam como tempo.
+    const barra = bodies.filter((b) => b[c] === '|').length >= 3
+    const cauda = estreito && bodies.some((b) => digit(b, c) && digit(b, c + 1) && !digit(b, c - 1))
+    if (!barra && !cauda) t++
   }
-  const columns = new Map<number, { string: number; fret: number }[]>()
+  const columns = new Map<number, Batida>()
   bodies.forEach((b, row) => {
     for (const m of b.matchAll(/\d+/g)) {
       const parts = m[0].length > 2 || Number(m[0]) > 24 ? [...m[0]] : [m[0]]
       parts.forEach((p, k) => {
         const at = time[m.index + k]
-        columns.set(at, [...(columns.get(at) ?? []), { string: 5 - row, fret: Number(p) }])
+        const x = columns.get(at) ?? { at, pm: false, notes: [] }
+        // Um número só por corda em cada batida.
+        if (!x.notes.some((n) => n.string === 5 - row)) x.notes.push({ string: 5 - row, fret: Number(p) })
+        x.pm ||= (abafado[m.index + k] ?? ' ') !== ' '
+        columns.set(at, x)
       })
     }
   })
   // "10" e "9" na mesma batida podem começar em colunas vizinhas.
-  const cols = [...columns.keys()].sort((a, b) => a - b)
-  const merged: { at: number; notes: { string: number; fret: number }[] }[] = []
-  for (const at of cols) {
+  const merged: Batida[] = []
+  for (const x of [...columns.values()].sort((a, b) => a.at - b.at)) {
     const prev = merged[merged.length - 1]
-    const notes = columns.get(at)!
     const wide = prev?.notes.some((n) => n.fret > 9)
-    if (prev && wide && at - prev.at === 1 && !notes.some((n) => prev.notes.some((p) => p.string === n.string))) prev.notes.push(...notes)
-    else merged.push({ at, notes: [...notes] })
+    if (prev && wide && x.at - prev.at === 1 && !x.notes.some((n) => prev.notes.some((p) => p.string === n.string))) prev.notes.push(...x.notes)
+    else merged.push(x)
   }
+  return merged
+}
+const vaos = (l: Batida[]) => l.slice(1).map((m, i) => m.at - l[i].at)
+const passo = (l: Batida[]) => (l.length > 1 ? Math.max(1, Math.min(...vaos(l))) : 2)
+const quebrados = (l: Batida[]) => vaos(l).filter((g) => g % passo(l)).length
+
+/**
+ * Seis linhas de tablatura (Mi agudo em cima) viram eventos; o menor espaço entre notas vale meio tempo.
+ * `pm` é a linha "P.M. . . ." que vem em cima, coluna por coluna.
+ */
+export function parseTab(rows: string[], pm = ''): TabBlock {
+  const bodies = rows.map((r) => r.replace(/^\s*[eEBGDAb][#b]?\s*(?=[|:\-0-9])/, '').replace(/^[|:]/, ''))
+  const abafado = pm.slice(rows[0].length - bodies[0].length)
+  // Vale a leitura em que as notas caem mais certinhas no compasso.
+  const [largo, estreito] = [regua(bodies, abafado, false), regua(bodies, abafado, true)]
+  const merged = quebrados(estreito) < quebrados(largo) ? estreito : largo
   if (!merged.length) return { events: [], beats: 0 }
-  const gaps = merged.slice(1).map((m, i) => m.at - merged[i].at)
-  const unit = gaps.length ? Math.max(1, Math.min(...gaps)) : 2
+  const unit = passo(merged)
   const fingers = finger(merged.map((m) => m.notes.map((n) => n.fret)))
   const events: ChartEvent[] = merged.map((m, i) => {
     const gap = (merged[i + 1]?.at ?? m.at + unit * 2) - m.at
@@ -87,6 +111,7 @@ export function parseTab(rows: string[]): TabBlock {
       beat: ((m.at - merged[0].at) / unit) * 0.5,
       dur: (gap / unit) * 0.5,
       notes: m.notes.map((n, k) => ({ ...n, finger: fingers[i][k] })),
+      ...(m.pm ? { tech: 'pm' as const } : {}),
     }
   })
   const last = events[events.length - 1]
@@ -135,19 +160,27 @@ export function parseSheet(input: string): Sheet {
     if (pending) lines.push({ kind: 'letra', text: '', chords: pending })
     pending = null
   }
+  let abafado = ''
   for (let i = 0; i < src.length; i++) {
     const line = src[i]
+    // Abafado com a palma: a marca vale para a tablatura logo abaixo.
+    if (PALM.test(line)) {
+      abafado = line.trimEnd()
+      continue
+    }
     const tab = takeTab(src, i)
     if (tab) {
       flush()
-      const block = parseTab(tab.rows)
+      const block = parseTab(tab.rows, abafado)
       if (block.events.length) {
         addTab(block)
-        lines.push({ kind: 'tab', text: '', tab: tabs.length - 1, rows: tab.rows })
+        lines.push({ kind: 'tab', text: '', tab: tabs.length - 1, rows: tab.rows, ...(abafado ? { pm: abafado } : {}) })
       }
+      abafado = ''
       i = tab.end
       continue
     }
+    if (line.trim()) abafado = ''
     if (isTabLine(line)) continue
     const cap = /capo(?:traste)?\D{0,20}(\d{1,2})/i.exec(line)
     if (cap) {

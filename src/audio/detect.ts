@@ -159,9 +159,12 @@ export class OnsetDetector {
       this.last = at
       this.armed = false
     } else if (rel < Math.max(0.12, this.mean + this.dev)) this.armed = true
-    const err = Math.abs(rel - this.mean)
-    this.mean += (Math.min(rel, 0.3) - this.mean) * 0.08
-    this.dev += (Math.min(err, 0.2) - this.dev) * 0.08
+    // O chiado antes da primeira nota muda o tempo todo: aprender com ele deixaria o ouvido surdo no começo.
+    if (loud) {
+      const err = Math.abs(rel - this.mean)
+      this.mean += (Math.min(rel, 0.3) - this.mean) * 0.08
+      this.dev += (Math.min(err, 0.2) - this.dev) * 0.08
+    }
     this.slow += (level - this.slow) * (level > this.slow ? 0.5 : 0.12)
     return hit
   }

@@ -18,7 +18,7 @@ const REACH = 0.3
 /** A palhetada aconteceu em algum ponto do bloco que a revelou: em média, no meio dele. */
 export const ONSET_BACK = 0.012
 
-type Heard = { off: number; at: number; raw: number; wrong: Map<string, number>; right: number; before: Float32Array | null }
+type Heard = { off: number; at: number; raw: number; wrong: Map<string, number>; right: number; before: Float32Array | null; passou?: boolean }
 
 const nameOf = (e: ChartEvent) => e.chord ?? noteName(noteMidi(e.notes[0]))
 
@@ -122,6 +122,8 @@ export class Judge {
     const off = now - this.timeOf(i)
     // Uma palhetada muito perto de um evento já respondido é eco ou nota a mais, não a próxima nota.
     if (Math.abs(off) > WINDOW && this.nearest(now, 0.12, (k) => k !== i) >= 0) return
+    // O que soar daqui em diante é desta nota: a errada de antes não pode pegar carona na certa de agora.
+    for (const h of this.heard) if (h) h.passou = true
     this.heard[i] = { off, at: now, raw: at, wrong: new Map(), right: 0, before: null }
     if (Math.abs(off) <= WINDOW) this.learn(off)
   }
@@ -138,6 +140,7 @@ export class Judge {
         if (e.tech && 'hpt'.includes(e.tech) && Math.abs(now - this.timeOf(i)) < WINDOW && now > this.timeOf(i) && matches(e, samples, rate)) this.settle(i, { v: 'otimo' })
         continue
       }
+      if (h.passou) continue
       // Guarda como estava o som logo antes desta palhetada.
       h.before ??= snapshot(samples.subarray(0, samples.length - Math.round(rate * 0.028)))
       const since = now - h.at
@@ -162,19 +165,12 @@ export class Judge {
   }
 
   private many(i: number, e: ChartEvent, h: Heard, since: number, samples: Float32Array, rate: number) {
-    if (since < 0.07) return
-    if (e.chord) {
-      // Só o som desta palhetada: com a janela inteira, a batida certa de antes perdoava a errada de agora.
-      if (since < 0.1) return
-      const own = snapshot(samples.subarray(samples.length - Math.min(samples.length, Math.round(since * rate))))
-      if (chordMatch(chromaOf(own, rate / SNAP), e.chord) >= CHORD_OK * 0.7) return this.settle(i, this.timed(h.off))
-    } else if (matches(e, samples, rate)) return this.settle(i, this.timed(h.off))
-    // Corda solta do acorde anterior ainda vibrando suja o som: olha só o que entrou agora.
-    if (e.chord && since > 0.1) {
-      const span = Math.min(samples.length, Math.round(since * rate))
-      const fresh = gained(h.before!, snapshot(samples.subarray(samples.length - span)))
-      if (chordMatch(chromaOf(fresh, rate / SNAP), e.chord) >= CHORD_OK) return this.settle(i, this.timed(h.off))
-    }
+    if (since < 0.1) return
+    // Só o som desta palhetada: com a janela inteira, a batida certa de antes perdoava a errada de agora.
+    const own = snapshot(samples.subarray(samples.length - Math.min(samples.length, Math.round(since * rate))))
+    // Corda solta de antes ainda vibrando suja o som: olha também só o que entrou agora.
+    const fresh = gained(h.before!, own)
+    if (looksLike(e, chromaOf(own, rate / SNAP), CHORD_OK * 0.7) || looksLike(e, chromaOf(fresh, rate / SNAP), CHORD_OK)) return this.settle(i, this.timed(h.off))
     const other = e.chord ? this.otherChord(e.chord, samples, rate) : null
     if (other) this.vote(i, h, other, since > 0.24 ? 4 : 99)
   }
@@ -225,16 +221,20 @@ export class Judge {
 
 const tail = (s: Float32Array) => s.subarray(s.length - 4096)
 
+/** O som parece com as notas deste evento? `rigor` só vale para acorde com nome. */
+function looksLike(e: ChartEvent, c: Float32Array, rigor: number): boolean {
+  if (e.chord) return chordMatch(c, e.chord) >= rigor
+  const want = [...new Set(e.notes.map((n) => noteMidi(n) % 12))]
+  return want.reduce((s, n) => s + c[n], 0) / Math.sqrt(want.length) > 0.7
+}
+
 export function matches(e: ChartEvent, samples: Float32Array, rate: number): boolean {
-  if (e.chord) return chordMatch(chroma(samples, rate), e.chord) >= CHORD_OK * 0.7
   if (e.notes.length === 1) {
     const p = detectPitch(tail(samples), rate)
     // Bend termina dois semitons acima da casa apertada.
     return !!p && (noteDistance(p.freq, noteMidi(e.notes[0])) < 0.6 || (e.tech === 'b' && noteDistance(p.freq, noteMidi(e.notes[0]) + 2) < 0.9))
   }
-  const c = chroma(samples, rate)
-  const want = [...new Set(e.notes.map((n) => noteMidi(n) % 12))]
-  return want.reduce((s, n) => s + c[n], 0) / Math.sqrt(want.length) > 0.7
+  return looksLike(e, chroma(samples, rate), CHORD_OK * 0.7)
 }
 
 export type Spot = { from: number; to: number; erros: number }
