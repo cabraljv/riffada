@@ -135,15 +135,24 @@ class Log {
     return { ate: chaves[chaves.length - 1] ?? depois, lista }
   }
 
-  /** Recebe o registro inteiro de outro endereço, com as mesmas posições: a conta sabe por elas o que já foi enviado. */
-  async receber(eventos: [number, Registro][], habilidades: Habilidade[]) {
+  /**
+   * Recebe o registro de outro endereço e diz se coube tudo. Num banco vazio guarda as mesmas posições, porque a conta
+   * sabe por elas o que já foi enviado; se já há treino aqui, entra no fim da fila.
+   */
+  async receber(eventos: [number, Registro][], habilidades: Habilidade[], vazio: boolean): Promise<boolean> {
     const db = await this.abrir()
-    if (!db) return
-    await new Promise<void>((done) => {
+    if (!db) return false
+    return new Promise((pronto) => {
       const tx = db.transaction(['eventos', 'habilidades'], 'readwrite')
-      tx.oncomplete = tx.onerror = tx.onabort = () => done()
-      for (const [chave, e] of eventos) tx.objectStore('eventos').put(e, chave)
-      for (const h of habilidades) tx.objectStore('habilidades').put(h)
+      tx.oncomplete = () => pronto(true)
+      tx.onerror = tx.onabort = () => pronto(false)
+      const loja = tx.objectStore('eventos')
+      for (const [chave, e] of eventos) vazio ? loja.put(e, chave) : loja.add(e)
+      const hab = tx.objectStore('habilidades')
+      for (const h of habilidades) {
+        const daqui = hab.get(h.k)
+        daqui.onsuccess = () => ((daqui.result as Habilidade | undefined)?.n ?? 0) < h.n && hab.put(h)
+      }
     })
   }
 

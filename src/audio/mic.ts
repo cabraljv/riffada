@@ -129,7 +129,14 @@ class Mic {
   /** O id pode mudar entre visitas; o nome do aparelho, não. */
   private async resolve(): Promise<string | null> {
     if (!this.wanted?.id) return null
-    const all = await inputs()
+    let all = await inputs()
+    if (!all.some((d) => d.nome)) {
+      // Sem permissão o navegador esconde nomes e ids, e o id guardado pode ser de outro endereço: abre o padrão só
+      // para liberar o acesso e procura o aparelho pelo nome.
+      const s = await navigator.mediaDevices.getUserMedia({ audio: true })
+      s.getTracks().forEach((t) => t.stop())
+      all = await inputs()
+    }
     const hit = all.find((d) => d.id === this.wanted!.id) ?? all.find((d) => d.nome && d.nome === this.wanted!.nome)
     if (!hit && all.some((d) => d.nome)) throw new DOMException(this.wanted.nome, 'NotFoundError')
     return hit?.id ?? this.wanted.id

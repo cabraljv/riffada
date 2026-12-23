@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { apagarConta, criarConta, donoDiferente, entrar, ErroDaApi, sair, sincronizar, temServidor, useConta } from '../conta/conta'
+import { apagarConta, contaAnterior, criarConta, donoDiferente, entrar, ErroDaApi, sair, sincronizar, temServidor, useConta } from '../conta/conta'
 import { Icon } from './Icon'
 import { Sheet } from './Sheet'
 
@@ -15,6 +15,7 @@ export function ContaPainel() {
     if (!nome) void temServidor().then(setHa)
   }, [nome])
   if (!ha && !nome) return null
+  const antes = contaAnterior()
   return (
     <section className="account">
       <Icon name="ingresso" size={96} />
@@ -33,8 +34,8 @@ export function ContaPainel() {
           </>
         ) : (
           <>
-            <h2>Não perca seu treino</h2>
-            <p>Com uma conta, o progresso e cada nota tocada ficam guardados no servidor e aparecem em qualquer aparelho. Sem conta, tudo continua só aqui.</p>
+            <h2>{antes ? `Entre de novo, ${antes}` : 'Não perca seu treino'}</h2>
+            <p>{antes ? 'Você está fora da conta neste endereço. Entre para continuar sincronizando de onde parou.' : <>Com uma conta, o progresso e cada nota tocada ficam guardados no servidor e aparecem em qualquer aparelho. Sem conta, tudo continua só aqui.</>}</p>
             <div className="row">
               <button className="btn" onClick={() => setModo('criar')}>Criar conta</button>
               <button className="btn btn-line" onClick={() => setModo('entrar')}>Já tenho conta</button>
