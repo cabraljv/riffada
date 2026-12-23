@@ -1,30 +1,32 @@
-// Manda ao servidor os áudios das músicas ligadas (src/data/gravacoes), já com o nome que o app pede.
-//   npm run gravacoes            só mostra o que falta
-//   npm run gravacoes -- --vai   envia
-// Lê do .env.local: RIFFADA_GRAVACOES (a pasta daqui) e RIFFADA_SERVIDOR (usuario@maquina). Se a chave estiver no
-// WSL, RIFFADA_SSH=wsl -e ssh
+// Sends the audio of the linked songs (src/data/recordings) to the server, already under the name the app asks for.
+//   npm run recordings             only shows what is missing
+//   npm run recordings -- --send   sends it
+// Reads from .env.local: RIFFADA_RECORDINGS (the folder here) and RIFFADA_SERVER (user@machine). If the key is in WSL,
+// RIFFADA_SSH=wsl -e ssh
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { loadEnv } from 'vite'
 
-const DESTINO = '/srv/appdata/guitar/gravacoes'
-const { RIFFADA_GRAVACOES: pasta, RIFFADA_SERVIDOR: servidor, RIFFADA_SSH: cliente = 'ssh' } = loadEnv('development', '.', 'RIFFADA_')
-if (!pasta || !servidor) throw new Error('Defina RIFFADA_GRAVACOES e RIFFADA_SERVIDOR no .env.local')
-const ssh = (comando, input) => execFileSync(cliente.split(' ')[0], [...cliente.split(' ').slice(1), '-o', 'BatchMode=yes', servidor, comando], { input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'inherit'] })
+const LINKS = 'src/data/recordings'
+// The folder already exists on the server under this name: only the constant is in English.
+const SERVER_FOLDER = '/srv/appdata/guitar/gravacoes'
+const { RIFFADA_RECORDINGS: folder, RIFFADA_SERVER: server, RIFFADA_SSH: client = 'ssh' } = loadEnv('development', '.', 'RIFFADA_')
+if (!folder || !server) throw new Error('Set RIFFADA_RECORDINGS and RIFFADA_SERVER in .env.local')
+const ssh = (command, input) => execFileSync(client.split(' ')[0], [...client.split(' ').slice(1), '-o', 'BatchMode=yes', server, command], { input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'inherit'] })
 
-const ligadas = readdirSync('src/data/gravacoes').map((f) => JSON.parse(readFileSync(join('src/data/gravacoes', f), 'utf8')))
-const la = new Map(ssh(`cd ${DESTINO} 2>/dev/null && sha256sum -- *.* 2>/dev/null; true`).split('\n').filter(Boolean).map((l) => [l.slice(66), l.slice(0, 64)]))
-const faltam = ligadas.filter((l) => la.get(l.arquivo) !== l.sha256)
-console.log(`${ligadas.length} ligadas, ${ligadas.length - faltam.length} já no servidor, ${faltam.length} para enviar`)
-if (!process.argv.includes('--vai')) process.exit()
-// A pasta nasce no deploy do homelab, com dono certo.
-ssh(`test -w ${DESTINO}`)
-for (const l of faltam) {
-  const dados = readFileSync(join(pasta, l.origem))
-  if (createHash('sha256').update(dados).digest('hex') !== l.sha256) throw new Error(`${l.origem} mudou desde que foi ligado. Abra dev/ligar.html de novo.`)
-  // Só troca de nome depois de inteiro: ninguém recebe um arquivo pela metade.
-  ssh(`cat > ${DESTINO}/.${l.arquivo}.parte && chmod 644 ${DESTINO}/.${l.arquivo}.parte && mv ${DESTINO}/.${l.arquivo}.parte ${DESTINO}/${l.arquivo}`, dados)
-  console.log(`  ${l.arquivo}  <-  ${l.origem}`)
+const linked = readdirSync(LINKS).map((f) => JSON.parse(readFileSync(join(LINKS, f), 'utf8')))
+const onServer = new Map(ssh(`cd ${SERVER_FOLDER} 2>/dev/null && sha256sum -- *.* 2>/dev/null; true`).split('\n').filter(Boolean).map((l) => [l.slice(66), l.slice(0, 64)]))
+const missing = linked.filter((l) => onServer.get(l.file) !== l.sha256)
+console.log(`${linked.length} linked, ${linked.length - missing.length} already on the server, ${missing.length} to send`)
+if (!process.argv.includes('--send')) process.exit()
+// The folder is created by the homelab deploy, with the right owner.
+ssh(`test -w ${SERVER_FOLDER}`)
+for (const l of missing) {
+  const data = readFileSync(join(folder, l.source))
+  if (createHash('sha256').update(data).digest('hex') !== l.sha256) throw new Error(`${l.source} has changed since it was linked. Open dev/link.html again.`)
+  // It only gets its real name once it is whole: nobody receives half a file.
+  ssh(`cat > ${SERVER_FOLDER}/.${l.file}.part && chmod 644 ${SERVER_FOLDER}/.${l.file}.part && mv ${SERVER_FOLDER}/.${l.file}.part ${SERVER_FOLDER}/${l.file}`, data)
+  console.log(`  ${l.file}  <-  ${l.source}`)
 }

@@ -16,125 +16,136 @@ import (
 
 type API struct {
 	db      *pgxpool.Pool
-	origens map[string]bool
-	cota    int64 // bytes de eventos por conta, no total
+	origins map[string]bool
+	quota   int64 // bytes of events per account, in total
 
-	gravacoes string // pasta dos áudios
+	recordings string // folder with the audio files
 
-	entrada   *freio // cadastro e login, por rede
-	porNome   *freio // login, por nome
-	cadastros *freio // contas novas, no servidor inteiro
-	uso       *freio // o resto, por conta
-	volume    *freio // eventos por dia, por conta
-	peso      *freio // bytes de eventos por dia, por conta
+	attempts *limiter // sign-up and login, by network
+	byName   *limiter // login, by name
+	signUps  *limiter // new accounts, on the whole server
+	usage    *limiter // the rest, by account
+	volume   *limiter // events a day, by account
+	weight   *limiter // bytes of events a day, by account
 
-	hashes   fila
-	escritas fila
-	leituras fila
-	resumos  fila
-	exportas fila
+	hashes    queue
+	writes    queue
+	reads     queue
+	summaries queue
+	exports   queue
 }
 
-func novaAPI(db *pgxpool.Pool, origens string, cota int64) *API {
+func newAPI(db *pgxpool.Pool, origins string, quota int64) *API {
 	a := &API{
-		db: db, origens: map[string]bool{}, cota: cota, gravacoes: "/gravacoes",
-		entrada:   novoFreio(10, 10*time.Minute),
-		porNome:   novoFreio(100, 10*time.Minute),
-		cadastros: novoFreio(30, time.Hour),
-		uso:       novoFreio(240, time.Minute),
-		volume:    novoFreio(eventosDia, 24*time.Hour),
-		peso:      novoFreio(bytesDia, 24*time.Hour),
-		// Cada senha conferida usa 19 MB por um instante: duas por vez cabem no container.
-		hashes: make(fila, 2),
-		// Um lote ou progresso no tamanho máximo chega a uns 60 MB enquanto é lido.
-		escritas: make(fila, 2),
-		leituras: make(fila, 8),
-		resumos:  make(fila, 1),
-		exportas: make(fila, 2),
+		// "/gravacoes" is where the volume was already mounted on the servers that run this.
+		db: db, origins: map[string]bool{}, quota: quota, recordings: "/gravacoes",
+		attempts: newLimiter(10, 10*time.Minute),
+		byName:   newLimiter(100, 10*time.Minute),
+		signUps:  newLimiter(30, time.Hour),
+		usage:    newLimiter(240, time.Minute),
+		volume:   newLimiter(eventsPerDay, 24*time.Hour),
+		weight:   newLimiter(bytesPerDay, 24*time.Hour),
+		// Each password checked uses 19 MB for a moment: two at a time fit in the container.
+		hashes: make(queue, 2),
+		// A batch or a progress document at the maximum size reaches some 60 MB while it is read.
+		writes:    make(queue, 2),
+		reads:     make(queue, 8),
+		summaries: make(queue, 1),
+		exports:   make(queue, 2),
 	}
-	for _, o := range strings.Split(origens, ",") {
-		a.origens[strings.TrimSpace(o)] = true
+	for _, o := range strings.Split(origins, ",") {
+		a.origins[strings.TrimSpace(o)] = true
 	}
 	return a
 }
 
-func (a *API) rotas() http.Handler {
+func (a *API) routes() http.Handler {
 	m := http.NewServeMux()
 	m.HandleFunc("GET /healthz", a.healthz)
-	m.HandleFunc("POST /api/conta", a.criarConta)
-	m.HandleFunc("POST /api/entrar", a.entrar)
-	m.HandleFunc("POST /api/sair", a.comConta(a.sair))
-	m.HandleFunc("GET /api/eu", a.eu)
-	m.HandleFunc("POST /api/conta/apagar", a.comConta(a.apagarConta))
-	m.HandleFunc("GET /api/progresso", a.comConta(a.lerProgresso))
-	m.HandleFunc("PUT /api/progresso", a.comConta(a.gravarProgresso))
-	m.HandleFunc("POST /api/eventos", a.comConta(a.receberEventos))
-	m.HandleFunc("GET /api/habilidades", a.comConta(a.habilidades))
-	m.HandleFunc("GET /api/exportar", a.comConta(a.exportar))
-	m.HandleFunc("GET /api/gravacoes/{arquivo}", a.comConta(a.gravacao))
-	return a.proteger(m)
+	m.HandleFunc("POST /api/account", a.createAccount)
+	m.HandleFunc("POST /api/sign-in", a.signIn)
+	m.HandleFunc("POST /api/sign-out", a.withAccount(a.signOut))
+	m.HandleFunc("GET /api/me", a.me)
+	m.HandleFunc("POST /api/account/delete", a.withAccount(a.deleteAccount))
+	m.HandleFunc("GET /api/progress", a.withAccount(a.readProgress))
+	m.HandleFunc("PUT /api/progress", a.withAccount(a.writeProgress))
+	m.HandleFunc("POST /api/events", a.withAccount(a.receiveEvents))
+	m.HandleFunc("GET /api/skills", a.withAccount(a.skills))
+	m.HandleFunc("GET /api/export", a.withAccount(a.export))
+	m.HandleFunc("GET /api/recordings/{file}", a.withAccount(a.recording))
+	for _, old := range []string{"conta", "conta/apagar", "entrar", "sair", "eu", "progresso", "eventos", "habilidades", "exportar", "gravacoes/"} {
+		m.HandleFunc("/api/"+old, outdated)
+	}
+	return a.protect(m)
 }
 
-// falha é um erro que a pessoa pode ler. Qualquer outro erro vira 500 sem detalhes.
-type falha struct {
-	status int
-	codigo string
-	texto  string
+// outdated answers a tab that was left open with the app from before the API was renamed. In the shape that version
+// reads: it shows "waiting", keeps the practice in the browser and tries again, and the current app sends it later.
+func outdated(w http.ResponseWriter, r *http.Request) {
+	respond(w, http.StatusUpgradeRequired, map[string]string{"erro": "versao", "texto": "O app foi atualizado. Recarregue a página."})
 }
 
-func (f falha) Error() string { return f.codigo }
+// failure is an error the person can read: the app translates the code, and the message is for whoever calls the API
+// directly. Any other error becomes a 500 without details.
+type failure struct {
+	status  int
+	code    string
+	message string
+}
 
-func responder(w http.ResponseWriter, status int, v any) {
+func (f failure) Error() string { return f.code }
+
+func respond(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-func (a *API) erro(w http.ResponseWriter, r *http.Request, err error) {
-	var f falha
+func (a *API) fail(w http.ResponseWriter, r *http.Request, err error) {
+	var f failure
 	if errors.As(err, &f) {
-		responder(w, f.status, map[string]string{"erro": f.codigo, "texto": f.texto})
+		respond(w, f.status, map[string]string{"error": f.code, "message": f.message})
 		return
 	}
 	if errors.Is(err, context.Canceled) {
 		return
 	}
-	slog.Error("falhou", "rota", r.Method+" "+r.URL.Path, "erro", err)
-	responder(w, http.StatusInternalServerError, map[string]string{"erro": "interno", "texto": "O servidor falhou. Tente de novo daqui a pouco."})
+	slog.Error("failed", "route", r.Method+" "+r.URL.Path, "error", err)
+	respond(w, http.StatusInternalServerError, map[string]string{"error": "internal", "message": "The server failed. Try again in a little while."})
 }
 
-func ler(w http.ResponseWriter, r *http.Request, limite int64, v any) error {
-	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, limite))
+func read(w http.ResponseWriter, r *http.Request, limit int64, v any) error {
+	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
 	if err := d.Decode(v); err != nil {
-		var grande *http.MaxBytesError
-		if errors.As(err, &grande) {
-			return falha{http.StatusRequestEntityTooLarge, "grande", "É dado demais de uma vez."}
+		var big *http.MaxBytesError
+		if errors.As(err, &big) {
+			return failure{http.StatusRequestEntityTooLarge, "too_big", "That is too much data at once."}
 		}
-		return falha{http.StatusBadRequest, "formato", "O servidor não entendeu o pedido."}
+		return failure{http.StatusBadRequest, "format", "The server did not understand the request."}
 	}
 	if _, err := d.Token(); !errors.Is(err, io.EOF) {
-		return falha{http.StatusBadRequest, "formato", "O servidor não entendeu o pedido."}
+		return failure{http.StatusBadRequest, "format", "The server did not understand the request."}
 	}
 	return nil
 }
 
-// proteger recusa escrita vinda de outro site e não deixa resposta com dados pessoais em cache.
-func (a *API) proteger(h http.Handler) http.Handler {
+// protect refuses writes that come from another site and keeps answers with personal data out of caches.
+func (a *API) protect(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			o := r.Header.Get("Origin")
-			mesma := false
+			same := false
 			if u, err := url.Parse(o); err == nil && o != "" {
-				mesma = u.Host == r.Host
+				same = u.Host == r.Host
 			}
-			if !mesma && !a.origens[o] {
-				a.erro(w, r, falha{http.StatusForbidden, "origem", "Pedido recusado."})
+			if !same && !a.origins[o] {
+				a.fail(w, r, failure{http.StatusForbidden, "origin", "Request refused."})
 				return
 			}
 			if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
-				a.erro(w, r, falha{http.StatusUnsupportedMediaType, "formato", "O servidor só aceita JSON."})
+				a.fail(w, r, failure{http.StatusUnsupportedMediaType, "format", "The server only accepts JSON."})
 				return
 			}
 		}
@@ -146,21 +157,21 @@ func (a *API) healthz(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 	defer cancel()
 	if err := a.db.Ping(ctx); err != nil {
-		http.Error(w, "banco fora", http.StatusServiceUnavailable)
+		http.Error(w, "database down", http.StatusServiceUnavailable)
 		return
 	}
 	_, _ = io.WriteString(w, "ok\n")
 }
 
-func (a *API) faxina(ctx context.Context) {
+func (a *API) cleanUp(ctx context.Context) {
 	t := time.NewTicker(10 * time.Minute)
 	defer t.Stop()
 	for {
-		for _, f := range []*freio{a.entrada, a.porNome, a.cadastros, a.uso, a.volume, a.peso} {
-			f.limpar()
+		for _, f := range []*limiter{a.attempts, a.byName, a.signUps, a.usage, a.volume, a.weight} {
+			f.clean()
 		}
-		if _, err := a.db.Exec(ctx, "DELETE FROM logins WHERE expira_em < now()"); err != nil && ctx.Err() == nil {
-			slog.Error("faxina", "erro", err)
+		if _, err := a.db.Exec(ctx, "DELETE FROM logins WHERE expires_at < now()"); err != nil && ctx.Err() == nil {
+			slog.Error("clean up", "error", err)
 		}
 		select {
 		case <-ctx.Done():

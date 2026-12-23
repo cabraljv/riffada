@@ -1,10 +1,10 @@
-# Publica o app em https://riffada.cabraljv.dev a cada release.
+# Publishes the app to https://riffada.cabraljv.dev on every release.
 #
 #   gh release create v0.2.0 --target main --generate-notes
-#   gh workflow run deploy.yml -f ref=v0.1.0      # publicar outra tag ou branch, por exemplo para voltar
+#   gh workflow run deploy.yml -f ref=v0.1.0      # publish another tag or branch, for example to roll back
 #
-# "build" (verificar.yml) testa e compila o site e a API num runner do GitHub. "deploy" roda no runner "guitar" do servidor (home/runner
-# em cabraljv/homelab), que tem root lá: nunca use esse label num workflow de pull request.
+# "build" (check.yml) tests and builds the site and the API on a GitHub runner. "deploy" runs on the server's "guitar"
+# runner (home/runner in cabraljv/homelab), which has root there: never use that label in a pull request workflow.
 name: deploy (homelab)
 
 on:
@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: "Tag, branch ou commit para publicar"
+        description: "Tag, branch or commit to publish"
         default: main
 
 concurrency:
@@ -26,7 +26,7 @@ permissions:
 jobs:
   build:
     if: github.repository == 'cabraljv/riffada'
-    uses: ./.github/workflows/verificar.yml
+    uses: ./.github/workflows/check.yml
     with:
       ref: ${{ github.event.release.tag_name || inputs.ref }}
 
