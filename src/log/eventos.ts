@@ -1,4 +1,5 @@
 import type { Reason, Verdict } from '../audio/judge'
+import type { Juiz } from '../music/evolucao'
 import type { Mode } from '../ui/hud/types'
 
 /**
@@ -24,7 +25,11 @@ export type Evento =
   | { tipo: 'fim'; tid: string; completa: boolean; nota: number | null; otimo: number; bom: number; erro: number; sequencia: number; ms: number }
   /** A pessoa se avaliou: nunca misturar com o que foi ouvido. */
   | { tipo: 'autoavaliacao'; tid?: string; alvo: string; nota: number }
-  | { tipo: 'acorde'; acorde: string; como: 'ouvido' | 'autoavaliado'; ok: boolean; corda?: number; soou?: string; ms: number }
+  | { tipo: 'acorde'; acorde: string; como: 'ouvido' | 'autoavaliado'; ok: boolean; corda?: number; soou?: string; pulou?: boolean; ms: number }
+  /** Achar uma nota no braço. `ok` só quando foi de primeira. Corda de 1 (Mi agudo) a 6 (Mi grave). */
+  | { tipo: 'braco'; corda: number; nota: string; casa: number; como: 'ouvido' | 'tela'; ok: boolean; soou?: string; pulou?: boolean; ms: number }
+  /** Uma rodada de um exercício do Treino, com o resultado que entra no histórico. */
+  | { tipo: 'exercicio'; id: string; variante?: string; valor: number; unidade: 'bpm' | 'min' | 'pct'; juiz: Juiz; certas?: number; total?: number; obs?: string }
   | { tipo: 'troca'; de: string; para: string; como: 'ouvido' | 'toque'; trocas: number; segundos: number; intervalos: number[] }
   | { tipo: 'licao'; id: string; etapa: 'comecou' | 'passo' | 'terminou' | 'saiu'; passo?: number; nota?: number; ms?: number }
   | { tipo: 'teoria'; licao: string; habilidade: string; formato: string; pergunta: string; certa: boolean; ms: number }
@@ -43,7 +48,7 @@ export type Registro = Evento & {
   em: { rota: string; [k: string]: string | number }
 }
 
-/** Contagem corrida de uma habilidade: "acorde:F", "troca:C>F", "casa:5/2", "teoria:t-maior#0". */
+/** Contagem corrida de uma habilidade: "acorde:F", "troca:C>F", "casa:5/2", "nota:6/G", "teoria:t-maior#0". */
 export type Habilidade = {
   k: string
   n: number
@@ -70,6 +75,7 @@ type Golpe = { k: string; ok: boolean; quase?: boolean; motivo?: Reason; soou?: 
 export function golpes(e: Evento): Golpe[] {
   if (e.tipo === 'teoria') return [{ k: `teoria:${e.habilidade}`, ok: e.certa }]
   if (e.tipo === 'acorde') return e.como === 'ouvido' ? [{ k: `acorde:${e.acorde}`, ok: e.ok, ...(e.soou ? { soou: e.soou } : {}) }] : []
+  if (e.tipo === 'braco') return [{ k: `nota:${e.corda}/${e.nota}`, ok: e.ok, ...(e.soou ? { soou: e.soou } : {}) }]
   // Sem nenhum som desde o começo, o problema é o cabo ou o volume.
   if (e.tipo !== 'nota' || !e.ouvindo) return []
   const base = { ok: e.v !== 'erro', quase: e.v === 'bom', motivo: e.motivo, soou: e.soou, desvio: e.desvio }
@@ -114,8 +120,9 @@ export const fracos = (all: Habilidade[], prefixo: string, minimo = 8, corte = 0
 /** Para onde mandar a pessoa treinar uma habilidade. null quando ainda não há tela para isso. */
 export function destino(k: string): string[] | null {
   const [tipo, resto] = [k.slice(0, k.indexOf(':')), k.slice(k.indexOf(':') + 1)]
-  if (tipo === 'acorde') return ['acordes', resto]
+  if (tipo === 'acorde') return ['treino', 'cartas', 'foco', resto]
   if (tipo === 'troca') return ['treino', 'trocas', ...resto.split('>')]
+  if (tipo === 'nota') return ['treino', 'notas']
   if (tipo === 'teoria') return ['teoria', resto.split('#')[0]]
   return null
 }

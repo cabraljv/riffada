@@ -1,3 +1,4 @@
+import { guarda, type Tentativa } from '../music/evolucao'
 import { EMPTY, type Save } from '../state/progress'
 
 type Mapa = Record<string, unknown>
@@ -26,6 +27,17 @@ function mapa<T>(base: Record<string, T>, a: Record<string, T>, b: Record<string
 const soma = (a: number, b: number, base?: number) => (base === undefined ? Math.max(a, b) : Math.max(a, b, a + b - base))
 const recente = <T extends { em: number }>(a: T, b: T) => (a.em >= b.em ? a : b)
 
+/** Une dois históricos: cada tentativa se reconhece pela hora e pelo resultado. */
+const historico = (a: Tentativa[], b: Tentativa[]): Tentativa[] =>
+  [...new Map([...a, ...b].map((t) => [`${t.em}:${t.juiz}:${t.v}`, t])).values()].sort((x, y) => x.em - y.em).reduce<Tentativa[]>(guarda, [])
+
+/** No mesmo dia, vale tudo que foi feito nos dois lados e o plano deste aparelho. */
+function dia(a: Save['setlist'], b: Save['setlist']): Save['setlist'] {
+  if (a.dia !== b.dia) return a.dia > b.dia ? a : b
+  const plano = a.plano ?? b.plano
+  return { dia: a.dia, feitos: [...new Set([...a.feitos, ...b.feitos])], ...(plano ? { plano } : {}) }
+}
+
 export function juntar(base: Save | null, local: Save, remoto: Save): Save {
   const o = base ?? EMPTY
   const campo = <K extends keyof Save>(k: K): Save[K] => (igual(local[k], o[k]) ? remoto[k] : local[k])
@@ -45,9 +57,10 @@ export function juntar(base: Save | null, local: Save, remoto: Save): Save {
     trofeus: mapa(o.trofeus, local.trofeus, remoto.trofeus, (a, b) => Math.min(a, b)),
     teoria: mapa(o.teoria, local.teoria, remoto.teoria, (a, b) => ({ palhetas: Math.max(a.palhetas, b.palhetas), em: Math.max(a.em, b.em) })),
     musicas: Object.values(mapa(porId(o), porId(local), porId(remoto), recente)).sort((a, b) => b.em - a.em),
-    setlist: local.setlist.dia >= remoto.setlist.dia
-      ? local.setlist.dia === remoto.setlist.dia ? { dia: local.setlist.dia, feitos: [...new Set([...local.setlist.feitos, ...remoto.setlist.feitos])] } : local.setlist
-      : remoto.setlist,
+    setlist: dia(local.setlist, remoto.setlist),
+    treinos: mapa(o.treinos, local.treinos, remoto.treinos, historico),
+    // Média móvel não se soma: fica a de quem treinou mais aquela carta.
+    ritmos: mapa(o.ritmos, local.ritmos, remoto.ritmos, (a, b) => (a.n >= b.n ? a : b)),
     guitarra: campo('guitarra'), canhoto: campo('canhoto'), capo: campo('capo'), meta: campo('meta'),
     // A entrada de áudio é deste aparelho: nunca vem de outro.
     entrada: local.entrada, cabo: local.cabo, avaliar: local.avaliar,
