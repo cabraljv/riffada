@@ -115,7 +115,7 @@ class Retorno {
     const velho = this.canal
     const mistura = new GainNode(ctx, { gain: 0 })
     mistura.connect(this.saida!)
-    const entrada = timbre === 'direto' ? mistura : ampli(ctx, timbre, mistura)
+    const entrada = timbre === 'direto' ? mistura : ampli(ctx, timbre, mistura, true)
     porta.connect(entrada)
     porta.parameters.get('limiar')!.value = LIMIAR[timbre]
     mistura.gain.setTargetAtTime(timbre === 'direto' ? 0.7 : 1, ctx.currentTime, 0.01)

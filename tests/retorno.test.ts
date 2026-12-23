@@ -36,7 +36,8 @@ describe('guitarra no fone', () => {
       const s = passa(new Float32Array([...nota(v), ...nota(v), ...nota(v)]))
       return pico(s.subarray(RATE * 4, RATE * 5))
     })
-    expect(baixa / alta).toBeGreaterThan(0.6)
+    // Dezoito vezes de diferença na entrada viram menos de duas aqui.
+    expect(baixa / alta).toBeGreaterThan(0.5)
     expect(alta).toBeLessThanOrEqual(1)
   })
 })

@@ -11,6 +11,7 @@ export function useRetorno() {
   const ligado = ajuste.ligado && cabo
   useEffect(() => retorno.ajustar({ ...ajuste, ligado }), [ajuste, ligado])
   useEffect(() => {
+    engine.aoVivo = ligado
     if (!ligado) return
     let fecha: (() => void) | null = null
     let saiu = false
