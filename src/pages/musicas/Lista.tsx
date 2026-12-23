@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useConta } from '../../conta/conta'
 import { SONGS } from '../../data/songs'
 import type { IconName } from '../../data/types'
 import { uniqueChords } from '../../music/chart'
@@ -18,6 +19,7 @@ function Shelf({ titulo, texto, children }: { titulo: string; texto: string; chi
 export function Songs() {
   const chords = useStore((s) => s.chords)
   const mine = useStore((s) => s.musicas)
+  const conta = useConta((s) => s.nome)
   const known = Object.keys(chords)
   const ready = (id: string) => {
     const s = SONGS.find((x) => x.id === id)!
@@ -42,7 +44,7 @@ export function Songs() {
         <Glyph name="mais" size={30} />
       </a>
       {mine.length > 0 && (
-        <Shelf titulo="Suas músicas" texto="Guardadas só neste navegador.">
+        <Shelf titulo="Suas músicas" texto={conta ? 'Guardadas aqui e na sua conta.' : 'Guardadas só neste navegador.'}>
           {mine.map((s) => <a key={s.id} className="song" href={href('musicas', 'minha', s.id)}><Icon name="fita" size={84} /><span><strong>{s.titulo}</strong><small>{s.artista || 'Sem artista'}</small></span></a>)}
         </Shelf>
       )}

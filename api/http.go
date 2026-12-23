@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -18,24 +17,35 @@ import (
 type API struct {
 	db      *pgxpool.Pool
 	origens map[string]bool
-	entrada *freio // cadastro e login, por endereço
-	uso     *freio // o resto, por conta
-	volume  *freio // eventos por dia, por conta
-	peso    *freio // bytes de eventos por dia, por conta
-	hashes  chan struct{}
-	resumos chan struct{}
+	cota    int64 // bytes de eventos por conta, no total
+
+	entrada   *freio // cadastro e login, por rede
+	porNome   *freio // login, por nome
+	cadastros *freio // contas novas, no servidor inteiro
+	uso       *freio // o resto, por conta
+	volume    *freio // eventos por dia, por conta
+	peso      *freio // bytes de eventos por dia, por conta
+
+	hashes   fila
+	escritas fila
+	resumos  fila
+	exportas fila
 }
 
-func novaAPI(db *pgxpool.Pool, origens string) *API {
+func novaAPI(db *pgxpool.Pool, origens string, cota int64) *API {
 	a := &API{
-		db: db, origens: map[string]bool{},
-		entrada: novoFreio(10, 10*time.Minute),
-		uso:     novoFreio(240, time.Minute),
-		volume:  novoFreio(eventosDia, 24*time.Hour),
-		peso:    novoFreio(bytesDia, 24*time.Hour),
+		db: db, origens: map[string]bool{}, cota: cota,
+		entrada:   novoFreio(10, 10*time.Minute),
+		porNome:   novoFreio(100, 10*time.Minute),
+		cadastros: novoFreio(30, time.Hour),
+		uso:       novoFreio(240, time.Minute),
+		volume:    novoFreio(eventosDia, 24*time.Hour),
+		peso:      novoFreio(bytesDia, 24*time.Hour),
 		// Cada senha conferida usa 19 MB por um instante: duas por vez cabem no container.
-		hashes:  make(chan struct{}, 2),
-		resumos: make(chan struct{}, 1),
+		hashes:   make(fila, 2),
+		escritas: make(fila, 3),
+		resumos:  make(fila, 1),
+		exportas: make(fila, 2),
 	}
 	for _, o := range strings.Split(origens, ",") {
 		a.origens[strings.TrimSpace(o)] = true
@@ -126,15 +136,6 @@ func (a *API) proteger(h http.Handler) http.Handler {
 	})
 }
 
-// endereco é o de quem pediu. O nginx da stack preenche X-Real-Ip e é a única porta de entrada.
-func endereco(r *http.Request) string {
-	if ip := r.Header.Get("X-Real-Ip"); ip != "" {
-		return ip
-	}
-	host, _, _ := strings.Cut(r.RemoteAddr, ":")
-	return host
-}
-
 func (a *API) healthz(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 	defer cancel()
@@ -145,59 +146,13 @@ func (a *API) healthz(w http.ResponseWriter, r *http.Request) {
 	_, _ = io.WriteString(w, "ok\n")
 }
 
-// freio conta pedidos por chave numa janela fixa. Fica em memória: há uma cópia só da API.
-type freio struct {
-	mu     sync.Mutex
-	max    int
-	janela time.Duration
-	conta  map[string]*uso
-}
-type uso struct {
-	n   int
-	ate time.Time
-}
-
-func novoFreio(max int, janela time.Duration) *freio {
-	return &freio{max: max, janela: janela, conta: map[string]*uso{}}
-}
-
-func (f *freio) passa(chave string) error { return f.passaN(chave, 1) }
-
-func (f *freio) passaN(chave string, n int) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	agora := time.Now()
-	u := f.conta[chave]
-	if u == nil || agora.After(u.ate) {
-		u = &uso{ate: agora.Add(f.janela)}
-		f.conta[chave] = u
-	}
-	u.n += n
-	if u.n > f.max {
-		return falha{http.StatusTooManyRequests, "calma", "Muitas tentativas seguidas. Espere alguns minutos."}
-	}
-	return nil
-}
-
-func (f *freio) limpar() {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	agora := time.Now()
-	for k, u := range f.conta {
-		if agora.After(u.ate) {
-			delete(f.conta, k)
-		}
-	}
-}
-
 func (a *API) faxina(ctx context.Context) {
 	t := time.NewTicker(10 * time.Minute)
 	defer t.Stop()
 	for {
-		a.entrada.limpar()
-		a.uso.limpar()
-		a.volume.limpar()
-		a.peso.limpar()
+		for _, f := range []*freio{a.entrada, a.porNome, a.cadastros, a.uso, a.volume, a.peso} {
+			f.limpar()
+		}
 		if _, err := a.db.Exec(ctx, "DELETE FROM logins WHERE expira_em < now()"); err != nil && ctx.Err() == nil {
 			slog.Error("faxina", "erro", err)
 		}

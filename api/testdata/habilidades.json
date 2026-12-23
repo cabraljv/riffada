@@ -1,0 +1,139 @@
+[
+ {
+  "k": "acorde:C",
+  "n": 1,
+  "certas": 1,
+  "quase": 0,
+  "motivos": {},
+  "soou": {},
+  "desvio": 10,
+  "medidos": 1,
+  "ultimas": "1"
+ },
+ {
+  "k": "acorde:F",
+  "n": 5,
+  "certas": 1,
+  "quase": 1,
+  "motivos": {
+   "nota": 1,
+   "atrasado": 1,
+   "silencio": 1
+  },
+  "soou": {
+   "Fm": 1,
+   "Am": 1
+  },
+  "desvio": 90,
+  "medidos": 1,
+  "ultimas": "01000"
+ },
+ {
+  "k": "casa:5/2",
+  "n": 1,
+  "certas": 0,
+  "quase": 0,
+  "motivos": {
+   "nota": 1
+  },
+  "soou": {
+   "A": 1
+  },
+  "desvio": 0,
+  "medidos": 0,
+  "ultimas": "0"
+ },
+ {
+  "k": "casa:6/0",
+  "n": 1,
+  "certas": 1,
+  "quase": 0,
+  "motivos": {},
+  "soou": {},
+  "desvio": -20,
+  "medidos": 1,
+  "ultimas": "1"
+ },
+ {
+  "k": "nota:6/G",
+  "n": 2,
+  "certas": 1,
+  "quase": 0,
+  "motivos": {},
+  "soou": {
+   "F": 1
+  },
+  "desvio": 0,
+  "medidos": 0,
+  "ultimas": "01"
+ },
+ {
+  "k": "ritmo:guitarra",
+  "n": 7,
+  "certas": 4,
+  "quase": 1,
+  "motivos": {
+   "nota": 2,
+   "atrasado": 1,
+   "silencio": 1
+  },
+  "soou": {
+   "Fm": 1,
+   "A": 1
+  },
+  "desvio": 20,
+  "medidos": 4,
+  "ultimas": "1010101"
+ },
+ {
+  "k": "ritmo:toque",
+  "n": 1,
+  "certas": 1,
+  "quase": 1,
+  "motivos": {
+   "adiantado": 1
+  },
+  "soou": {},
+  "desvio": -80,
+  "medidos": 1,
+  "ultimas": "1"
+ },
+ {
+  "k": "tecnica:pm",
+  "n": 1,
+  "certas": 1,
+  "quase": 0,
+  "motivos": {},
+  "soou": {},
+  "desvio": -20,
+  "medidos": 1,
+  "ultimas": "1"
+ },
+ {
+  "k": "teoria:t-maior#receita",
+  "n": 2,
+  "certas": 1,
+  "quase": 0,
+  "motivos": {},
+  "soou": {},
+  "desvio": 0,
+  "medidos": 0,
+  "ultimas": "10"
+ },
+ {
+  "k": "troca:C>F",
+  "n": 2,
+  "certas": 0,
+  "quase": 0,
+  "motivos": {
+   "nota": 1,
+   "silencio": 1
+  },
+  "soou": {
+   "Fm": 1
+  },
+  "desvio": 0,
+  "medidos": 0,
+  "ultimas": "00"
+ }
+]

@@ -34,7 +34,12 @@ const TAP = `registerProcessor('escuta', class extends AudioWorkletProcessor {
   }
 })`
 let tapReady: Promise<void> | null = null
-const loadTap = (ctx: AudioContext) => (tapReady ??= ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' }))))
+const loadTap = (ctx: AudioContext) =>
+  (tapReady ??= ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' }))).catch((e: unknown) => {
+    // Falhou uma vez: a próxima tentativa carrega de novo.
+    tapReady = null
+    throw e
+  }))
 
 /** Entrada de áudio compartilhada: abre no primeiro ouvinte e fecha pouco depois do último sair. */
 class Mic {
@@ -52,6 +57,8 @@ class Mic {
   async select(input: AudioInput | null) {
     const same = (input?.id ?? '') === (this.wanted?.id ?? '')
     this.wanted = input
+    // Se ainda está abrindo o aparelho antigo, espera para poder trocar.
+    await this.opening?.catch(() => {})
     if (same || !this.stream) return
     this.close()
     if (this.listeners.size) await this.ensure()
@@ -76,7 +83,13 @@ class Mic {
 
   private async ensure() {
     if (this.stream) return
-    this.opening ??= this.open().finally(() => (this.opening = null))
+    this.opening ??= this.open()
+      .catch((e: unknown) => {
+        // Meio aberto não serve: solta o aparelho para a próxima tentativa começar do zero.
+        this.close()
+        throw e
+      })
+      .finally(() => (this.opening = null))
     await this.opening
   }
 

@@ -8,7 +8,7 @@ import { log } from '../../log/log'
 import { useStore } from '../../state/store'
 import { Glyph } from '../Glyph'
 import { Estrada } from '../hud/Estrada'
-import type { Mode } from '../hud/types'
+import type { Mode } from '../../audio/modo'
 import { InputButton } from '../InputPicker'
 import { Picks } from '../Patch'
 import { usePlayer } from '../usePlayer'
@@ -43,7 +43,7 @@ export function Escada({ e, variante, onSair }: { e: ExercicioEscada; variante?:
     setMudo(false)
     setQueue(true)
   }
-  const { hud, last: tentativa, result, error, tap, start, setMode, setSpeed } = usePlayer(chart, { onToggle: go })
+  const { hud, last: tentativa, result, error, tap, start, setMode, setSpeed } = usePlayer(chart, { onPlay: go })
   const { playing, tally, c } = hud
   const speed = s.bpm / chart.bpm
   useEffect(() => setSpeed(speed), [speed]) // eslint-disable-line react-hooks/exhaustive-deps

@@ -1,5 +1,5 @@
 import { chordChart, riff } from '../music/chart'
-import type { Lesson, Stage } from './types'
+import type { Lesson, Stage, Step } from './types'
 
 const garagem: Stage = {
   id: 'garagem', nome: 'Garagem', publico: 'Seus vizinhos', icon: 'garagem', cor: '#2cc5a5',
@@ -317,3 +317,14 @@ export const LESSONS: Lesson[] = STAGES.flatMap((s) => s.lessons)
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id)
 export const stageOf = (id: string) => STAGES.find((s) => s.lessons.some((l) => l.id === id))!
 export const nextLessonAfter = (id: string) => LESSONS[LESSONS.findIndex((l) => l.id === id) + 1]
+
+/** Nome do passo para o histórico de treino. Vem do conteúdo, então não muda se a lição ganhar passos ou trocar a ordem. */
+export function chaveDoPasso(s: Step): string {
+  switch (s.t) {
+    case 'ler': case 'tocar': return `${s.t}:${s.titulo}`
+    case 'quiz': return `quiz:${s.pergunta}`
+    case 'acorde': return `acorde:${s.acorde}`
+    case 'troca': return `troca:${s.acordes.join('>')}`
+    default: return s.t
+  }
+}

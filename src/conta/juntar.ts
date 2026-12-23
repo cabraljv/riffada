@@ -1,8 +1,15 @@
 import { guarda, type Tentativa } from '../music/evolucao'
+import { igual } from '../state/igual'
 import { EMPTY, type Save } from '../state/progress'
 
-type Mapa = Record<string, unknown>
-const igual = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b)
+/**
+ * O que vai para a conta. A entrada de áudio, o modo de avaliar e o plano do dia são deste aparelho:
+ * se fossem junto, dois aparelhos abertos ficariam regravando a conta um por cima do outro.
+ */
+export type Documento = Omit<Save, 'entrada' | 'cabo' | 'avaliar' | 'setlist'> & { setlist: { dia: string; feitos: string[] } }
+export function documento({ entrada: _e, cabo: _c, avaliar: _a, setlist: { dia, feitos }, ...resto }: Save): Documento {
+  return { ...resto, setlist: { dia, feitos } }
+}
 
 /**
  * Junta um mapa em três vias. `base` é como estava na última sincronização: só o lado que mudou
@@ -23,27 +30,26 @@ function mapa<T>(base: Record<string, T>, a: Record<string, T>, b: Record<string
   return out
 }
 
-/** Soma o que cada lado ganhou desde a base. Sem base, fica o maior, para não contar em dobro. */
-const soma = (a: number, b: number, base?: number) => (base === undefined ? Math.max(a, b) : Math.max(a, b, a + b - base))
+/** Soma o que cada lado ganhou desde a base. Sem base, ou com os dois iguais, não há o que somar. */
+const soma = (a: number, b: number, base?: number) => (base === undefined || a === b ? Math.max(a, b) : Math.max(a, b, a + b - base))
 const recente = <T extends { em: number }>(a: T, b: T) => (a.em >= b.em ? a : b)
 
 /** Une dois históricos: cada tentativa se reconhece pela hora e pelo resultado. */
 const historico = (a: Tentativa[], b: Tentativa[]): Tentativa[] =>
   [...new Map([...a, ...b].map((t) => [`${t.em}:${t.juiz}:${t.v}`, t])).values()].sort((x, y) => x.em - y.em).reduce<Tentativa[]>(guarda, [])
 
-/** No mesmo dia, vale tudo que foi feito nos dois lados e o plano deste aparelho. */
-function dia(a: Save['setlist'], b: Save['setlist']): Save['setlist'] {
-  if (a.dia !== b.dia) return a.dia > b.dia ? a : b
-  const plano = a.plano ?? b.plano
-  return { dia: a.dia, feitos: [...new Set([...a.feitos, ...b.feitos])], ...(plano ? { plano } : {}) }
+/** No mesmo dia, vale tudo que foi feito nos dois lados; o plano é sempre o deste aparelho. */
+function setlist(local: Save['setlist'], remoto: Documento['setlist']): Save['setlist'] {
+  if (local.dia !== remoto.dia) return local.dia > remoto.dia ? local : remoto
+  return { ...local, feitos: [...new Set([...local.feitos, ...remoto.feitos])] }
 }
 
-export function juntar(base: Save | null, local: Save, remoto: Save): Save {
-  const o = base ?? EMPTY
-  const campo = <K extends keyof Save>(k: K): Save[K] => (igual(local[k], o[k]) ? remoto[k] : local[k])
-  const porId = (s: Save) => Object.fromEntries(s.musicas.map((m) => [m.id, m]))
-  const out: Save = {
-    ...remoto,
+export function juntar(base: Documento | null, local: Save, remoto: Documento): Save {
+  const o = base ?? documento(EMPTY)
+  const campo = <K extends keyof Documento>(k: K) => (igual(local[k], o[k]) ? remoto[k] : local[k]) as Documento[K]
+  const porId = (s: Documento) => Object.fromEntries(s.musicas.map((m) => [m.id, m]))
+  return {
+    // Primeiro o aparelho inteiro: o que é só dele nunca vem de outro.
     ...local,
     comecou: local.comecou || remoto.comecou,
     lessons: mapa(o.lessons, local.lessons, remoto.lessons, (a, b) => ({
@@ -51,22 +57,19 @@ export function juntar(base: Save | null, local: Save, remoto: Save): Save {
     })),
     chords: mapa(o.chords, local.chords, remoto.chords, (a, b) => (a.ultimo >= b.ultimo ? a : b)),
     trocas: mapa(o.trocas, local.trocas, remoto.trocas, (a, b) => Math.max(a, b)),
-    fas: base ? soma(local.fas, remoto.fas, base.fas) : Math.max(local.fas, remoto.fas),
+    fas: soma(local.fas, remoto.fas, base?.fas),
     dias: mapa(o.dias, local.dias, remoto.dias, (a, b, z) => soma(a, b, base ? (z ?? 0) : undefined)),
     metas: mapa(o.metas, local.metas, remoto.metas, (a) => a),
     trofeus: mapa(o.trofeus, local.trofeus, remoto.trofeus, (a, b) => Math.min(a, b)),
     teoria: mapa(o.teoria, local.teoria, remoto.teoria, (a, b) => ({ palhetas: Math.max(a.palhetas, b.palhetas), em: Math.max(a.em, b.em) })),
     musicas: Object.values(mapa(porId(o), porId(local), porId(remoto), recente)).sort((a, b) => b.em - a.em),
-    setlist: dia(local.setlist, remoto.setlist),
+    setlist: setlist(local.setlist, remoto.setlist),
     treinos: mapa(o.treinos, local.treinos, remoto.treinos, historico),
     // Média móvel não se soma: fica a de quem treinou mais aquela carta.
     ritmos: mapa(o.ritmos, local.ritmos, remoto.ritmos, (a, b) => (a.n >= b.n ? a : b)),
     guitarra: campo('guitarra'), canhoto: campo('canhoto'), capo: campo('capo'), meta: campo('meta'),
-    // A entrada de áudio é deste aparelho: nunca vem de outro.
-    entrada: local.entrada, cabo: local.cabo, avaliar: local.avaliar,
   }
-  return out
 }
 
 /** Aceita o documento do servidor mesmo que tenha sido gravado por uma versão mais antiga do app. */
-export const completar = (d: Mapa): Save => ({ ...EMPTY, ...(d as Partial<Save>), v: 1 })
+export const completar = (d: Record<string, unknown>): Documento => documento({ ...EMPTY, ...(d as Partial<Save>), v: 1 })

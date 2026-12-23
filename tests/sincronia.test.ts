@@ -1,0 +1,140 @@
+// @vitest-environment happy-dom
+import 'fake-indexeddb/auto'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { criarConta, entrar, limparAqui, sincronizar, useConta } from '../src/conta/conta'
+import { EMPTY, type ImportedSong, type Save } from '../src/state/progress'
+import { getSave, SALVO, useStore } from '../src/state/store'
+
+/** O jsonb do Postgres devolve as chaves por tamanho e depois por ordem alfabética. */
+const jsonb = (v: unknown): unknown =>
+  Array.isArray(v) ? v.map(jsonb) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.length - b.length || (a < b ? -1 : 1)).map(([k, x]) => [k, jsonb(x)])) : v
+
+type Doc = Partial<Save>
+let conta: { id: string; versao: number; dados: Doc | null }
+let puts = 0
+let perdeResposta = false
+let semRede = false
+const json = (status: number, b: unknown) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
+vi.stubGlobal('fetch', async (url: string, o: { method: string; body?: string }) => {
+  if (semRede) throw new Error('rede')
+  if (url.endsWith('/progresso')) {
+    if (o.method === 'GET') return json(200, conta)
+    const p = JSON.parse(o.body!) as { versao: number; dados: Doc }
+    if (p.versao !== conta.versao) return json(409, conta)
+    puts++
+    conta = { ...conta, versao: conta.versao + 1, dados: jsonb(p.dados) as Doc }
+    if (perdeResposta) {
+      perdeResposta = false
+      throw new Error('rede')
+    }
+    return json(200, { versao: conta.versao })
+  }
+  if (url.endsWith('/eventos')) return json(200, { recusados: [] })
+  if (url.endsWith('/sair')) return new Response(null, { status: 204 })
+  return json(200, { id: conta.id, nome: 'x' })
+})
+
+const musica = (id: string): ImportedSong => ({ id, titulo: id, artista: '', texto: '', bpm: 90, batida: 'baixo4', tempos: 4, em: 1 })
+const licao = { status: 'feita' as const, palhetas: 2, em: 5 }
+const poe = (s: Partial<Save>) => useStore.setState(s)
+const outroAparelho = (d: Doc) => (conta = { ...conta, versao: conta.versao + 1, dados: jsonb({ ...conta.dados, ...d }) as Doc })
+
+describe('sincronia com a conta', () => {
+  beforeEach(async () => {
+    semRede = perdeResposta = false
+    localStorage.clear()
+    useStore.getState().restore({ ...EMPTY, comecou: true })
+    conta = { id: 'c1', versao: 0, dados: null }
+    await criarConta({ nome: 'x', senha: 'x' })
+    puts = 0
+  })
+
+  it('app parado não grava nada', async () => {
+    poe({ lessons: { a: licao }, musicas: [musica('m1')], treinos: { aranha: [{ em: 1, v: 60, juiz: 'mic', de: [9, 10] }] } })
+    for (let i = 0; i < 4; i++) await sincronizar()
+    expect(puts).toBe(1)
+  })
+  it('entrada de áudio e plano do dia ficam no aparelho', async () => {
+    poe({ cabo: true, avaliar: 'mic', entrada: { id: 'c', nome: 'Cube Baby' }, setlist: { ...getSave().setlist, plano: [] } })
+    await sincronizar()
+    expect(puts).toBe(0)
+    expect(JSON.stringify(conta.dados)).not.toMatch(/Cube Baby|plano/)
+    outroAparelho({ fas: 10 })
+    await sincronizar()
+    expect(getSave()).toMatchObject({ fas: 10, cabo: true, avaliar: 'mic', entrada: { nome: 'Cube Baby' } })
+  })
+  it('o que foi apagado não volta quando outro aparelho sincronizou no meio', async () => {
+    poe({ musicas: [musica('m1'), musica('m2')], lessons: { a: { ...licao, status: 'sabia' } } })
+    await sincronizar()
+    outroAparelho({ fas: 10 })
+    useStore.getState().removeSong('m1')
+    poe({ lessons: {} })
+    await sincronizar()
+    expect(getSave().musicas.map((m) => m.id)).toEqual(['m2'])
+    expect(conta.dados).toMatchObject({ fas: 10, lessons: {} })
+  })
+  it('uma aba com memória velha não apaga o que a outra fez', async () => {
+    const velha = getSave()
+    useStore.getState().finishLesson('conheca', 1)
+    await sincronizar()
+    const gravado = localStorage.getItem(SALVO)!
+    // A outra aba: memória de antes, mas o mesmo navegador.
+    poe(velha)
+    localStorage.setItem(SALVO, gravado)
+    await sincronizar()
+    expect(Object.keys(conta.dados!.lessons!)).toEqual(['conheca'])
+    expect(getSave().fas).toBeGreaterThan(0)
+  })
+  it('gravou no servidor e a resposta se perdeu: não conta em dobro', async () => {
+    poe({ fas: 100, dias: { d: 600 } })
+    await sincronizar()
+    poe({ fas: 200, dias: { d: 1200 } })
+    perdeResposta = true
+    await sincronizar()
+    expect(useConta.getState().estado).toBe('esperando')
+    poe({ dias: { d: 1205 } })
+    await sincronizar()
+    expect(getSave()).toMatchObject({ fas: 200, dias: { d: 1205 } })
+    expect(conta.dados).toMatchObject({ fas: 200, dias: { d: 1205 } })
+  })
+  it('sem espaço para guardar o vínculo, os fãs não crescem sozinhos', async () => {
+    const set = Storage.prototype.setItem
+    const cheio = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k, v) {
+      if (k.endsWith('-conta') && v.includes('"fas"')) throw new DOMException('cheio', 'QuotaExceededError')
+      set.call(this, k, v)
+    })
+    for (let i = 1; i <= 5; i++) {
+      poe({ fas: 100 * i })
+      await sincronizar()
+    }
+    cheio.mockRestore()
+    expect(getSave().fas).toBe(500)
+  })
+  it('limpar este navegador não mexe na conta', async () => {
+    poe({ fas: 500, lessons: { a: licao } })
+    await sincronizar()
+    await limparAqui()
+    await sincronizar()
+    expect(getSave()).toEqual(EMPTY)
+    expect(conta.dados).toMatchObject({ fas: 500, lessons: { a: { status: 'feita' } } })
+    await entrar({ nome: 'x', senha: 'x' })
+    expect(getSave().fas).toBe(500)
+  })
+  it('limpar sem rede também não', async () => {
+    poe({ fas: 500 })
+    await sincronizar()
+    semRede = true
+    await limparAqui()
+    semRede = false
+    await sincronizar()
+    expect(conta.dados).toMatchObject({ fas: 500 })
+    expect(useConta.getState().nome).toBeNull()
+  })
+  it('conta apagada e refeita com o mesmo nome: o treino daqui sobe inteiro', async () => {
+    poe({ fas: 300, musicas: [musica('m1')] })
+    await sincronizar()
+    conta = { id: 'c2', versao: 0, dados: null }
+    await entrar({ nome: 'x', senha: 'x' })
+    expect(conta.dados).toMatchObject({ fas: 300, musicas: [{ id: 'm1' }] })
+  })
+})

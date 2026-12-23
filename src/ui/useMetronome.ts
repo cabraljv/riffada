@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Metronome } from '../audio/metronome'
 import { log } from '../log/log'
+import { tempoVisivel } from '../log/tempo'
 import { touchActivity } from './hooks'
 
 export function useMetronome(bpm: number, beats: number) {
@@ -17,11 +18,11 @@ export function useMetronome(bpm: number, beats: number) {
   useEffect(() => {
     const it = m.current!
     if (!on) return
-    const t0 = Date.now()
+    const t0 = tempoVisivel()
     it.start()
     return () => {
       it.stop()
-      log.ev({ tipo: 'ferramenta', nome: 'metronomo', ms: Date.now() - t0, dados: { bpm: it.bpm, tempos: it.beats } })
+      log.ev({ tipo: 'ferramenta', nome: 'metronomo', ms: tempoVisivel() - t0, dados: { bpm: it.bpm, tempos: it.beats } })
     }
   }, [on])
   return { on, toggle: () => setOn(!on), beat }

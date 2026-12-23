@@ -43,7 +43,7 @@ describe('juntar dois aparelhos', () => {
   })
   it('plano do dia: junta os feitos e não perde o plano', () => {
     const plano = [{ id: 'afinar', titulo: 'Afinar', texto: '', minutos: 1, rota: ['treino', 'afinador'], icon: 'afinador' as const }]
-    expect(juntar(null, s({ setlist: { dia: 'd', feitos: ['a'] } }), s({ setlist: { dia: 'd', feitos: ['b'], plano } })).setlist).toEqual({ dia: 'd', feitos: ['a', 'b'], plano })
+    expect(juntar(null, s({ setlist: { dia: 'd', feitos: ['a'], plano } }), s({ setlist: { dia: 'd', feitos: ['b'] } })).setlist).toEqual({ dia: 'd', feitos: ['a', 'b'], plano })
   })
   it('junto com ele mesmo não muda nada', () => {
     const x = s({ fas: 50, dias: { a: 10 }, musicas: [musica('m', 1)], lessons: { l: licao(2, 3) }, setlist: { dia: 'd', feitos: ['a'] } })

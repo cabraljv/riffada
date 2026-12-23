@@ -27,8 +27,10 @@ export const songReady = (song: Song, known: string[]) => {
   return all.filter((c) => known.includes(c)).length / all.length
 }
 export const songForToday = (known: string[], day: number) => {
-  const sorted = [...SONGS].sort((a, b) => songReady(b, known) - songReady(a, known))
-  return sorted[day % 3]
+  const sorted = SONGS.map((song) => ({ song, ready: songReady(song, known) })).sort((a, b) => b.ready - a.ready)
+  // Roda por todas as que já dão para tocar, não só pelas primeiras da lista.
+  const pool = sorted.filter((x, i) => i < 3 || x.ready >= sorted[0].ready - 0.21)
+  return pool[day % pool.length].song
 }
 
 export function grooveChart(known: string[]): Chart {

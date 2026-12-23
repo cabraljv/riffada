@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { LESSONS, STAGES } from '../data/curriculum'
 import { GUITARS, rankFor, TROPHIES } from '../data/rewards'
-import { log } from '../log/log'
+import { limparAqui, useConta } from '../conta/conta'
 import { href } from '../router'
 import { dayKey, readBackup, shiftDay, streak, totalSeconds } from '../state/progress'
 import { getSave, useStore } from '../state/store'
@@ -41,6 +41,7 @@ function Calendar({ dias }: { dias: Record<string, number> }) {
 
 export function Vest() {
   const s = useStore()
+  const conta = useConta((c) => c.nome)
   const file = useRef<HTMLInputElement>(null)
   const [msg, setMsg] = useState('')
   const [ask, setAsk] = useState<Ask | null>(null)
@@ -62,7 +63,7 @@ export function Vest() {
     if (!f) return
     try {
       const save = readBackup(await f.text())
-      setAsk({ titulo: 'Restaurar backup?', texto: 'O progresso deste navegador será trocado pelo do arquivo.', sim: 'Restaurar', faz: () => { s.restore(save); setMsg('Progresso restaurado.') } })
+      setAsk({ titulo: 'Restaurar backup?', texto: `O progresso ${conta ? 'da sua conta, em todos os aparelhos,' : 'deste navegador'} será trocado pelo do arquivo.`, sim: 'Restaurar', faz: () => { s.restore(save); setMsg('Progresso restaurado.') } })
     } catch {
       setMsg('Esse arquivo não é um backup deste app. Escolha o .json que você baixou aqui.')
     }
@@ -144,7 +145,7 @@ export function Vest() {
         <div className="row">
           <button data-precisa="aparelho" className="btn btn-line" onClick={download}>Baixar backup</button>
           <button data-precisa="aparelho" className="btn btn-line" onClick={() => file.current?.click()}>Restaurar backup</button>
-          <button data-precisa="aparelho" className="link danger" onClick={() => setAsk({ titulo: 'Apagar tudo?', texto: 'Lições, recordes e músicas deste navegador somem. Isso não tem volta.', sim: 'Apagar tudo', faz: () => { s.reset(); void log.apagar(); location.hash = '' } })}>Apagar tudo</button>
+          <button data-precisa="aparelho" className="link danger" onClick={() => setAsk({ titulo: 'Apagar tudo?', texto: conta ? 'Lições, recordes e músicas somem deste navegador, e você sai da conta. O que está no servidor continua lá.' : 'Lições, recordes e músicas deste navegador somem. Isso não tem volta.', sim: 'Apagar tudo', faz: () => void limparAqui().then(() => { location.hash = '' }) })}>Apagar tudo</button>
         </div>
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { void load(e.target.files?.[0]); e.target.value = '' }} />
         {msg && <p role="status">{msg}</p>}

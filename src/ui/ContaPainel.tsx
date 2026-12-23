@@ -3,12 +3,13 @@ import { apagarConta, criarConta, donoDiferente, entrar, ErroDaApi, sair, sincro
 import { Icon } from './Icon'
 import { Sheet } from './Sheet'
 
-const ESTADO = { fora: '', sincronizando: 'Sincronizando…', ok: 'Tudo guardado no servidor.', esperando: 'Sem conexão. Tento de novo sozinho.' }
+const ESTADO = { fora: '', sincronizando: 'Sincronizando…', ok: 'Tudo guardado no servidor.', esperando: 'Sem conexão. Tento de novo sozinho.', cheio: 'O servidor não tem mais espaço para o seu treino. Ele continua guardado aqui: baixe um backup.' }
 
 /** Conta opcional: guarda o treino no servidor e leva para outros aparelhos. */
 export function ContaPainel() {
   const { nome, estado, faltam } = useConta()
   const [ha, setHa] = useState(!!nome)
+  const [aviso, setAviso] = useState('')
   const [modo, setModo] = useState<'criar' | 'entrar' | 'apagar' | null>(null)
   useEffect(() => {
     if (!nome) void temServidor().then(setHa)
@@ -25,9 +26,10 @@ export function ContaPainel() {
             <div className="row">
               <button className="btn btn-line" onClick={() => void sincronizar()}>Sincronizar agora</button>
               <a className="btn btn-line" href="./api/exportar" download>Baixar do servidor</a>
-              <button className="link" onClick={() => void sair().catch(() => {})}>Sair</button>
+              <button className="link" onClick={() => { setAviso(''); sair().catch((e: Error) => setAviso(e.message)) }}>Sair</button>
               <button className="link danger" onClick={() => setModo('apagar')}>Apagar a conta</button>
             </div>
+            {aviso && <p className="error" role="alert">{aviso}</p>}
           </>
         ) : (
           <>
@@ -67,7 +69,7 @@ function Formulario({ modo, onClose }: { modo: 'criar' | 'entrar' | 'apagar'; on
     <Sheet onClose={onClose} label={TITULO[modo]}>
       <form className="account-form" onSubmit={(e) => { e.preventDefault(); void enviar() }}>
         <h2>{TITULO[modo]}</h2>
-        {modo === 'apagar' && <p>Tudo que está no servidor some na hora e não tem volta. O treino deste navegador continua aqui.</p>}
+        {modo === 'apagar' && <p>Sua conta e seu treino saem do servidor na hora, sem volta. As cópias de segurança são apagadas em até 30 dias. O treino deste navegador continua aqui.</p>}
         {modo === 'criar' && <p>Só um nome e uma senha. Não há e-mail para recuperar, então guarde a senha.</p>}
         {modo !== 'apagar' && <label>Nome<input autoComplete="username" autoCapitalize="off" spellCheck={false} required minLength={3} maxLength={32} value={nome} onChange={(e) => setNome(e.target.value)} /></label>}
         <label>Senha<input type="password" autoComplete={modo === 'criar' ? 'new-password' : 'current-password'} required minLength={8} value={senha} onChange={(e) => setSenha(e.target.value)} /></label>

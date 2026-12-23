@@ -3,7 +3,7 @@ import type { AudioInput } from '../audio/mic'
 import { limpaRitmos, type Ritmos } from '../music/cartas'
 import { limpaTreinos, type Treinos } from '../music/evolucao'
 import type { SetItem } from '../music/setlist'
-import type { Mode } from '../ui/hud/types'
+import type { Mode } from '../audio/modo'
 
 export type Versao = 'facil' | 'power' | 'original'
 export type LessonRecord = { status: 'feita' | 'sabia'; palhetas: number; em: number }
@@ -76,7 +76,6 @@ export const rustyChords = (chords: Save['chords'], now = Date.now()) =>
   Object.entries(chords).filter(([, c]) => rust(c, now) >= 1).sort((a, b) => rust(b[1], now) - rust(a[1], now)).map(([n]) => n)
 
 export const nextLesson = (s: Pick<Save, 'lessons'>) => LESSONS.find((l) => !s.lessons[l.id])
-export const knownChords = (s: Pick<Save, 'chords'>) => Object.keys(s.chords)
 export const totalSeconds = (s: Pick<Save, 'dias'>) => Object.values(s.dias).reduce((a, b) => a + b, 0)
 
 /** Nota de 0 a 1 vira de 1 a 3 palhetas. */

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useConta } from '../conta/conta'
+import { habilidadesDaConta, useConta } from '../conta/conta'
 import { theoryById } from '../data/teoria'
 import { destino, fracos, recente, type Habilidade } from '../log/eventos'
 import { log } from '../log/log'
@@ -8,13 +8,16 @@ import { href } from '../router'
 
 function useHabilidades() {
   const [all, setAll] = useState<Habilidade[] | null>(null)
+  const nome = useConta((s) => s.nome)
   useEffect(() => {
     let vivo = true
-    void log.habilidades().then((h) => vivo && setAll(h))
+    // Primeiro o que está aqui. Com conta, o servidor completa com o que foi tocado nos outros aparelhos.
+    const mostra = (h: Habilidade[] | null) => vivo && h && setAll(h)
+    void log.habilidades().then(mostra).then(() => (nome && vivo ? habilidadesDaConta().then(mostra) : undefined))
     return () => {
       vivo = false
     }
-  }, [])
+  }, [nome])
   return all
 }
 

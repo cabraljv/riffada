@@ -55,7 +55,7 @@ gh release create v0.2.0 --target main --generate-notes
 gh workflow run deploy.yml -f ref=v0.1.0      # voltar para uma versão anterior
 ```
 
-O `deploy.yml` testa e compila num runner do GitHub e entrega ao servidor, onde a stack fica descrita em [cabraljv/homelab](https://github.com/cabraljv/homelab) (`home/guitar`).
+Todo push passa pelo `verificar.yml` (testes, build e as imagens, num runner do GitHub). O `deploy.yml` roda o mesmo e entrega ao servidor, onde a stack fica descrita em [cabraljv/homelab](https://github.com/cabraljv/homelab) (`home/guitar`).
 
 ## Onde mexer
 

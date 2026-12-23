@@ -1,6 +1,6 @@
 import type { Reason, Verdict } from '../audio/judge'
 import type { Juiz } from '../music/evolucao'
-import type { Mode } from '../ui/hud/types'
+import type { Mode } from '../audio/modo'
 
 /**
  * Tudo que o app registra sobre o treino. Os eventos só são acrescentados, nunca reescritos.
@@ -31,7 +31,7 @@ export type Evento =
   /** Uma rodada de um exercício do Treino, com o resultado que entra no histórico. */
   | { tipo: 'exercicio'; id: string; variante?: string; valor: number; unidade: 'bpm' | 'min' | 'pct'; juiz: Juiz; certas?: number; total?: number; obs?: string }
   | { tipo: 'troca'; de: string; para: string; como: 'ouvido' | 'toque'; trocas: number; segundos: number; intervalos: number[] }
-  | { tipo: 'licao'; id: string; etapa: 'comecou' | 'passo' | 'terminou' | 'saiu'; passo?: number; nota?: number; ms?: number }
+  | { tipo: 'licao'; id: string; etapa: 'comecou' | 'passo' | 'terminou' | 'saiu'; passo?: number; /** Identifica o passo mesmo que a lição mude de ordem. */ chave?: string; nota?: number; ms?: number }
   | { tipo: 'teoria'; licao: string; habilidade: string; formato: string; pergunta: string; certa: boolean; ms: number }
   | { tipo: 'musica'; acao: 'adicionou' | 'editou' | 'excluiu' | 'arranjo'; id: string; titulo?: string; artista?: string; arranjo?: string; tom?: number | null; acordes?: string[] }
   | { tipo: 'ferramenta'; nome: string; ms: number; dados?: Record<string, number | string> }
@@ -48,7 +48,7 @@ export type Registro = Evento & {
   em: { rota: string; [k: string]: string | number }
 }
 
-/** Contagem corrida de uma habilidade: "acorde:F", "troca:C>F", "casa:5/2", "nota:6/G", "teoria:t-maior#0". */
+/** Contagem corrida de uma habilidade: "acorde:F", "troca:C>F", "casa:5/2", "nota:6/G", "teoria:t-maior#receita". */
 export type Habilidade = {
   k: string
   n: number

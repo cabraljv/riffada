@@ -3,7 +3,7 @@
 #   gh release create v0.2.0 --target main --generate-notes
 #   gh workflow run deploy.yml -f ref=v0.1.0      # publicar outra tag ou branch, por exemplo para voltar
 #
-# "build" testa e compila o site e a API num runner do GitHub. "deploy" roda no runner "guitar" do servidor (home/runner
+# "build" (verificar.yml) testa e compila o site e a API num runner do GitHub. "deploy" roda no runner "guitar" do servidor (home/runner
 # em cabraljv/homelab), que tem root lá: nunca use esse label num workflow de pull request.
 name: deploy (homelab)
 
@@ -26,69 +26,9 @@ permissions:
 jobs:
   build:
     if: github.repository == 'cabraljv/guitar-pratice-tracker'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    services:
-      db:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: guitar
-          POSTGRES_PASSWORD: teste
-          POSTGRES_DB: teste
-        ports: ["5432:5432"]
-        options: --health-cmd "pg_isready -U guitar" --health-interval 5s --health-retries 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.release.tag_name || inputs.ref }}
-          persist-credentials: false
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - run: npm ci
-      - run: npm test
-      - run: npm run build
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: api/go.mod
-          cache-dependency-path: api/go.sum
-      - name: API (testes e binário)
-        working-directory: api
-        env:
-          TESTE_DATABASE_URL: postgres://guitar:teste@127.0.0.1:5432/teste?sslmode=disable
-          CGO_ENABLED: "0"
-        run: |
-          go vet ./...
-          go test ./...
-          mkdir -p ../dist-api
-          go build -trimpath -ldflags="-s -w" -o ../dist-api/guitar-api .
-
-      # As mesmas imagens que o servidor vai montar: um erro de configuração aparece aqui, não lá
-      - name: Imagens
-        run: |
-          chmod +x dist-api/guitar-api
-          docker build -q -t web -f deploy/web/Dockerfile .
-          docker build -q -t api -f deploy/api/Dockerfile .
-          docker run --rm web nginx -t
-          docker network create teste
-          docker run -d --network teste --name guitar-api -e DATABASE_URL=postgres://guitar:teste@172.17.0.1:5432/teste?sslmode=disable --read-only api
-          docker run -d --network teste --name web --read-only --tmpfs /tmp -p 8081:8080 web
-          for i in $(seq 20); do curl -sf localhost:8081/api/eu && break; sleep 1; done
-          curl -sf localhost:8081/ | grep -q '<title>Guitar'
-          curl -s localhost:8081/api/eu | grep -q '"nome":null' || { docker logs guitar-api; docker logs web; exit 1; }
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: app
-          path: |
-            dist
-            dist-api
-          if-no-files-found: error
-          retention-days: 3
+    uses: ./.github/workflows/verificar.yml
+    with:
+      ref: ${{ github.event.release.tag_name || inputs.ref }}
 
   deploy:
     needs: build

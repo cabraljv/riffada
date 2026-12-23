@@ -22,11 +22,11 @@ import (
 const (
 	cookie    = "guitar_login"
 	validade  = 180 * 24 * time.Hour
-	maxContas = 500
+	maxContas = 100
 )
 
 type Conta struct {
-	ID   string `json:"-"`
+	ID   string `json:"id"`
 	Nome string `json:"nome"`
 	hash []byte
 }
@@ -59,12 +59,11 @@ const (
 )
 
 func (a *API) derivar(ctx context.Context, senha string, sal []byte) ([]byte, error) {
-	select {
-	case a.hashes <- struct{}{}:
-		defer func() { <-a.hashes }()
-	case <-ctx.Done():
-		return nil, ctx.Err()
+	sair, err := a.hashes.entrar(ctx)
+	if err != nil {
+		return nil, err
 	}
+	defer sair()
 	return argon2.IDKey([]byte(senha), sal, argTempo, argMem, 1, argTam), nil
 }
 
@@ -101,7 +100,7 @@ const hashFalso = "$argon2id$v=19$m=19456,t=2,p=1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAA
 
 func (a *API) criarConta(w http.ResponseWriter, r *http.Request) {
 	var c credencial
-	if err := a.entrada.passa(endereco(r)); err != nil {
+	if err := a.entrada.passa(rede(r)); err != nil {
 		a.erro(w, r, err)
 		return
 	}
@@ -115,6 +114,10 @@ func (a *API) criarConta(w http.ResponseWriter, r *http.Request) {
 	}
 	hash, err := a.hashSenha(r.Context(), c.Senha)
 	if err != nil {
+		a.erro(w, r, err)
+		return
+	}
+	if err := a.cadastros.passa(""); err != nil {
 		a.erro(w, r, err)
 		return
 	}
@@ -139,7 +142,7 @@ func (a *API) criarConta(w http.ResponseWriter, r *http.Request) {
 
 func (a *API) entrar(w http.ResponseWriter, r *http.Request) {
 	var c credencial
-	if err := a.entrada.passa(endereco(r)); err != nil {
+	if err := a.entrada.passa(rede(r)); err != nil {
 		a.erro(w, r, err)
 		return
 	}
@@ -152,8 +155,9 @@ func (a *API) entrar(w http.ResponseWriter, r *http.Request) {
 		a.erro(w, r, errado)
 		return
 	}
-	// Também por nome: trocar de endereço não dá tentativas infinitas numa conta.
-	if err := a.entrada.passa("nome:" + c.Nome); err != nil {
+	// Também por nome: trocar de endereço não dá tentativas infinitas numa conta. O limite é folgado para
+	// ninguém conseguir trancar a conta de outra pessoa com meia dúzia de senhas erradas.
+	if err := a.porNome.passa(c.Nome); err != nil {
 		a.erro(w, r, err)
 		return
 	}
@@ -267,7 +271,7 @@ func (a *API) eu(w http.ResponseWriter, r *http.Request) {
 
 // apagarConta pede a senha de novo e leva tudo junto (ON DELETE CASCADE).
 func (a *API) apagarConta(w http.ResponseWriter, r *http.Request, c Conta) error {
-	if err := a.entrada.passa(endereco(r)); err != nil {
+	if err := a.entrada.passa(rede(r)); err != nil {
 		return err
 	}
 	var p struct {
@@ -295,8 +299,11 @@ func (a *API) apagarConta(w http.ResponseWriter, r *http.Request, c Conta) error
 	return nil
 }
 
+// semZero tira o caractere que o Postgres não guarda.
+func semZero(s string) string { return strings.ReplaceAll(s, "\x00", "") }
+
 func cortar(s string, n int) string {
-	s = strings.ReplaceAll(strings.ToValidUTF8(s, ""), "\x00", "")
+	s = semZero(strings.ToValidUTF8(s, ""))
 	if r := []rune(s); len(r) > n {
 		return string(r[:n])
 	}

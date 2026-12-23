@@ -17,6 +17,7 @@ import (
 
 const (
 	loteMax    = 500
+	eventoMax  = 20_000
 	eventosDia = 200_000
 	bytesDia   = 64 << 20
 )
@@ -104,6 +105,11 @@ func (a *API) receberEventos(w http.ResponseWriter, r *http.Request, c Conta) er
 		Agora   float64           `json:"agora"`
 		Eventos []json.RawMessage `json:"eventos"`
 	}
+	sair, err := a.escritas.entrar(r.Context())
+	if err != nil {
+		return err
+	}
+	defer sair()
 	if err := ler(w, r, 2<<20, &p); err != nil {
 		return err
 	}
@@ -116,6 +122,13 @@ func (a *API) receberEventos(w http.ResponseWriter, r *http.Request, c Conta) er
 	}
 	if err := errors.Join(a.volume.passaN(c.ID, len(p.Eventos)), a.peso.passaN(c.ID, bytes)); err != nil {
 		return err
+	}
+	cabe, err := a.db.Exec(r.Context(), "UPDATE contas SET enviado = enviado + $2 WHERE id = $1 AND enviado + $2 <= $3", c.ID, bytes, a.cota)
+	if err != nil {
+		return err
+	}
+	if cabe.RowsAffected() == 0 {
+		return falha{http.StatusInsufficientStorage, "cheio", "Sua conta chegou ao limite de espaço do servidor."}
 	}
 	recusados := []string{}
 	agora := time.Now()
@@ -130,7 +143,7 @@ func (a *API) receberEventos(w http.ResponseWriter, r *http.Request, c Conta) er
 			recusados = append(recusados, id)
 		}
 	}
-	err := a.gravarLote(r.Context(), lote)
+	err = a.gravarLote(r.Context(), lote)
 	if dadoInvalido(err) {
 		// Passou pela conferência e o banco recusou: grava um por um e deixa só o culpado de fora.
 		err = nil
@@ -187,6 +200,9 @@ func acertoDoRelogio(eventos []json.RawMessage, agoraDele float64, agora time.Ti
 
 func enfileirar(lote *pgx.Batch, conta string, bruto json.RawMessage, agora time.Time, acerto time.Duration) (string, bool) {
 	var h cabecalho
+	if len(bruto) > eventoMax {
+		return "", false
+	}
 	if json.Unmarshal(bruto, &h) != nil || !formatoID.MatchString(h.Eid) || !formatoID.MatchString(h.Sid) || h.Tipo == "" || len(h.Tipo) > 24 || h.Versao < 1 || h.Versao > 1000 {
 		return cortar(h.Eid, 40), false
 	}
@@ -300,71 +316,4 @@ func semNulo(v any) any {
 		return limpo
 	}
 	return v
-}
-
-type habilidade struct {
-	K        string  `json:"k"`
-	N        int     `json:"n"`
-	Certas   int     `json:"certas"`
-	Quase    int     `json:"quase"`
-	Ultimas  string  `json:"ultimas"`
-	Soou     *string `json:"soou,omitempty"`
-	Desvio   float64 `json:"desvio"`
-	Primeira int64   `json:"primeira"`
-	Ultima   int64   `json:"ultima"`
-}
-
-// habilidades resume o acerto por acorde, troca, casa, técnica, ritmo e teoria, juntando todos os aparelhos.
-func (a *API) habilidades(w http.ResponseWriter, r *http.Request, c Conta) error {
-	// Lê o histórico inteiro da conta: uma por vez, para não prender todas as conexões do banco.
-	select {
-	case a.resumos <- struct{}{}:
-		defer func() { <-a.resumos }()
-	case <-r.Context().Done():
-		return r.Context().Err()
-	}
-	linhas, err := a.db.Query(r.Context(), `
-		SELECT habilidade AS k, count(*)::int AS n, count(*) FILTER (WHERE ok)::int AS certas, count(*) FILTER (WHERE quase)::int AS quase,
-			string_agg(CASE WHEN ok THEN '1' ELSE '0' END, '' ORDER BY t, tid, i) FILTER (WHERE pos <= 30) AS ultimas,
-			mode() WITHIN GROUP (ORDER BY soou) FILTER (WHERE NOT ok AND soou IS NOT NULL) AS soou,
-			coalesce(avg(desvio_ms), 0)::float8 AS desvio,
-			(extract(epoch FROM min(t)) * 1000)::bigint AS primeira, (extract(epoch FROM max(t)) * 1000)::bigint AS ultima
-		FROM (SELECT *, row_number() OVER (PARTITION BY habilidade ORDER BY t DESC, tid DESC, i DESC) AS pos FROM golpes WHERE conta_id = $1) g
-		GROUP BY habilidade ORDER BY habilidade`, c.ID)
-	if err != nil {
-		return err
-	}
-	lista, err := pgx.CollectRows(linhas, pgx.RowToStructByPos[habilidade])
-	if err != nil {
-		return err
-	}
-	if lista == nil {
-		lista = []habilidade{}
-	}
-	responder(w, http.StatusOK, lista)
-	return nil
-}
-
-// exportar entrega tudo que há da conta, uma linha de JSON por registro.
-func (a *API) exportar(w http.ResponseWriter, r *http.Request, c Conta) error {
-	linhas, err := a.db.Query(r.Context(), `
-		SELECT to_jsonb(e) - 'conta_id' || '{"tabela":"eventos"}' FROM eventos e WHERE conta_id = $1
-		UNION ALL SELECT to_jsonb(n) - 'conta_id' || '{"tabela":"notas"}' FROM notas n WHERE conta_id = $1
-		UNION ALL SELECT to_jsonb(p) - 'conta_id' || '{"tabela":"progresso"}' FROM progresso p WHERE conta_id = $1`, c.ID)
-	if err != nil {
-		return err
-	}
-	defer linhas.Close()
-	w.Header().Set("Content-Type", "application/x-ndjson; charset=utf-8")
-	w.Header().Set("Content-Disposition", `attachment; filename="treino.jsonl"`)
-	for linhas.Next() {
-		var linha []byte
-		if err := linhas.Scan(&linha); err != nil {
-			return nil // o cabeçalho já foi: só resta interromper
-		}
-		if _, err := w.Write(append(linha, '\n')); err != nil {
-			return nil
-		}
-	}
-	return nil
 }

@@ -4,7 +4,7 @@ import { log } from '../log/log'
 import { useStore } from '../state/store'
 import { Glyph } from './Glyph'
 import { Estrada } from './hud/Estrada'
-import type { Mode } from './hud/types'
+import type { Mode } from '../audio/modo'
 import { InputButton } from './InputPicker'
 import { usePlayer } from './usePlayer'
 
