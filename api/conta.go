@@ -250,9 +250,19 @@ func (a *API) sair(w http.ResponseWriter, r *http.Request, c Conta) error {
 	return nil
 }
 
-func (a *API) eu(w http.ResponseWriter, r *http.Request, c Conta) error {
+// eu responde também a quem não entrou, com nome nulo: é como o app descobre que existe servidor aqui.
+func (a *API) eu(w http.ResponseWriter, r *http.Request) {
+	c, err := a.quem(r)
+	var f falha
+	if errors.As(err, &f) && f.status == http.StatusUnauthorized {
+		responder(w, http.StatusOK, map[string]any{"nome": nil})
+		return
+	}
+	if err != nil {
+		a.erro(w, r, err)
+		return
+	}
 	responder(w, http.StatusOK, c)
-	return nil
 }
 
 // apagarConta pede a senha de novo e leva tudo junto (ON DELETE CASCADE).

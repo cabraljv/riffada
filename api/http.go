@@ -49,7 +49,7 @@ func (a *API) rotas() http.Handler {
 	m.HandleFunc("POST /api/conta", a.criarConta)
 	m.HandleFunc("POST /api/entrar", a.entrar)
 	m.HandleFunc("POST /api/sair", a.comConta(a.sair))
-	m.HandleFunc("GET /api/eu", a.comConta(a.eu))
+	m.HandleFunc("GET /api/eu", a.eu)
 	m.HandleFunc("POST /api/conta/apagar", a.comConta(a.apagarConta))
 	m.HandleFunc("GET /api/progresso", a.comConta(a.lerProgresso))
 	m.HandleFunc("PUT /api/progresso", a.comConta(a.gravarProgresso))
