@@ -32,5 +32,6 @@
 /* Conta */
 .account { display: flex !important; align-items: center; gap: 1.4rem !important; padding: 1.4rem 1.6rem; border-radius: 1.3rem; background: var(--jeans-2); }
 .account > div { display: grid; gap: 0.7rem; }
+.account-title { margin-bottom: 1rem; }
 .account-form { display: grid; gap: 1rem; }
-.account-form label { display: grid; gap: 0.35rem; font-weight: 600; }
+.account-form label:not(.switch) { display: grid; gap: 0.35rem; font-weight: 600; }
