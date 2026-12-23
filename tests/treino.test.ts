@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { chartDe, chaveDe, EXERCICIOS } from '../src/data/exercicios'
 import { lessonById } from '../src/data/curriculum'
-import { anota, lentas, pesos, sorteia, type Ritmos } from '../src/music/cartas'
+import { anota, lentas, pesos, sorteia } from '../src/music/cartas'
 import { noteMidi } from '../src/music/chart'
 import { ERROS, foiLimpa, juizDe, melhorVolta, novaEscada, sobe, type Escada } from '../src/music/escada'
-import { alvo, feito, guarda, largada, LIMITE, limpaTreinos, resumo, urgencia, type Medida, type Tentativa } from '../src/music/evolucao'
-import { setlist } from '../src/music/setlist'
-import { EMPTY, readBackup, type Save } from '../src/state/progress'
+import { alvo, feito, guarda, largada, LIMITE, limpaTreinos, resumo, urgencia, type Medida } from '../src/music/evolucao'
+import { setlist } from '../src/regras/setlist'
+import { EMPTY, readBackup } from '../src/state/progress'
+import type { Ritmos, Save, Tentativa } from '../src/tipos/salvo'
 
 const bpm: Medida = { unidade: 'bpm', inicio: 60, meta: 120 }
 const min: Medida = { unidade: 'min', inicio: 10, meta: 30 }

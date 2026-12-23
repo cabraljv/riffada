@@ -1,4 +1,4 @@
-import type { Tone } from '../music/chart'
+import type { Tone } from '../tipos/som'
 
 function curve(drive: number) {
   const c = new Float32Array(2048)

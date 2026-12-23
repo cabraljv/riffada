@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
+import { log, manter, telaDe } from '../log/log'
+import { tempoVisivel } from '../log/tempo'
 import { useRoute } from '../router'
-import { log, manter, telaDe } from './log'
-import { tempoVisivel } from './tempo'
 
 /** Uma vez por app: abre a sessão e mede quanto tempo se passa em cada tela. */
 export function useTela() {

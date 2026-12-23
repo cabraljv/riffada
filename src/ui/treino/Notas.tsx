@@ -3,7 +3,7 @@ import { NoteEar } from '../../audio/detect'
 import { engine } from '../../audio/engine'
 import { chaveDe, type Exercicio } from '../../data/exercicios'
 import { lentas, TETO } from '../../music/cartas'
-import { alvo, type Feito, type Juiz } from '../../music/evolucao'
+import { alvo, type Feito } from '../../music/evolucao'
 import { SPOKEN } from '../../music/escalas'
 import { NOTES, noteName, STRING_SPOKEN, TUNING } from '../../music/theory'
 import { log } from '../../log/log'
@@ -14,6 +14,7 @@ import { Braco, type Sinal } from './Braco'
 import { Avaliador, Fim, Preparo } from './Moldura'
 import { useBaralho, useGuardar, useLista, useRelogio } from './rodada'
 import { useEscuta, useOuvir } from '../useEscuta'
+import type { Juiz } from '../../tipos/modo'
 
 const VAZIO: never[] = []
 const NATURAIS = NOTES.filter((n) => n.length === 1)

@@ -12,6 +12,7 @@ Um arquivo por decisão que alguém poderia desfazer sem saber o motivo. Decisã
 | [6](0006-camadas-testadas.md) | Camadas cobradas por teste | Aceita |
 | [7](0007-oxlint.md) | oxlint em vez de ESLint | Aceita |
 | [8](0008-um-caminho-para-o-microfone.md) | Um caminho só para o microfone | Aceita |
+| [9](0009-regras-fora-do-store.md) | Regras de progresso fora do store, e tipos no fundo | Aceita |
 
 "Registrada depois" quer dizer que a decisão já estava no código e foi escrita em 23 de dezembro de 2026, a partir dele e dos comentários. Se o motivo original for outro, corrija.
 

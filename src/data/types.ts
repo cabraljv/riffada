@@ -1,10 +1,5 @@
 import type { Chart } from '../music/chart'
-
-export type IconName =
-  | 'garagem' | 'bar' | 'clube' | 'teatro' | 'arena' | 'festival'
-  | 'palheta' | 'amp' | 'metronomo' | 'vinil' | 'fita' | 'braco' | 'afinador' | 'trofeu' | 'fogo'
-  | 'ingresso' | 'microfone' | 'cadeado' | 'caveira' | 'raio' | 'bateria' | 'fone' | 'pedal'
-  | 'guitarra' | 'chifres' | 'cabo' | 'van' | 'estrela' | 'aranha' | 'ampulheta' | 'colete' | 'ferrugem' | 'piano' | 'relogio' | 'diapasao'
+import type { IconName } from '../tipos/icone'
 
 export type PatchShape = 'circulo' | 'escudo' | 'losango' | 'palheta' | 'caixao' | 'hexagono' | 'faixa'
 

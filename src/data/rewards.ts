@@ -1,4 +1,4 @@
-import type { IconName } from './types'
+import type { IconName } from '../tipos/icone'
 
 export type Guitar = { id: string; nome: string; corpo: 'v' | 'raio' | 'strat'; cor: string; borda: string; brilho: 'metal' | 'verniz' | 'fosco'; fas: number }
 export const GUITARS: Guitar[] = [

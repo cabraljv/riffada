@@ -1,4 +1,4 @@
-import type { Mode } from '../audio/modo'
+import type { Mode } from '../tipos/modo'
 
 /** Escada de velocidade: volta limpa sobe, volta com erro desce, e três voltas com erro encerram. */
 export type Volta = { bpm: number; limpa: boolean; juiz: Mode; de?: [number, number] }

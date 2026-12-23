@@ -3,9 +3,10 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { criarConta, entrar, limparAqui, sincronizar, useConta } from '../src/conta/conta'
 import { useGravacao } from '../src/state/gravacao'
-import { EMPTY, type ImportedSong, type Save } from '../src/state/progress'
+import { EMPTY } from '../src/state/progress'
 import { SALVO } from '../src/state/chaves'
 import { getSave, useStore } from '../src/state/store'
+import type { ImportedSong, Save } from '../src/tipos/salvo'
 
 /** O jsonb do Postgres devolve as chaves por tamanho e depois por ordem alfabética. */
 const jsonb = (v: unknown): unknown =>

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { dayKey, EMPTY, nextLesson, picksFor, readBackup, rustyChords, shiftDay, streak } from '../src/state/progress'
+import { nextLesson } from '../src/data/curriculum'
+import { dayKey, shiftDay, streak } from '../src/regras/dias'
+import { picksFor } from '../src/regras/ganhos'
+import { rustyChords } from '../src/regras/memoria'
+import { EMPTY, readBackup } from '../src/state/progress'
 
 const now = new Date(2026, 11, 23, 20).getTime()
 const day = (n: number) => dayKey(shiftDay(now, n))
@@ -17,8 +21,8 @@ describe('progresso', () => {
     expect(rustyChords(chords, now)).toEqual(['C', 'Em'])
   })
   it('próxima lição pula as que já sabe', () => {
-    expect(nextLesson({ lessons: {} })?.id).toBe('conheca')
-    expect(nextLesson({ lessons: { conheca: { status: 'sabia', palhetas: 0, em: 0 } } })?.id).toBe('afinar')
+    expect(nextLesson({})?.id).toBe('conheca')
+    expect(nextLesson({ conheca: { status: 'sabia', palhetas: 0, em: 0 } })?.id).toBe('afinar')
   })
   it('palhetas', () => expect([0, 0.6, 0.9].map(picksFor)).toEqual([1, 2, 3]))
   it('backup vai e volta, e lixo é recusado', () => {

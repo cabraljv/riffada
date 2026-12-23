@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { DESCONECTADA, mic, micError, type AudioInput, type MicFrame } from '../audio/mic'
+import { DESCONECTADA, mic, micError, type MicFrame } from '../audio/mic'
 import { useStore } from '../state/store'
+import type { AudioInput } from '../tipos/som'
 import { touchActivity, useLatest } from './hooks'
 
 type Opcoes = {

@@ -23,8 +23,9 @@ A suíte completa leva perto de um minuto, quase todo em `licoes` e `treino-audi
 
 ## Regras
 
-- **Camadas:** cada pasta de `src` só importa das que estão abaixo dela. `tests/arquitetura.test.ts` cobra. A lista `DIVIDA` dele só pode diminuir.
+- **Camadas:** cada pasta de `src` só importa das que estão abaixo dela. `tests/arquitetura.test.ts` cobra. A lista `DIVIDA` dele está vazia: não acrescente.
 - **`src/music` é puro:** sem React, navegador, Zustand ou relógio escondido. Regra nova nasce ali, com teste, e não dentro de um componente.
+- **`src/regras` decide, o store guarda:** fãs, troféus, memória dos acordes e treino do dia. Mesma pureza de `music`, e a hora chega por parâmetro.
 - **Microfone em componente é `useEscuta`** (`src/ui/useEscuta.ts`). Não chame `mic.listen` direto.
 - **O tempo da música é `engine.now`**, o relógio do áudio. Nunca `Date.now()` ou `setTimeout` para decidir se uma nota saiu na hora.
 - **Cordas:** no código o índice é de 0 (Mi grave) a 5 (Mi agudo); para a pessoa é de 6ª a 1ª. Converta com `stringNumber`.
@@ -33,7 +34,7 @@ A suíte completa leva perto de um minuto, quase todo em `licoes` e `treino-audi
 ## Não quebrar
 
 - As chaves em `src/state/chaves.ts` e as rotas `#/...`: mudar apaga o progresso de quem usa ou quebra links.
-- O formato de `Save` (`src/state/progress.ts`): campo novo precisa de valor em `EMPTY`, e a junção entre aparelhos (`src/conta/juntar.ts`) precisa saber o que fazer com ele.
+- O formato de `Save` (`src/tipos/salvo.ts`): campo novo precisa de valor em `EMPTY` (`src/state/progress.ts`), e a junção entre aparelhos (`src/conta/juntar.ts`) precisa saber o que fazer com ele.
 - Os eventos (`src/log/eventos.ts`): só acrescente. Mudou o formato, aumente `VERSAO` e confira `api/eventos.go`, que lê os mesmos campos.
 - Migrações aplicadas em `api/migracoes`: crie outra em vez de editar.
 

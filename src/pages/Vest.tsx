@@ -3,7 +3,7 @@ import { LESSONS, STAGES } from '../data/curriculum'
 import { GUITARS, rankFor, TROPHIES } from '../data/rewards'
 import { limparAqui, useConta } from '../conta/conta'
 import { href } from '../router'
-import { dayKey, readBackup, shiftDay, streak, totalSeconds } from '../state/progress'
+import { readBackup } from '../state/progress'
 import { getSave, useStore } from '../state/store'
 import { Confirm, type Ask } from '../ui/Confirm'
 import { DadosDeTreino } from '../ui/PontosFracos'
@@ -12,6 +12,7 @@ import { InputSheet } from '../ui/InputPicker'
 import { Guitar3D } from '../ui/Guitar3D'
 import { Icon } from '../ui/Icon'
 import { Patch } from '../ui/Patch'
+import { dayKey, shiftDay, streak, totalSeconds } from '../regras/dias'
 
 const WEEKS = 16
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
@@ -55,7 +56,7 @@ export function Vest() {
 
   const download = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(getSave(), null, 2)], { type: 'application/json' }))
-    const a = Object.assign(document.createElement('a'), { href: url, download: `guitarra-${dayKey()}.json` })
+    const a = Object.assign(document.createElement('a'), { href: url, download: `guitarra-${dayKey(Date.now())}.json` })
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 5000)
   }
@@ -94,7 +95,7 @@ export function Vest() {
       <section>
         <h2>Diário de treino</h2>
         <dl className="facts">
-          <div data-icon-host><Icon name="fogo" size={64} /><dt>Dias seguidos</dt><dd>{streak(s.dias)}</dd></div>
+          <div data-icon-host><Icon name="fogo" size={64} /><dt>Dias seguidos</dt><dd>{streak(s.dias, Date.now())}</dd></div>
           <div data-icon-host><Icon name="ampulheta" size={64} /><dt>Tempo total</dt><dd>{hours < 1 ? `${Math.floor(hours * 60)} min` : `${hours.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h`}</dd></div>
           <div data-icon-host><Icon name="chifres" size={64} /><dt>Acordes</dt><dd>{Object.keys(s.chords).length}</dd></div>
           <div data-icon-host><Icon name="raio" size={64} /><dt>Recorde de trocas</dt><dd>{Math.max(0, ...Object.values(s.trocas))}</dd></div>

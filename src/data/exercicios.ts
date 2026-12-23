@@ -1,6 +1,6 @@
 import { chordChart, motorBlues, riff, type Chart } from '../music/chart'
 import type { Medida } from '../music/evolucao'
-import type { IconName } from './types'
+import type { IconName } from '../tipos/icone'
 
 export type Grupo = 'acordes' | 'direita' | 'braco' | 'riffs'
 export const GRUPOS: { id: Grupo; nome: string }[] = [

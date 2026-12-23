@@ -1,5 +1,7 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { alvo, comUnidade, JUIZ, resumo, type Juiz, type Medida, type Tentativa } from '../../music/evolucao'
+import { alvo, comUnidade, JUIZ, resumo, type Medida } from '../../music/evolucao'
+import type { Juiz } from '../../tipos/modo'
+import type { Tentativa } from '../../tipos/salvo'
 import { useWidth } from '../hooks'
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']

@@ -7,7 +7,7 @@ import { noteName, stringNumber, TUNING } from '../music/theory'
 import { log } from '../log/log'
 import { tempoVisivel } from '../log/tempo'
 import { go, href } from '../router'
-import { useStore, type Reward } from '../state/store'
+import { useStore } from '../state/store'
 import { ChangeDrill } from '../ui/ChangeDrill'
 import { ChordStep } from '../ui/ChordStep'
 import { Dedos } from '../ui/Dedos'
@@ -22,6 +22,7 @@ import { Acerto, useAcerto } from '../ui/Acerto'
 import { InputButton } from '../ui/InputPicker'
 import { useEscuta, useOuvir } from '../ui/useEscuta'
 import { Tuner } from '../ui/Tuner'
+import type { Reward } from '../regras/ganhos'
 
 type Done = (score?: number) => void
 

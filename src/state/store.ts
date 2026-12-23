@@ -1,18 +1,20 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import { LESSONS, lessonById } from '../data/curriculum'
-import { THEORY } from '../data/teoria'
-import { GUITARS, rankFor, TROPHIES, type Trophy } from '../data/rewards'
+import { lessonById } from '../data/curriculum'
 import { anota } from '../music/cartas'
-import { feito, guarda, type Feito, type Tentativa } from '../music/evolucao'
-import { setlist as planToday } from '../music/setlist'
+import type { Feito } from '../music/evolucao'
+import { dayKey } from '../regras/dias'
+import { exercicio, FAS_DA_META, jaSabe, licao, musica, naoSabe, tempo, teoria, troca, type Reward } from '../regras/ganhos'
+import { tocou } from '../regras/memoria'
+import { premiar, type Premio } from '../regras/premios'
+import { setlist as planToday } from '../regras/setlist'
+import type { ImportedSong, Save, Tentativa } from '../tipos/salvo'
 import { SALVO } from './chaves'
 import { cofre, useGravacao } from './gravacao'
 import { igual } from './igual'
-import { dayKey, EMPTY, picksFor, streak, totalSeconds, type ImportedSong, type Save } from './progress'
+import { EMPTY } from './progress'
 
-export type Notice = { id: number; tipo: 'trofeu'; trofeu: Trophy } | { id: number; tipo: 'nivel'; nome: string } | { id: number; tipo: 'guitarra'; nome: string } | { id: number; tipo: 'meta'; fas: number }
-export type Reward = { fas: number; palhetas: number; primeira: boolean }
+export type Notice = Premio & { id: number }
 
 type State = Save & {
   avisos: Notice[]
@@ -29,7 +31,7 @@ type State = Save & {
   removeSong: (id: string) => void
   checkSetlist: (item: string) => void
   planSetlist: () => void
-  /** Guarda a tentativa e devolve o que ela significou. `fas: false` quando o prêmio já saiu por outro caminho. */
+  /** Guarda a tentativa e devolve o que ela significou. `prize: false` quando o prêmio já saiu por outro caminho. */
   logAttempt: (key: string, t: Omit<Tentativa, 'em'>, prize?: boolean) => { feito: Feito; fas: number }
   logCards: (cards: { chave: string; s: number }[]) => void
   set: (p: Partial<Pick<Save, 'guitarra' | 'canhoto' | 'capo' | 'meta' | 'entrada' | 'cabo' | 'retorno' | 'avaliar'>>) => void
@@ -43,160 +45,87 @@ let seq = 1
 export const useStore = create<State>()(
   persist(
     (set, get) => {
-      /** Soma fãs e confere troféus, nível e guitarras novas. */
-      const award = (fas: number) => {
+      /**
+       * Grava o que mudou, soma fãs e confere os prêmios. Zero fãs também confere: um dia a mais ou um acorde novo
+       * rende troféu sem render fãs.
+       */
+      const premia = (muda: Partial<Save>, fas: number, now: number, antes: Premio[] = []) => {
         const s = get()
-        const total = s.fas + fas
-        const avisos: Notice[] = []
-        const before = rankFor(s.fas)
-        const after = rankFor(total)
-        if (after.nivel > before.nivel) avisos.push({ id: seq++, tipo: 'nivel', nome: after.nome })
-        for (const g of GUITARS) if (g.fas > s.fas && g.fas <= total) avisos.push({ id: seq++, tipo: 'guitarra', nome: g.nome })
-        const dias = streak(s.dias)
-        const acordes = Object.keys(s.chords).length
-        const melhor = Math.max(0, ...Object.values(s.trocas))
-        const feitas = Object.values(s.lessons)
-        const has: Record<string, boolean> = {
-          primeiro: feitas.some((l) => l.status === 'feita'),
-          fogo3: dias >= 3, fogo7: dias >= 7, fogo30: dias >= 30,
-          cinco: acordes >= 5, dez: acordes >= 10,
-          troca30: melhor >= 30, troca60: melhor >= 60,
-          perfeito: feitas.some((l) => l.status === 'feita' && l.palhetas === 3),
-          importou: s.musicas.length > 0,
-          hora: totalSeconds(s) >= 36_000,
-          teoria5: Object.keys(s.teoria).length >= 5,
-          teoria: THEORY.every((l) => s.teoria[l.id]),
-          colete: LESSONS.every((l) => s.lessons[l.id]),
-        }
-        const trofeus = { ...s.trofeus }
-        for (const t of TROPHIES) {
-          if (has[t.id] && !trofeus[t.id]) {
-            trofeus[t.id] = Date.now()
-            avisos.push({ id: seq++, tipo: 'trofeu', trofeu: t })
-          }
-        }
-        set({ fas: total, trofeus, avisos: [...s.avisos, ...avisos] })
-      }
-
-      const learn = (chords: Save['chords'], names: string[], nivel: number) => {
-        const out = { ...chords }
-        for (const n of names) if (!out[n]) out[n] = { nivel, ultimo: Date.now() }
-        return out
+        const p = premiar({ ...s, ...muda }, fas, now)
+        const novos = [...antes, ...p.premios].map((x): Notice => ({ ...x, id: seq++ }))
+        set({ ...muda, ...p.muda, avisos: [...s.avisos, ...novos] })
       }
 
       return {
         ...EMPTY,
         avisos: [],
         begin: (known) => {
-          const lessons = { ...get().lessons }
-          let chords = get().chords
-          for (const id of known) {
-            lessons[id] ??= { status: 'sabia', palhetas: 0, em: Date.now() }
-            chords = learn(chords, lessonById(id)?.ensina ?? [], 2)
-          }
-          set({ comecou: true, lessons, chords })
-          award(0)
+          const now = Date.now()
+          premia({ comecou: true, ...jaSabe(get(), known, now) }, 0, now)
         },
         finishLesson: (id, score) => {
-          const s = get()
-          const lesson = lessonById(id)!
-          const old = s.lessons[id]
-          const primeira = old?.status !== 'feita'
-          const palhetas = picksFor(score)
-          const base = (60 + palhetas * 20) * (lesson.show ? 2 : 1)
-          const fas = primeira ? base : Math.round(base / 4)
-          set({
-            lessons: { ...s.lessons, [id]: { status: 'feita', palhetas: Math.max(palhetas, old?.palhetas ?? 0), em: Date.now() } },
-            chords: learn(s.chords, lesson.ensina ?? [], 1),
-          })
-          award(fas)
-          return { fas, palhetas, primeira }
+          const now = Date.now()
+          const { muda, rende } = licao(get(), lessonById(id)!, score, now)
+          premia(muda, rende.fas, now)
+          return rende
         },
         toggleKnown: (id) => {
-          const s = get()
-          const lessons = { ...s.lessons }
-          const teaches = lessonById(id)?.ensina ?? []
-          if (lessons[id]) {
-            delete lessons[id]
-            const chords = { ...s.chords }
-            for (const c of teaches) delete chords[c]
-            set({ lessons, chords })
-          } else {
-            lessons[id] = { status: 'sabia', palhetas: 0, em: Date.now() }
-            set({ lessons, chords: learn(s.chords, teaches, 2) })
-            award(0)
-          }
+          const now = Date.now()
+          if (get().lessons[id]) set(naoSabe(get(), id))
+          else premia(jaSabe(get(), [id], now), 0, now)
         },
         practiced: (chord, clean) => {
-          const s = get()
-          const c = s.chords[chord]
-          if (!c) return
-          // Só sobe uma vez por dia: repetir na mesma sessão não vira memória de longo prazo.
-          const fresh = dayKey(c.ultimo) === dayKey()
-          const nivel = clean ? (fresh ? c.nivel : Math.min(5, c.nivel + 1)) : Math.max(0, c.nivel - 1)
-          set({ chords: { ...s.chords, [chord]: { nivel, ultimo: Date.now() } } })
+          const { chords } = get()
+          if (chords[chord]) set({ chords: { ...chords, [chord]: tocou(chords[chord], clean, Date.now()) } })
         },
         recordChange: (key, count) => {
-          const s = get()
-          const recorde = count > (s.trocas[key] ?? 0)
-          if (recorde) set({ trocas: { ...s.trocas, [key]: count } })
-          const fas = Math.min(30, Math.round(count / 2)) + (recorde && count > 0 ? 10 : 0)
-          award(fas)
+          const { muda, recorde, fas } = troca(get(), key, count)
+          premia(muda, fas, Date.now())
           return { recorde, fas }
         },
         finishSong: (score) => {
-          const palhetas = picksFor(score)
-          const fas = 20 + palhetas * 10
-          award(fas)
-          return { fas, palhetas, primeira: true }
+          const rende = musica(score)
+          premia({}, rende.fas, Date.now())
+          return rende
         },
         finishTheory: (id, score) => {
-          const s = get()
-          const palhetas = picksFor(score)
-          const old = id ? s.teoria[id] : undefined
-          const primeira = !!id && !old
-          const fas = primeira ? 50 + palhetas * 20 : 10 + palhetas * 5
-          if (id) set({ teoria: { ...s.teoria, [id]: { palhetas: Math.max(palhetas, old?.palhetas ?? 0), em: Date.now() } } })
-          award(fas)
-          return { fas, palhetas, primeira }
+          const now = Date.now()
+          const { muda, rende } = teoria(get(), id, score, now)
+          premia(muda, rende.fas, now)
+          return rende
         },
         addSeconds: (n) => {
-          const s = get()
-          const k = dayKey()
-          const total = (s.dias[k] ?? 0) + n
-          set({ dias: { ...s.dias, [k]: total } })
-          if (total >= s.meta * 60 && !s.metas[k]) {
-            set({ metas: { ...s.metas, [k]: true }, avisos: [...get().avisos, { id: seq++, tipo: 'meta', fas: 50 }] })
-            award(50)
-          } else if (total >= 60 && total - n < 60) award(0)
+          const now = Date.now()
+          const { muda, meta, confere } = tempo(get(), n, now)
+          if (meta) premia(muda, FAS_DA_META, now, [{ tipo: 'meta', fas: FAS_DA_META }])
+          else if (confere) premia(muda, 0, now)
+          else set(muda)
         },
-        saveSong: (song) => {
-          set({ musicas: [song, ...get().musicas.filter((m) => m.id !== song.id)] })
-          award(0)
-        },
+        saveSong: (song) => premia({ musicas: [song, ...get().musicas.filter((m) => m.id !== song.id)] }, 0, Date.now()),
         editSong: (id, p) => set({ musicas: get().musicas.map((m) => (m.id === id ? { ...m, ...p } : m)) }),
         removeSong: (id) => set({ musicas: get().musicas.filter((m) => m.id !== id) }),
         checkSetlist: (item) => {
           const { setlist } = get()
-          const dia = dayKey()
-          const now = setlist.dia === dia ? setlist : { dia, feitos: [] }
-          if (!now.feitos.includes(item)) set({ setlist: { ...now, feitos: [...now.feitos, item] } })
+          const dia = dayKey(Date.now())
+          const hoje = setlist.dia === dia ? setlist : { dia, feitos: [] }
+          if (!hoje.feitos.includes(item)) set({ setlist: { ...hoje, feitos: [...hoje.feitos, item] } })
         },
         planSetlist: () => {
           const { setlist } = get()
-          const dia = dayKey()
+          const now = Date.now()
+          const dia = dayKey(now)
           if (setlist.dia === dia && setlist.plano) return
-          set({ setlist: { dia, feitos: setlist.dia === dia ? setlist.feitos : [], plano: planToday(getSave()) } })
+          set({ setlist: { dia, feitos: setlist.dia === dia ? setlist.feitos : [], plano: planToday(getSave(), undefined, now) } })
         },
         logAttempt: (key, t, prize = true) => {
-          const { treinos } = get()
-          const list = treinos[key] ?? []
-          const novo = { ...t, em: Date.now() }
-          const f = feito(list, novo)
-          const fas = prize ? 10 + (f === 'recorde' ? 10 : f === 'primeira' ? 5 : 0) : 0
-          set({ treinos: { ...treinos, [key]: guarda(list, novo) } })
-          if (prize) award(fas)
-          return { feito: f, fas }
+          const now = Date.now()
+          const { muda, feito, fas } = exercicio(get(), key, { ...t, em: now })
+          if (!prize) {
+            set(muda)
+            return { feito, fas: 0 }
+          }
+          premia(muda, fas, now)
+          return { feito, fas }
         },
         logCards: (cards) => set({ ritmos: cards.reduce((r, c) => anota(r, c.chave, c.s), get().ritmos) }),
         set: (p) => set(p),

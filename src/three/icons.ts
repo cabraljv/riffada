@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import type { IconName } from '../data/types'
+import type { IconName } from '../tipos/icone'
 import type { P } from './geometry'
 import { C, ease, fade, hop, Kit, mat, span, trip, wave, wobble } from './icon-kit'
 

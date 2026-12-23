@@ -10,6 +10,7 @@ export const STAGES: Stage[] = [garagem, bar, clube, teatro, arena, festival]
 export const LESSONS: Lesson[] = STAGES.flatMap((s) => s.lessons)
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id)
 export const stageOf = (id: string) => STAGES.find((s) => s.lessons.some((l) => l.id === id))!
+export const nextLesson = (feitas: Record<string, unknown>) => LESSONS.find((l) => !feitas[l.id])
 /** Para onde ir depois desta: a próxima que falta, e só então as que ficaram para trás. */
 export const nextLessonAfter = (id: string, feitas: Record<string, unknown>) => {
   const i = LESSONS.findIndex((l) => l.id === id) + 1
