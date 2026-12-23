@@ -1,6 +1,6 @@
-# Testes, build e as imagens do servidor, em todo push e pull request. O deploy.yml chama este mesmo arquivo antes de
-# publicar. Só usa runners do GitHub: o do servidor tem root lá.
-name: verificar
+# Tests, build and the server images, on every push and pull request. deploy.yml calls this same file before publishing.
+# It only uses GitHub runners: the one on the server has root there.
+name: check
 
 on:
   push:
@@ -9,7 +9,7 @@ on:
   workflow_call:
     inputs:
       ref:
-        description: "Tag, branch ou commit; com ele, o resultado fica guardado para o deploy"
+        description: "Tag, branch or commit; with it, the result is kept for the deploy"
         type: string
         required: true
 
@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 jobs:
-  verificar:
+  check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -25,8 +25,8 @@ jobs:
         image: postgres:17-alpine
         env:
           POSTGRES_USER: guitar
-          POSTGRES_PASSWORD: teste
-          POSTGRES_DB: teste
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test
         ports: ["5432:5432"]
         options: --health-cmd "pg_isready -U guitar" --health-interval 5s --health-retries 10
     steps:
@@ -45,17 +45,17 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
-          # Aparece na barra lateral. Vazio fora do deploy
-          VITE_VERSAO: ${{ inputs.ref }}
+          # Shown in the sidebar. Empty outside of a deploy
+          VITE_VERSION: ${{ inputs.ref }}
 
       - uses: actions/setup-go@v5
         with:
           go-version-file: api/go.mod
           cache-dependency-path: api/go.sum
-      - name: API (testes e binário)
+      - name: API (tests and binary)
         working-directory: api
         env:
-          TESTE_DATABASE_URL: postgres://guitar:teste@127.0.0.1:5432/teste?sslmode=disable
+          TEST_DATABASE_URL: postgres://guitar:test@127.0.0.1:5432/test?sslmode=disable
           CGO_ENABLED: "0"
         run: |
           go vet ./...
@@ -63,25 +63,25 @@ jobs:
           mkdir -p ../dist-api
           go build -trimpath -ldflags="-s -w" -o ../dist-api/guitar-api .
 
-      # As mesmas imagens que o servidor vai montar: um erro de configuração aparece aqui, não lá
-      - name: Imagens
+      # The same images the server will build: a configuration mistake shows up here, not there
+      - name: Images
         run: |
           chmod +x dist-api/guitar-api
           docker build -q -t web -f deploy/web/Dockerfile .
           docker build -q -t api -f deploy/api/Dockerfile .
           docker run --rm web nginx -t
-          docker network create teste
-          docker run -d --network teste --name guitar-api -e DATABASE_URL=postgres://guitar:teste@172.17.0.1:5432/teste?sslmode=disable --read-only api
-          docker run -d --network teste --name web --read-only --tmpfs /tmp:size=64m -p 8081:8080 web
-          for i in $(seq 20); do curl -sf localhost:8081/api/eu && break; sleep 1; done
+          docker network create test
+          docker run -d --network test --name guitar-api -e DATABASE_URL=postgres://guitar:test@172.17.0.1:5432/test?sslmode=disable --read-only api
+          docker run -d --network test --name web --read-only --tmpfs /tmp:size=64m -p 8081:8080 web
+          for i in $(seq 20); do curl -sf localhost:8081/api/me && break; sleep 1; done
           curl -sf localhost:8081/ | grep -q '<title>Riffada'
           curl -s -o /dev/null -w '%{redirect_url}' -H 'Host: guitar.cabraljv.dev' localhost:8081/ | grep -q 'https://riffada.cabraljv.dev/'
-          curl -sfI -H 'Host: guitar.cabraljv.dev' localhost:8081/levar.html | grep -q 'frame-ancestors https://riffada.cabraljv.dev'
-          curl -s localhost:8081/api/eu | grep -q '"nome":null' || { docker logs guitar-api; docker logs web; exit 1; }
+          curl -sfI -H 'Host: guitar.cabraljv.dev' localhost:8081/handover.html | grep -q 'frame-ancestors https://riffada.cabraljv.dev'
+          curl -s localhost:8081/api/me | grep -q '"name":null' || { docker logs guitar-api; docker logs web; exit 1; }
 
-          # Corpo grande só entra onde é preciso
-          grande=$(head -c 40000 /dev/zero | tr '\0' a | curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @- localhost:8081/api/entrar)
-          [[ $grande == 413 ]] || { echo "login aceitou 40 KB: $grande"; exit 1; }
+          # A big body only gets in where it is needed
+          status=$(head -c 40000 /dev/zero | tr '\0' a | curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @- localhost:8081/api/sign-in)
+          [[ $status == 413 ]] || { echo "sign-in accepted 40 KB: $status"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         if: inputs.ref != ''

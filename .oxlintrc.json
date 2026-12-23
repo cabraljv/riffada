@@ -9,7 +9,7 @@
     "import/no-cycle": "error",
     "typescript/no-explicit-any": "error",
     "no-unused-expressions": ["error", { "allowTernary": true, "allowShortCircuit": true }],
-    // Só fazem sentido com o React Compiler, que não usamos: ver docs/adr/0007-oxlint.md
+    // These only make sense with the React Compiler, which we do not use: see docs/adr/0007-oxlint.md
     "react/refs": "off",
     "react/set-state-in-effect": "off",
     "react/immutability": "off",
