@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { LIBRARY } from '../src/music/chords'
-import { setlist, songForToday } from '../src/music/setlist'
-import { dayKey, EMPTY } from '../src/state/progress'
+import { dayKey } from '../src/regras/dias'
+import { setlist, songForToday } from '../src/regras/setlist'
+import { EMPTY } from '../src/state/progress'
 import { useStore } from '../src/state/store'
 
 const s = () => useStore.getState()
@@ -23,7 +24,7 @@ describe('treino no store', () => {
   it('num dia novo o plano é refeito e os feitos zeram', () => {
     useStore.setState({ setlist: { dia: '2020-01-01', feitos: ['afinar'], plano: [] } })
     s().planSetlist()
-    expect(s().setlist.dia).toBe(dayKey())
+    expect(s().setlist.dia).toBe(dayKey(Date.now()))
     expect(s().setlist.feitos).toEqual([])
     expect(s().setlist.plano!.length).toBeGreaterThan(3)
   })

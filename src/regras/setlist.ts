@@ -1,21 +1,19 @@
 import { chaveDe, EXERCICIOS, type Exercicio } from '../data/exercicios'
 import { SONGS, type Song } from '../data/songs'
 import { THEORY } from '../data/teoria'
-import type { IconName } from '../data/types'
-import { rustyChords, type Save } from '../state/progress'
-import { chordChart, uniqueChords, type Chart } from './chart'
-import { alvo, urgencia } from './evolucao'
-
-export type SetItem = { id: string; titulo: string; texto: string; minutos: number; rota: string[]; icon: IconName }
+import { chordChart, uniqueChords, type Chart } from '../music/chart'
+import { alvo, urgencia } from '../music/evolucao'
+import type { Save, SetItem } from '../tipos/salvo'
+import { rustyChords } from './memoria'
 
 /** Pares que valem treinar, com os acordes que a pessoa já conhece. */
 const PAIRS: [string, string][] = [['Em', 'E'], ['E', 'Am'], ['E', 'A'], ['A', 'D'], ['Em', 'G'], ['G', 'D'], ['C', 'Am'], ['G', 'C'], ['Am', 'Dm'], ['D', 'Em'], ['E5', 'A5'], ['G5', 'C5'], ['C', 'F'], ['Bm', 'G']]
 
-export function pairForToday(s: Pick<Save, 'chords' | 'trocas'>): [string, string] {
+export function pairForToday(s: Pick<Save, 'chords' | 'trocas'>, now: number): [string, string] {
   const known = (c: string) => !!s.chords[c]
   const options = PAIRS.filter(([a, b]) => known(a) && known(b))
   if (!options.length) return ['Em', 'Am']
-  const rusty = rustyChords(s.chords)
+  const rusty = rustyChords(s.chords, now)
   const score = ([a, b]: [string, string]) =>
     (s.trocas[[a, b].sort().join(' / ')] ?? 0) - 25 * (Number(rusty.includes(a)) + Number(rusty.includes(b)))
   return options.reduce((best, p) => (score(p) < score(best) ? p : best))
@@ -57,8 +55,8 @@ function opcoes(s: Save, now: number): Opcao[] {
   }).sort((a, b) => b.urgencia - a.urgencia)
 }
 
-export function setlist(s: Save, day?: number, now = Date.now()): SetItem[] {
-  const [a, b] = pairForToday(s)
+export function setlist(s: Save, day: number | undefined, now: number): SetItem[] {
+  const [a, b] = pairForToday(s, now)
   const known = Object.keys(s.chords)
   const rusty = rustyChords(s.chords, now)
   const theory = THEORY.find((l) => !s.teoria[l.id])

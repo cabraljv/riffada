@@ -1,8 +1,8 @@
-import type { Mode } from '../../audio/modo'
+import type { Mode } from '../../tipos/modo'
 import type { Ref } from 'react'
 import type { Outcome, Tally } from '../../audio/judge'
 import type { Chart } from '../../music/chart'
-import type { Marks } from '../fingers'
+import type { Marks } from '../../three/fingers'
 import type { GuitarHandle } from '../Guitar3D'
 
 

@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { Judge, ONSET_BACK } from '../src/audio/judge'
-import { LESSONS, nextLessonAfter, STAGES } from '../src/data/curriculum'
+import { LESSONS, nextLesson, nextLessonAfter, STAGES } from '../src/data/curriculum'
 import { EXERCICIOS } from '../src/data/exercicios'
 import { nextTheoryAfter, rng, THEMES, THEORY, type Question } from '../src/data/teoria'
 import { chordOffsets, dominantOf, harmonicField, mod12, pitch, SEVENTHS, spellChord, spellScale, type ChordTail } from '../src/music/escalas'
 import { riff, type Chart } from '../src/music/chart'
 import { chordTones, parseChordName } from '../src/music/theory'
-import { EMPTY, nextLesson, type Save } from '../src/state/progress'
+import { EMPTY } from '../src/state/progress'
 import { useStore } from '../src/state/store'
 import { escuta, grava } from './guitarrista'
+import type { Save } from '../src/tipos/salvo'
 
 /** Quanto o app espera uma nota atrasada, igual à tela de tocar. */
 const ESPERA = 0.42
@@ -93,7 +94,7 @@ describe('quem já estava na estrada', () => {
   it('as novas aparecem como próxima, da primeira à última, sem repetir as feitas', () => {
     const lessons = { ...antigo.lessons }
     const caminho: string[] = []
-    for (let l = nextLesson({ lessons }); l; l = nextLessonAfter(l.id, lessons)) {
+    for (let l = nextLesson(lessons); l; l = nextLessonAfter(l.id, lessons)) {
       lessons[l.id] = feita
       caminho.push(l.id)
     }

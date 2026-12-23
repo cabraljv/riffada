@@ -1,5 +1,4 @@
-/** Quanto tempo cada carta costuma levar, em segundos. A chave é o acorde ou `nota:corda:nome`. */
-export type Ritmos = Record<string, { s: number; n: number }>
+import type { Ritmos } from '../tipos/salvo'
 
 /** Carta esquecida na mesa não vira uma média de minutos. */
 export const TETO = 12

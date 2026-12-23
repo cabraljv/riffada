@@ -6,20 +6,16 @@ Começou em 23 de dezembro de 2026. A base é boa (sem ciclos, regras testadas),
 | --- | --- | --- |
 | 0 | Documentação, lint e teste de camadas | feita |
 | 1 | Um caminho só para escutar a guitarra | feita, falta conferir com guitarra |
-| 2 | Regras fora do store e camadas sem dívida | a fazer |
+| 2 | Regras fora do store e camadas sem dívida | feita |
 | 3 | Sessão de tocar separada do React | a fazer |
 | 4 | Telas grandes divididas, pastas por funcionalidade | a fazer |
 | 5 | Testes num navegador de verdade | a fazer |
 
 ## 2. Domínio
 
-`state/store.ts` mistura guardar com decidir. Saem dele para funções puras, com a hora recebida por parâmetro:
+`state/store.ts` misturava guardar com decidir. As regras viraram funções puras em `src/regras`, com a hora recebida por parâmetro: prêmios, quanto cada coisa rende, memória dos acordes e o treino do dia, que estava em `music`. `Save` e os tipos dele desceram para `src/tipos`, que `music` pode usar. `DIVIDA` ficou vazia. O porquê está no [ADR 9](adr/0009-regras-fora-do-store.md).
 
-- fãs, níveis, guitarras e troféus (`award`);
-- o que uma lição, música ou aula de teoria rende;
-- a memória dos acordes (`practiced`, `rust`).
-
-No mesmo passo, `Save` e os tipos dele descem para uma camada que `music` possa usar, e `music/setlist.ts`, que é planejamento e não música, sai de lá. Pronto quando `DIVIDA` estiver vazia.
+`tests/premios-store.test.ts` foi escrito antes da mudança e passa igual depois dela.
 
 ## 3. Tocar
 
@@ -35,8 +31,9 @@ Pronto quando der para testar uma volta inteira sem happy-dom e sem `vi.mock`.
 src/
   app/              rotas e inicialização
   funcionalidades/  licao, tocar, treino, musicas, teoria, afinador, acordes, colete
-  dominio/          o que hoje é music, mais as regras da fase 2
+  dominio/          o que hoje é tipos e music
   conteudo/         o que hoje é data
+  regras/           fica: precisa do conteúdo, então não cabe em dominio
   plataforma/       audio, log, conta, armazenamento
   ui/  three/       peças usadas por mais de uma funcionalidade
 ```

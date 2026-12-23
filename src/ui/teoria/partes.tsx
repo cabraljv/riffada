@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react'
-import { banda, sequencia, tocador, type Roteiro, type Voz } from '../../audio/teoria-sons'
+import { banda, sequencia, tocador, type Roteiro } from '../../audio/teoria-sons'
 import type { Trecho } from '../../data/teoria'
 import { mod12, pitch, SHARPS, spellChord, type ChordTail } from '../../music/escalas'
 import type { Mark } from '../Piano'
 import { Glyph } from '../Glyph'
 import { timbre, useQuadros, useTimbre, useTocando, useToque } from './toque'
+import type { Voz } from '../../music/trecho'
 
 export type DemoProps<D> = { d: D; id: string; trechos: Trecho[] }
 

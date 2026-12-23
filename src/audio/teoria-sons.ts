@@ -1,8 +1,9 @@
-import type { Drums, Tone } from '../music/chart'
+import type { Drums } from '../music/chart'
+import type { Banda, Faixa, Voz } from '../music/trecho'
+import type { Tone } from '../tipos/som'
 import { ampli } from './ampli'
 import { engine, pluckSamples } from './engine'
 
-export type Voz = 'piano' | Tone
 /** Um som com hora marcada, em segundos desde o começo do roteiro. */
 export type Som = { em: number; toca: (at: number, corte: Corte) => void }
 /** O que a tela acende em cada momento. */
@@ -172,23 +173,6 @@ class Tocador {
 }
 export const tocador = new Tocador()
 
-export type Faixa = {
-  nome: string
-  clip: number[][]
-  /** Duração de cada grupo, em segundos. */
-  passo?: number
-  /** Sem voz, sai no timbre que a pessoa escolheu. */
-  voz?: Voz
-  /** Nome de cada grupo, para mostrar embaixo. */
-  nomes?: string[]
-  /** Palheta abafada em tudo, menos nos grupos com mais de uma nota. */
-  abafa?: boolean
-  bateria?: Drums
-  /** Segundos por tempo da bateria. Sem isso, um grupo é um tempo. */
-  tempo?: number
-  gira?: boolean
-}
-
 /** Notas em sequência. Grupo vazio é silêncio ou a nota anterior soando mais. */
 export function sequencia(id: string, f: Faixa, voz: Voz): Roteiro {
   const passo = f.passo ?? 0.42
@@ -236,7 +220,6 @@ export function palma(at: number) {
 /** Batida clássica, a mesma das lições de acorde. */
 const BATIDA: [number, boolean][] = [[0, false], [1, false], [1.5, true], [2.5, true], [3, false], [3.5, true]]
 const GALOPE: [number, boolean][] = [0, 1, 2, 3].flatMap((b) => [[b, false], [b + 0.5, false], [b + 0.75, true]] as [number, boolean][])
-export type Banda = { estilo?: Drums; tom?: Tone; tempo?: number; tempos?: number; gira?: boolean }
 /** Baixo, guitarra e bateria tocando uma sequência de acordes. A primeira nota de cada acorde é o baixo. */
 export function banda(id: string, acordes: number[][], { estilo = 'rock', tom = 'crunch', tempo = 0.46, tempos = 4, gira = true }: Banda = {}): Roteiro {
   const cada = tempo * tempos

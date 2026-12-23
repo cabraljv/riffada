@@ -1,7 +1,8 @@
 import { completar, juntar } from './conta/juntar'
 import type { Habilidade, Registro } from './log/eventos'
 import { CONTA, MUDOU, SALVO } from './state/chaves'
-import { EMPTY, type Save } from './state/progress'
+import { EMPTY } from './state/progress'
+import type { Save } from './tipos/salvo'
 
 const ANTIGO = 'https://guitar.cabraljv.dev'
 const NOVO = 'https://riffada.cabraljv.dev'

@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
 import { useConta } from '../../conta/conta'
 import { SONGS } from '../../data/songs'
-import type { IconName } from '../../data/types'
 import { uniqueChords } from '../../music/chart'
-import { songReady } from '../../music/setlist'
+import { songReady } from '../../regras/setlist'
 import { href } from '../../router'
 import { useStore } from '../../state/store'
+import type { IconName } from '../../tipos/icone'
 import { Glyph } from '../../ui/Glyph'
 import { Icon } from '../../ui/Icon'
 

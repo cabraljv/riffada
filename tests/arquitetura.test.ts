@@ -7,32 +7,21 @@ import { describe, expect, it } from 'vitest'
  * uma camada à outra do mesmo jeito na hora de mudar.
  */
 const CAMADAS: Record<string, string[]> = {
-  music: [],
-  data: ['music'],
-  audio: ['music'],
-  state: ['music', 'data', 'audio'],
-  log: ['music', 'audio', 'state'],
-  conta: ['music', 'state', 'log'],
-  three: ['music', 'data'],
-  ui: ['music', 'data', 'audio', 'state', 'log', 'conta', 'three', 'router.ts'],
-  pages: ['music', 'data', 'audio', 'state', 'log', 'conta', 'three', 'ui', 'router.ts'],
+  tipos: [],
+  music: ['tipos'],
+  data: ['tipos', 'music'],
+  audio: ['tipos', 'music'],
+  regras: ['tipos', 'music', 'data'],
+  state: ['tipos', 'music', 'data', 'regras'],
+  log: ['tipos', 'music', 'audio', 'state'],
+  conta: ['tipos', 'music', 'state', 'log'],
+  three: ['tipos', 'music', 'data'],
+  ui: ['tipos', 'music', 'data', 'audio', 'regras', 'state', 'log', 'conta', 'three', 'router.ts'],
+  pages: ['tipos', 'music', 'data', 'audio', 'regras', 'state', 'log', 'conta', 'three', 'ui', 'router.ts'],
 }
 
-/** Dívida conhecida. Só pode diminuir: ao consertar um caso, apague a linha. Não acrescente. */
-const DIVIDA = [
-  'data/teoria/tipos.ts > audio/teoria-sons.ts',
-  'log/useTela.ts > router.ts',
-  'music/cifraclub.ts > state/progress.ts',
-  'music/escada.ts > audio/modo.ts',
-  'music/evolucao.ts > audio/modo.ts',
-  'music/setlist.ts > data/exercicios.ts',
-  'music/setlist.ts > data/songs/index.ts',
-  'music/setlist.ts > data/teoria/index.ts',
-  'music/setlist.ts > data/types.ts',
-  'music/setlist.ts > state/progress.ts',
-  'music/simplify.ts > state/progress.ts',
-  'three/guitar-scene.ts > ui/fingers.ts',
-]
+/** Exceções às camadas. Está vazia desde a fase 2 do plano e é para continuar assim: mude a peça de lugar em vez de acrescentar. */
+const DIVIDA: string[] = []
 
 const SRC = resolve(import.meta.dirname, '../src')
 const barra = (p: string) => p.replaceAll('\\', '/')
@@ -63,9 +52,15 @@ describe('arquitetura', () => {
     const PODE = ['ui/useEscuta.ts', 'ui/usePlayer.ts', 'ui/useRetorno.ts']
     expect(arquivos.filter((f) => texto(f).includes('mic.listen(') && !PODE.includes(f))).toEqual([])
   })
-  it('regra de música não conhece React, navegador nem Zustand', () => {
+  it('tipos só tem tipos', () => {
+    expect(arquivos.filter((f) => camada(f) === 'tipos' && /^export (?!type )|^import (?!type )/m.test(texto(f)))).toEqual([])
+  })
+  it('regra não conhece React, navegador nem Zustand', () => {
     // cifraclub.ts escreve o código de um favorito, que roda no site do Cifra Club e não aqui.
     const PROIBIDO = /from '(react|zustand|three)|\b(document|localStorage|navigator|indexedDB)\./
-    expect(arquivos.filter((f) => camada(f) === 'music' && f !== 'music/cifraclub.ts' && PROIBIDO.test(texto(f)))).toEqual([])
+    expect(arquivos.filter((f) => ['music', 'regras'].includes(camada(f)) && f !== 'music/cifraclub.ts' && PROIBIDO.test(texto(f)))).toEqual([])
+  })
+  it('regra de progresso recebe a hora, não olha o relógio', () => {
+    expect(arquivos.filter((f) => camada(f) === 'regras' && /Date\.now|new Date\(\)/.test(texto(f)))).toEqual([])
   })
 })

@@ -1,9 +1,9 @@
+import type { AudioInput } from '../tipos/som'
 import { OnsetDetector, rms } from './detect'
 import { engine } from './engine'
 import { PORTA, retorno } from './retorno'
 
 export type MicFrame = { samples: Float32Array; rate: number; level: number; onset: boolean; at: number }
-export type AudioInput = { id: string; nome: string }
 type SessionNavigator = Navigator & { audioSession?: { type: string } }
 
 const setSession = (type: string) => {
