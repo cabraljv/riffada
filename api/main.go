@@ -1,4 +1,4 @@
-// API do Guitar Pratice Tracker: contas, progresso entre aparelhos e registro de treino.
+// API da Riffada: contas, progresso entre aparelhos e registro de treino.
 //
 // O app funciona inteiro sem ela. Quem cria conta passa a ter o treino guardado aqui.
 package main
@@ -60,7 +60,7 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("COTA_MB: %w", err)
 	}
-	api := novaAPI(db, env("ORIGENS", "https://guitar.cabraljv.dev"), cota<<20)
+	api := novaAPI(db, env("ORIGENS", "https://riffada.cabraljv.dev"), cota<<20)
 	go api.faxina(ctx)
 	srv := &http.Server{
 		Addr:              ":" + env("PORTA", "8080"),

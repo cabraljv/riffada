@@ -43,7 +43,7 @@ func preparar(t *testing.T) (*API, *pgxpool.Pool, func(ip string) cliente) {
 			t.Fatal(err)
 		}
 	}
-	a := novaAPI(db, "https://guitar.cabraljv.dev", 1<<30)
+	a := novaAPI(db, "https://riffada.cabraljv.dev", 1<<30)
 	s := httptest.NewServer(a.rotas())
 	t.Cleanup(func() { s.Close(); db.Close() })
 	return a, db, func(ip string) cliente {
@@ -152,7 +152,7 @@ func TestDefesas(t *testing.T) {
 	cred := map[string]string{"nome": "alguem", "senha": "segredo123"}
 	a.pedir("POST", "/api/conta", cred, 403, "Origin", "https://site-malvado.com")
 	a.pedir("POST", "/api/conta", cred, 415, "Content-Type", "text/plain")
-	a.pedir("POST", "/api/conta", cred, 201, "Origin", "https://guitar.cabraljv.dev")
+	a.pedir("POST", "/api/conta", cred, 201, "Origin", "https://riffada.cabraljv.dev")
 	a.pedir("PUT", "/api/progresso", map[string]any{"versao": 0, "dados": map[string]any{"x": strings.Repeat("a", progressoMax)}}, 413)
 	// Força bruta: por endereço e também por nome, mudando de endereço
 	for i := range 10 {

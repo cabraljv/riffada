@@ -3,7 +3,8 @@ import type { Habilidade } from '../log/eventos'
 import { log } from '../log/log'
 import { aoFaltarEspaco } from '../state/gravacao'
 import { igual } from '../state/igual'
-import { adotar, getSave, reler, SALVO, useStore } from '../state/store'
+import { CONTA as CHAVE, SALVO } from '../state/chaves'
+import { adotar, getSave, reler, useStore } from '../state/store'
 import { completar, documento, juntar, type Documento } from './juntar'
 
 type Estado = 'fora' | 'sincronizando' | 'ok' | 'esperando' | 'cheio'
@@ -21,7 +22,6 @@ type Vinculo = {
   /** Mandado, mas sem resposta. Se o servidor tiver exatamente isto, a gravação deu certo. */
   pendente: Documento | null
 }
-const CHAVE = 'guitar-pratice-tracker-conta'
 const lerVinculo = (): Vinculo | null => {
   try {
     return JSON.parse(localStorage.getItem(CHAVE) ?? 'null') as Vinculo | null
