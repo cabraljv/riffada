@@ -1,4 +1,4 @@
-module github.com/cabraljv/guitar-pratice-tracker/api
+module github.com/cabraljv/riffada/api
 
 go 1.27.5
 
