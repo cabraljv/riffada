@@ -7,6 +7,7 @@ Ficam em `tests/` e rodam no Vitest. Escolha o tipo mais barato que prova o que 
 | Uma regra | Função pura, sem mock | `braco.test.ts`, `regras.test.ts` |
 | Quanto o app paga por cada ação | O store com o relógio parado | `premios-store.test.ts` |
 | Que o app ouve certo | Fita sintetizada com `grava` e `escuta` | `judge.test.ts`, `parcial.test.ts` |
+| Que ele ouve certo uma guitarra de verdade | Recortes gravados, em `tests/reais` | `som-real.test.ts` |
 | Que uma lição é tocável | O guitarrista simulado toca o chart inteiro | `licoes.test.ts` |
 | Uma volta do começo ao resultado | `Sessao` em Node, com som, entrada e registro de mentira | `sessao.test.ts` |
 | O comportamento de uma tela | happy-dom com o áudio trocado | `preparo.test.tsx`, `linha.test.tsx` |
@@ -23,7 +24,11 @@ const fita = grava([{ at: 0.5, notes: [{ string: 0, fret: 3 }] }], 2)
 escuta(fita, (f) => juiz.hear(f.samples, f.rate, f.at))
 ```
 
-A fita é limpa demais: não tem zumbido de rede, ruído da mão nem corda que começa desafinada. Ela pega regressão, mas não prova que funciona com uma guitarra. Isso só alguém tocando prova.
+A fita é limpa demais: não tem zumbido de rede, ruído da mão nem corda que começa desafinada. Ela pega regressão, mas não prova que funciona com uma guitarra.
+
+Para isso existe `som-real.test.ts`, com guitarra elétrica gravada direto no cabo ([de onde veio e como recortar mais](../tests/reais/LEIA.md)). Mexeu em `detect.ts`, `judge.ts`, `parcial.ts` ou `afinador.ts`, os dois precisam passar. Os limites dele são o que o app consegue hoje: melhorou, aperte.
+
+Ele ainda não cobre acorde aberto de seis cordas, distorção de pedal de verdade, microfone nem mão de iniciante. Isso só alguém tocando prova.
 
 ## Telas
 

@@ -1,0 +1,14 @@
+[
+  {"at":1.523,"notes":[{"string":0,"fret":5}]},
+  {"at":2.033,"notes":[{"string":1,"fret":2}]},
+  {"at":2.552,"notes":[{"string":1,"fret":3}]},
+  {"at":3.019,"notes":[{"string":1,"fret":5}]},
+  {"at":3.515,"notes":[{"string":2,"fret":2}]},
+  {"at":4.018,"notes":[{"string":2,"fret":3}]},
+  {"at":4.523,"notes":[{"string":2,"fret":5}]},
+  {"at":5.023,"notes":[{"string":3,"fret":2}]},
+  {"at":5.536,"notes":[{"string":3,"fret":4}]},
+  {"at":6.023,"notes":[{"string":3,"fret":5}]},
+  {"at":6.516,"notes":[{"string":4,"fret":3}]},
+  {"at":6.977,"notes":[{"string":4,"fret":5}]}
+]

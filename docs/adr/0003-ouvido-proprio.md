@@ -17,4 +17,4 @@ Os limites são conferidos por um guitarrista simulado que toca todas as liçõe
 
 - Mudar um limite mostra na hora quais lições deixam de passar.
 - A suíte fica mais lenta: os testes de som são quase todo o tempo dela.
-- Som sintético é limpo demais. Mudança aqui precisa ser conferida com guitarra de verdade.
+- Som sintético é limpo demais. Mudança aqui precisa ser conferida com guitarra de verdade: `tests/som-real.test.ts` faz isso com gravações, e o que ele não cobre está em [testes](../testes.md).
