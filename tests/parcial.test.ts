@@ -29,7 +29,7 @@ describe('batida quase certa', () => {
       expect(julga(acorde('G'), acorde(n), chordNotes(n)), n).toMatchObject({ v: 'otimo' })
       for (const drive of [3, 8]) expect(julga(acorde('G'), acorde(n), chordNotes(n), drive).motivo, `${n} ${drive}`).not.toBe('parcial')
     }
-  })
+  }, 60_000)
   it('um dedo uma casa fora: quase sempre percebe, e nunca passa a maioria', () => {
     let total = 0
     let cheio = 0

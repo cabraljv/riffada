@@ -1,4 +1,4 @@
-import { chordChart, riff } from '../../music/chart'
+import { chordChart, motorBlues, riff } from '../../music/chart'
 import type { Stage } from '../types'
 
 export const clube: Stage = {
@@ -76,7 +76,7 @@ export const clube: Stage = {
       steps: [
         { t: 'ler', titulo: 'Três frases de quatro', texto: ['O blues repete um molde de doze compassos. Primeira frase: quatro de A7. Segunda: dois de D7 e dois de A7. Terceira: E7, D7, A7 e E7, que joga você de volta ao começo.', 'Decorou o molde, você toca com qualquer banda de blues do mundo, mesmo sem nunca ter ensaiado.'], dica: 'Conte os compassos em voz alta, não as batidas: um dois três quatro, dois dois três quatro.', acorde: 'A7' },
         { t: 'tocar', titulo: 'Duas voltas no molde', texto: 'Quatro para baixo em cada compasso. A segunda volta termina em casa, no A7.', chart: chordChart('A7 | A7 | A7 | A7 | D7 | D7 | A7 | A7 | E7 | D7 | A7 | E7 | A7 | A7 | A7 | A7 | D7 | D7 | A7 | A7 | E7 | D7 | A7 | A7', 'baixo4', { bpm: 96 }) },
-        { t: 'tocar', titulo: 'O motor', texto: 'Duas cordas por vez, tudo para baixo. O indicador fica na casa 2 e o anelar vai e volta da casa 4.', chart: riff([[5, 4], [5, 4], [4, 3], [5, 4], [6, 5], [4, 3], [5, 4], [5, 4]].map(([a, b]) => { const x = `${a}:0+${b}:2:1`; const y = `${a}:0+${b}:4:3`; return `${x} ${x} ${y} ${y} ${x} ${x} ${y} ${y}` }).join(' '), { bpm: 84, repeat: 2, tone: 'crunch' }) },
+        { t: 'tocar', titulo: 'O motor', texto: 'Duas cordas por vez, tudo para baixo. O indicador fica na casa 2 e o anelar vai e volta da casa 4.', chart: riff(motorBlues([[5, 4], [5, 4], [4, 3], [5, 4], [6, 5], [4, 3], [5, 4], [5, 4]]), { bpm: 84, repeat: 2, tone: 'crunch' }) },
       ],
     },
     {

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { engine } from '../audio/engine'
 import { FIGURAS, nextTheoryAfter, rng, round, theoryById, THEMES, THEORY, themeOf, type Card, type Demo } from '../data/teoria'
 import { DEGREES, FLATS, frequency, harmonicField, MAJOR_KEYS, mod12, pitch, SCALES, scalePitches, spellScale, type ScaleId } from '../music/escalas'
@@ -136,6 +136,7 @@ export function TheoryLessonPage({ id }: { id: string }) {
 
 /** Laboratório: escolha tônica e escala e veja tudo ao mesmo tempo. */
 export function ScaleLab() {
+  useEffect(() => () => engine.stopClip(), [])
   const [root, setRoot] = useState('C')
   const [id, setId] = useState<ScaleId>('maior')
   const names = spellScale(root, id)

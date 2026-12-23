@@ -23,13 +23,18 @@ function toca(c: Chart, velocidade = 1) {
     j.expire(f.at, ESPERA)
   })
   j.expire(Infinity)
-  return (j.tally.otimo + j.tally.bom) / c.events.length
+  return { certas: (j.tally.otimo + j.tally.bom) / c.events.length, parciais: j.tally.parcial / c.events.length }
 }
 
 describe('lições tocadas por um guitarrista limpo', () => {
   // Três palhetas pedem 85%. A folga até 90% cobre um acorde ou outro que o ouvido do app perde com as cordas soando por cima.
   for (const l of LESSONS) for (const s of l.steps) if (s.t === 'tocar') {
-    it(`${l.titulo}: ${s.titulo}`, () => expect(toca(s.chart)).toBeGreaterThanOrEqual(0.9), 60_000)
+    it(`${l.titulo}: ${s.titulo}`, () => {
+      const { certas, parciais } = toca(s.chart)
+      expect(certas).toBeGreaterThanOrEqual(0.9)
+      // Quem toca certo não pode ouvir que uma corda falhou.
+      expect(parciais).toBeLessThanOrEqual(0.03)
+    }, 60_000)
   }
   it('a nota de chegada do slide vale sem palhetada', () => {
     const c = riff('4:5:3*2 4:7:3s*2', { bpm: 72 })
