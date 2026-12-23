@@ -22,8 +22,10 @@ export function Leitor({ song, sheet, map, count, onTab }: { song: ImportedSong;
   const [measure] = useState(tapTempo)
   const metro = useMetronome(song.bpm, 4)
   const scale = song.letra ?? 1
+  // Quanto dura ler tudo: os acordes e também as tablaturas, que numa música pesada são quase a folha inteira.
+  const beats = count * song.tempos + sheet.tabs.reduce((s, t) => s + t.beats, 0)
   const lines = sheet.lines.filter((l) => l.kind === 'letra').length
-  useAutoScroll(roll, (count ? (count * song.tempos * 60) / song.bpm : lines * 4) / pace, body, () => setRoll(false))
+  useAutoScroll(roll, (beats ? (beats * 60) / song.bpm : lines * 4) / pace, body, () => setRoll(false))
   useWakeLock(roll || metro.on)
   const setBpm = (bpm: number) => edit(song.id, { bpm: Math.min(220, Math.max(40, bpm)) })
   return (
