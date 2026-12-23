@@ -105,9 +105,10 @@ export const EXERCICIOS: Exercicio[] = [
     chart: riff('5:0 4:2:2 3:2:3 2:1:1 1:0 2:1:1 3:2:3 4:2:2 5:3:3 4:2:2 3:0 2:1:1 1:0 2:1:1 3:0 4:2:2 6:3:2 4:0 3:0 2:0 1:3:3 2:0 3:0 4:0 6:0 4:2:3 3:0 2:0 1:0 2:0 3:0 4:2:3', { bpm: 110, drums: 'lento', tone: 'limpo' }),
   }),
   escada({
-    id: 'aranha', grupo: 'braco', nome: 'Aranha', icon: 'aranha', inicio: 50, meta: 120, ouve: 150,
-    resumo: 'Um dedo por casa, corda por corda', dica: 'Cada dedo fica na corda até o próximo pousar. Devagar e sem nota morta.',
-    chart: riff('6:1 6:2 6:3 6:4 5:1 5:2 5:3 5:4 4:1 4:2 4:3 4:4 3:1 3:2 3:3 3:4 2:1 2:2 2:3 2:4 1:1 1:2 1:3 1:4 1:4 1:3 1:2 1:1 2:4 2:3 2:2 2:1', { bpm: 120, drums: 'lento', tone: 'limpo' }),
+    id: 'aranha', grupo: 'braco', nome: 'Aranha', icon: 'aranha', inicio: 75, meta: 150, ouve: 240,
+    resumo: 'Um dedo por casa, uma nota por clique', dica: 'Cada dedo fica na corda até o próximo pousar. Devagar e sem nota morta.',
+    // Como na lição: uma nota por batida. Sem bateria, porque o prato bate duas vezes por tempo e confunde.
+    chart: riff('6:1 6:2 6:3 6:4 5:1 5:2 5:3 5:4 4:1 4:2 4:3 4:4 3:1 3:2 3:3 3:4 2:1 2:2 2:3 2:4 1:1 1:2 1:3 1:4'.replace(/\S+/g, '$&*1'), { bpm: 150, drums: 'nenhuma', tone: 'limpo' }),
   }),
   escada({
     id: 'pentatonica', grupo: 'braco', nome: 'Pentatônica', icon: 'braco', inicio: 60, meta: 140, ouve: 160, depois: 'pentatonica', rotulo: 'Desenho',
