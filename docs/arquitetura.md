@@ -77,6 +77,7 @@ O store lê o relógio uma vez por ação, chama as regras e grava. `regras/ganh
 | Cada nota tocada e o resumo por habilidade | IndexedDB | `log/log.ts` |
 | Afinação conferida | `localStorage`, só deste aparelho | `state/afinacao.ts` |
 | Vínculo com a conta | `localStorage` | `conta/conta.ts` |
+| Áudio das gravações | servidor, fora do git | `api/gravacoes.go`; onde a cifra cai em cada uma, `src/data/gravacoes` ([ADR 11](adr/0011-gravacoes-no-servidor.md)) |
 
 Com conta, `conta.ts` junta o progresso em três vias (a última cópia comum, a daqui e a do servidor) e manda os eventos em lotes. O servidor recusa quem não leu a última versão, e o app junta de novo ([ADR 1](adr/0001-funciona-sem-servidor.md)).
 

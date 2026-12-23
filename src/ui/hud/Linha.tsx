@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { segundosEm } from '../../music/relogio'
 import type { HudState } from './types'
 
 const relogio = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
@@ -17,12 +18,14 @@ export function Linha({ s, de = 0 }: { s: HudState; de?: number }) {
   const [aqui, setAqui] = useState(0)
   /** Compasso sob o ponteiro. `segura` é o arraste em andamento: a música só pula quando solta. */
   const [mira, setMira] = useState<{ n: number; segura: boolean } | null>(null)
-  const seg = (tempos: number) => (tempos * 60) / (chart.bpm * c.speed)
+  const seg = (tempos: number) => (segundosEm(chart, tempos) - segundosEm(chart, 0)) / c.speed
 
   const acordes = useMemo(() => Array.from({ length: total }, (_, n) => {
     const dentro = chart.events.filter((e) => e.chord && Math.floor(e.beat / chart.meter) === n).map((e) => e.chord!)
     return [...new Set(dentro)].join(' ')
   }), [chart, total])
+  /** Com gravação, há compassos em que a cifra não chega e só a banda toca. */
+  const cheios = useMemo(() => new Set(chart.events.map((e) => Math.floor(e.beat / chart.meter))), [chart])
   const notas = useMemo(() => {
     const out = Array.from({ length: total }, () => ({ certas: 0, erradas: 0 }))
     respostas.forEach((o, i) => {
@@ -71,7 +74,7 @@ export function Linha({ s, de = 0 }: { s: HudState; de?: number }) {
         }}
       >
         {notas.map((b, n) => (
-          <i key={n} className={`${n === aqui ? 'aqui' : ''} ${b.erradas ? 'errou' : b.certas ? 'certo' : ''} ${mira?.n === n ? 'mira' : ''}`}>
+          <i key={n} className={`${chart.marcas && !cheios.has(n) ? 'vazio' : ''} ${n === aqui ? 'aqui' : ''} ${b.erradas ? 'errou' : b.certas ? 'certo' : ''} ${mira?.n === n ? 'mira' : ''}`}>
             {total <= CABEM && acordes[n] !== acordes[n - 1] && acordes[n]}
           </i>
         ))}

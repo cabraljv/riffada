@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../src/audio/engine', async (real) => ({ ...(await real<object>()), engine: new Proxy({}, { get: (_, k) => (k === 'now' || k === 'latency' ? 0 : () => {}) }) }))
 vi.mock('../src/ui/Player', () => ({ Player: ({ children }: { children?: React.ReactNode }) => <div>PALCO{children}</div> }))
 vi.mock('../src/ui/Tuner', () => ({ Tuner: (p: { cordas: number[]; confere: boolean; pular: { faz: () => void } }) => <button data-confere={p.confere} onClick={p.pular.faz}>AFINADOR {p.cordas.join()}</button> }))
+vi.mock('../src/ui/useGravacao', () => ({ useGravacao: () => null }))
 vi.mock('../src/ui/Icon', () => ({ Icon: () => null }))
 vi.mock('../src/ui/Patch', () => ({ Picks: () => null }))
 

@@ -10,6 +10,7 @@
     "test": "vitest run --dir tests",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint",
+    "gravacoes": "node dev/enviar-gravacoes.mjs",
     "verificar": "npm run lint && npm run build && npm test"
   },
   "dependencies": {
