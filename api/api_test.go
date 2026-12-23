@@ -10,6 +10,7 @@ import (
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -480,5 +481,26 @@ func TestNumerosNaoIncham(t *testing.T) {
 	a.pedir("POST", "/api/eventos", map[string]any{"eventos": []any{e}}, 200)
 	if n := len(a.pedir("GET", "/api/exportar", nil, 200)["texto"].(string)); n > 50_000 {
 		t.Fatal("exportou", n, "bytes")
+	}
+}
+
+func TestGravacoes(t *testing.T) {
+	a, db, novo := preparar(t)
+	a.gravacoes = t.TempDir()
+	if err := os.WriteFile(filepath.Join(a.gravacoes, "zombie.opus"), []byte("som"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c := novo("203.0.113.70")
+	c.pedir("GET", "/api/gravacoes/zombie.opus", nil, 401)
+	c.pedir("POST", "/api/conta", map[string]any{"nome": "ouvinte", "senha": "uma senha comprida"}, 201)
+	c.pedir("GET", "/api/gravacoes/zombie.opus", nil, 403)
+	if _, err := db.Exec(context.Background(), "UPDATE contas SET ouve_gravacoes = true WHERE nome = 'ouvinte'"); err != nil {
+		t.Fatal(err)
+	}
+	if m := c.pedir("GET", "/api/gravacoes/zombie.opus", nil, 200); m["texto"] != "som" {
+		t.Fatalf("veio %v", m)
+	}
+	for _, nome := range []string{"outra.opus", "..%2Fzombie.opus", "zombie.txt"} {
+		c.pedir("GET", "/api/gravacoes/"+nome, nil, 404)
 	}
 }

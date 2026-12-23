@@ -48,6 +48,10 @@ class AudioEngine {
   private master!: GainNode
   private guitarOut!: GainNode
   private drumOut!: GainNode
+  private gravOut!: GainNode
+  private grav: AudioBufferSourceNode[] = []
+  private gravVol = 0.8
+  private abafada = false
   private inputs!: Record<Tone, GainNode>
   private noise!: AudioBuffer
   private buffers = new Map<number, AudioBuffer>()
@@ -84,6 +88,8 @@ class AudioEngine {
     this.drumOut = new GainNode(ctx, { gain: 0.75 })
     this.guitarOut.connect(this.master)
     this.drumOut.connect(this.master)
+    this.gravOut = new GainNode(ctx, { gain: this.gravVol * (this.abafada ? 0.35 : 1) })
+    this.gravOut.connect(this.master)
 
     // Um pouco de sala.
     const ir = ctx.createBuffer(2, ctx.sampleRate * 1.1, ctx.sampleRate)
@@ -220,6 +226,37 @@ class AudioEngine {
   }
   setGuitarVolume(v: number) {
     if (this.ctx) this.guitarOut.gain.setTargetAtTime(v, this.ctx.currentTime, 0.02)
+  }
+
+  /**
+   * Toca um pedaço da gravação. `de` e `dura` são segundos do buffer; `ritmo` é a taxa de leitura.
+   * O que cairia antes de agora, ou antes do começo do arquivo, é pulado sem atrasar o resto.
+   */
+  gravacao(buffer: AudioBuffer, at: number, de: number, dura: number, ritmo = 1) {
+    const ctx = this.start()
+    const falta = Math.max(0, -de, (ctx.currentTime - at) * ritmo)
+    if (falta >= dura || de + falta >= buffer.duration) return
+    const src = new AudioBufferSourceNode(ctx, { buffer, playbackRate: ritmo })
+    src.connect(this.gravOut)
+    src.start(at + falta / ritmo, de + falta, dura - falta)
+    this.grav.push(src)
+    src.onended = () => {
+      src.disconnect()
+      this.grav = this.grav.filter((s) => s !== src)
+    }
+  }
+  calaGravacao() {
+    for (const s of this.grav) s.stop()
+    this.grav = []
+  }
+  setGravacaoVolume(v: number) {
+    this.gravVol = v
+    if (this.ctx) this.gravOut.gain.setTargetAtTime(v * (this.abafada ? 0.35 : 1), this.ctx.currentTime, 0.02)
+  }
+  /** No microfone aberto a gravação baixa, para o app não avaliar a banda no lugar da pessoa. */
+  abafaGravacao(sim: boolean) {
+    this.abafada = sim
+    this.setGravacaoVolume(this.gravVol)
   }
 
   click(at: number, accent: boolean) {

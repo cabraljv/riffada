@@ -24,6 +24,7 @@
 .estrada-guitar { position: absolute; inset: 0 0 auto; height: 32%; }
 .estrada-lane { position: absolute; inset: 28% 0 4.75rem; pointer-events: none; }
 .estrada-lane canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.preparando { position: absolute; inset: 0; display: grid; place-items: center; font: 660 2.4rem/1 var(--titulo); text-shadow: 0 3px 0 var(--jeans-0); }
 .count-in { position: absolute; inset: 0; display: grid; place-items: center; font: 700 9rem/1 var(--titulo); animation: thump 0.4s ease-out; text-shadow: 0 4px 0 var(--jeans-0); }
 @keyframes thump { from { transform: scale(1.5); opacity: 0; } }
 .estrada-crowd, .estrada-combo { position: absolute; display: grid; justify-items: center; gap: 0.6rem; pointer-events: none; font-weight: 650; }
@@ -52,6 +53,7 @@
 .linha-trilho i:first-child { border-radius: 0.5rem 0 0 0.5rem; } .linha-trilho i:nth-last-child(1 of i) { border-radius: 0 0.5rem 0.5rem 0; }
 /* Música longa: a divisória é sombra, que não ocupa largura e não empurra os blocos para fora. */
 .linha-trilho.muitos { gap: 0; } .linha-trilho.muitos i { padding: 0; box-shadow: inset -1px 0 #0c0e1a; }
+.linha-trilho .vazio:not(.aqui, .mira) { background: var(--jeans-0); }
 .linha-trilho .aqui { background: var(--jeans-3); }
 .linha-trilho .certo { border-bottom-color: var(--verde); } .linha-trilho .errou { border-bottom-color: var(--sangue); }
 .linha-trilho .mira { background: #59658f; }

@@ -11,9 +11,10 @@ import { EMPTY_TALLY, Judge, type Outcome } from '../src/audio/judge'
 import { chordChart } from '../src/music/chart'
 import { EMPTY, readBackup } from '../src/state/progress'
 import { useStore } from '../src/state/store'
+import { Signal } from '../src/tocar/sinal'
 import { AjustesPista } from '../src/ui/hud/AjustesPista'
 import { Estrada } from '../src/ui/hud/Estrada'
-import { FOGO, Signal, type HudState } from '../src/ui/hud/types'
+import { FOGO, type HudState } from '../src/ui/hud/types'
 
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 const chart = chordChart('Em|G|D|C', 'baixo4', { bpm: 60 })
@@ -25,7 +26,7 @@ const clica = (nome: string) => act(async () => [...document.querySelectorAll<HT
 const marcado = (nome: string) => [...document.querySelectorAll('[role=radio]')].find((b) => b.textContent === nome)?.getAttribute('aria-checked')
 const nada = () => {}
 const hud = (p: Partial<HudState> = {}): HudState => ({
-  chart, playing: true, count: 0, tally: EMPTY_TALLY, crowd: 0.5, marks: { notes: [] }, frets: [1, 4], guitar: null, frame: new Signal(), outcome: new Signal(), respostas: [], vai: nada,
+  chart, playing: true, preparando: false, count: 0, tally: EMPTY_TALLY, crowd: 0.5, marks: { notes: [] }, frets: [1, 4], guitar: null, frame: new Signal(), outcome: new Signal(), respostas: [], vai: nada,
   c: { toggle: nada, speed: 1, step: nada, slowest: false, fastest: false, mode: 'mic', loop: false, setLoop: nada, guide: true, setGuide: nada, drums: true, setDrums: nada, click: false, setClick: nada },
   ...p,
 })

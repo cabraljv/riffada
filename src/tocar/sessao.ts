@@ -1,6 +1,6 @@
 import { EMPTY_TALLY, Judge, ONSET_BACK, worstSpot, type Outcome, type Spot, type Tally, type Verdict } from '../audio/judge'
 import { micError, type MicFrame } from '../audio/mic'
-import { Transport, type Som } from '../audio/transport'
+import { Transport, type Faixa, type Som } from '../audio/transport'
 import type { Evento } from '../log/eventos'
 import { posicaoProvavel } from '../music/braco'
 import { ouvidoDe, type Chart, type ChartEvent } from '../music/chart'
@@ -36,10 +36,19 @@ export type Fora = {
     erra: (corda: number, casa: number | null) => void
   }
 }
+/** A gravação da música. Cada velocidade precisa ser preparada antes de tocar. */
+export type Gravada = Faixa & {
+  /** Devolve falso se outra velocidade foi pedida no caminho. */
+  prepara: (velocidade: number) => Promise<boolean>
+  /** No microfone aberto ela baixa junto com a banda. */
+  abafa: (sim: boolean) => void
+}
 export type Resultado = { score: number | null; spot: Spot | null; mudo?: boolean; puladas?: number }
 /** O que a tela mostra. Troca de objeto a cada mudança, e só quando algo mudou. */
 export type Painel = {
   tocando: boolean
+  /** A gravação está chegando ou sendo esticada para a velocidade pedida. */
+  preparando: boolean
   /** Contagem de entrada; 0 quando a música já entrou. */
   contagem: number
   /** Último evento que passou; -1 antes do primeiro. */
@@ -70,10 +79,11 @@ export class Sessao {
   readonly posicao = new Signal<[number, number]>()
   /** Resposta de uma nota. `(-1, null)` manda limpar as que estão na pista. */
   readonly resposta = new Signal<[number, Outcome | null]>()
-  private painel: Painel = { ...ZERADO, tocando: false, contagem: 0, indice: -1, erro: '', tentativa: '' }
+  private painel: Painel = { ...ZERADO, tocando: false, preparando: false, contagem: 0, indice: -1, erro: '', tentativa: '' }
   private assinantes = new Set<() => void>()
   private ajustes: Ajustes | null = null
   private banda: Transport | null = null
+  private gravacao: Gravada | undefined
   private juiz: Judge | null = null
   private fechaEntrada: (() => void) | null = null
   private aberta: { tid: string; t0: number } | null = null
@@ -99,9 +109,12 @@ export class Sessao {
     this.assinantes.forEach((f) => f())
   }
 
-  /** Outra música, ou outra versão dela: recomeça do zero. */
-  troca(chart: Chart) {
+  /** Outra música, ou outra versão dela: recomeça do zero. Com `gravacao`, o chart traz as `marcas` dela. */
+  troca(chart: Chart, gravacao?: Gravada) {
+    // Para a que estava tocando antes de esquecer dela.
+    this.interrompe()
     this.chart = chart
+    this.gravacao = gravacao
     this.inicio = 0
     this.rebobina()
     this.limpa()
@@ -112,7 +125,17 @@ export class Sessao {
     if (this.banda) Object.assign(this.banda.o, { guide: a.guia && (a.modo !== 'mic' || a.cabo), drums: a.bateria, click: a.clique })
   }
   acelera(velocidade: number) {
-    this.banda?.setSpeed(velocidade)
+    const { banda, gravacao, chart, vez } = this
+    if (!gravacao || !banda?.playing) return banda?.setSpeed(velocidade)
+    // A velocidade antiga segue até a nova ficar pronta, e a nova entra no começo do compasso.
+    this.muda({ preparando: true })
+    void gravacao.prepara(velocidade).catch(() => false).then((foi) => {
+      if (!foi || vez !== this.vez) return
+      this.muda({ preparando: false })
+      const compasso = Math.floor(Math.max(banda.from, banda.beat) / chart.meter) * chart.meter
+      banda.setSpeed(velocidade)
+      this.vai(compasso % chart.beats)
+    })
   }
 
   /** `trecho` são os compassos [de, até) da música, quando o chart é só um pedaço. */
@@ -151,14 +174,34 @@ export class Sessao {
         avisos.modo(modo)
       }
     }
+    let { velocidade } = a
+    const { gravacao } = this
+    if (gravacao) {
+      this.muda({ preparando: true })
+      try {
+        // A pessoa pode mudar a velocidade enquanto espera.
+        do {
+          velocidade = this.ajustes.velocidade
+          await gravacao.prepara(velocidade)
+          if (vez !== this.vez) return
+        } while (velocidade !== this.ajustes.velocidade)
+      } catch {
+        if (vez !== this.vez) return
+        this.interrompe()
+        this.muda({ erro: 'Não consegui abrir a gravação. Desligue o botão Gravação para tocar com a banda do app.' })
+        return
+      }
+      this.muda({ preparando: false })
+    }
     // Só agora: o pedido de permissão do microfone derrubaria a tela cheia.
     avisos.comecou()
     // No microfone, a guia fica muda e a banda baixa. No cabo não precisa.
     const aberto = modo === 'mic' && !a.cabo
     som.setDrumVolume(aberto ? BANDA_BAIXA : BANDA)
+    gravacao?.abafa(aberto)
     const avalia = modo !== 'livre'
     const banda = (this.banda = new Transport({
-      chart, speed: a.velocidade, loop: a.repetir && !avalia, guide: a.guia && !aberto, drums: a.bateria, click: a.clique,
+      chart, gravacao, speed: velocidade, loop: a.repetir && !avalia, guide: a.guia && !aberto, drums: a.bateria, click: a.clique,
       onEnd: () => this.acabou(modo),
     }, som))
     const tid = registro.novaTentativa()
@@ -178,7 +221,7 @@ export class Sessao {
     }
     this.aberta = { tid, t0: this.fora.agora() }
     registro.ev({
-      tipo: 'tentativa', tid, estilo: chart.kind, modo, bpm: chart.bpm, velocidade: a.velocidade, compassos: chart.beats / chart.meter, eventos: chart.events.length,
+      tipo: 'tentativa', tid, estilo: chart.kind, modo, bpm: chart.bpm, velocidade, compassos: chart.beats / chart.meter, eventos: chart.events.length,
       ...(trecho ? { trecho } : {}), repetir: banda.o.loop, guia: banda.o.guide, bateria: a.bateria, clique: a.clique,
       // O nome de um fone pode trazer o nome da pessoa; o da pedaleira ou placa interessa.
       entrada: a.cabo ? this.fora.nomeDaEntrada() : '', cabo: a.cabo, latencia: som.latency,
@@ -213,7 +256,7 @@ export class Sessao {
     this.fechaEntrada?.()
     this.fechaEntrada = null
     this.fora.som.setDrumVolume(BANDA)
-    this.muda({ tocando: false, contagem: 0 })
+    this.muda({ tocando: false, preparando: false, contagem: 0 })
   }
 
   /** Leva a música para um tempo. Tocando, larga dali com contagem; parada, é dali que ela começa. */
