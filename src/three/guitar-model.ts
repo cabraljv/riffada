@@ -22,14 +22,14 @@ export const stringY = (i: number, x: number) => {
 }
 const boardHalf = (x: number) => (NUT_SPAN + (BRIDGE_SPAN - NUT_SPAN) * (x / SCALE)) / 2 + MARGIN
 
-export type StringMesh = { uniforms: { uAmp: { value: number }; uTime: { value: number }; uFrom: { value: number }; uGlow: { value: number }; uErro: { value: number } } }
+export type StringMesh = { uniforms: { uAmp: { value: number }; uTime: { value: number }; uFrom: { value: number }; uGlow: { value: number }; uMiss: { value: number } } }
 
-const BODIES: Record<Guitar['corpo'], { shape: () => THREE.Shape; knobs: P[]; toggle: P; jack: P }> = {
+const BODIES: Record<Guitar['body'], { shape: () => THREE.Shape; knobs: P[]; toggle: P; jack: P }> = {
   v: {
     shape: () => roundedPolygon([[4.05, -0.5], [9.2, -2.75], [9.75, -2.05], [7.75, 0], [9.75, 2.05], [9.2, 2.75], [4.05, 0.5]], [0.2, 0.28, 0.35, 0.55, 0.35, 0.28, 0.2]),
     knobs: [[7.55, 0.95], [8.05, 1.35], [8.55, 1.75]], toggle: [7.35, -1.05], jack: [9.05, 2.25],
   },
-  raio: {
+  bolt: {
     shape: () => roundedPolygon([[4.2, -0.5], [4.75, -1.65], [7.5, -1.45], [9.5, -1.75], [8.95, 0.3], [9.95, 2.6], [7.4, 1.45], [4.1, 2.25], [4.75, 0.75], [4.2, 0.5]], [0.12, 0.3, 0.5, 0.35, 0.6, 0.3, 0.6, 0.3, 0.25, 0.12]),
     knobs: [[7.45, 0.85], [7.95, 1.05], [8.45, 1.25]], toggle: [5.1, -1.2], jack: [9.2, 1.9],
   },
@@ -66,15 +66,15 @@ export function woodTexture(base: string, streak: string, w = 1024, h = 128) {
   return t
 }
 
-const cyl = (r: number, h: number, seg = 20) => new THREE.CylinderGeometry(r, r, h, seg)
+const cyl = (r: number, h: number, sec = 20) => new THREE.CylinderGeometry(r, r, h, sec)
 
 export function buildGuitar(spec: Guitar): { group: THREE.Group; strings: StringMesh[] } {
   const group = new THREE.Group()
   const paint = new THREE.MeshPhysicalMaterial({
-    color: spec.cor, roughness: spec.brilho === 'metal' ? 0.32 : 0.28, metalness: spec.brilho === 'metal' ? 0.55 : 0.05,
+    color: spec.color, roughness: spec.finish === 'metal' ? 0.32 : 0.28, metalness: spec.finish === 'metal' ? 0.55 : 0.05,
     clearcoat: 1, clearcoatRoughness: 0.08,
   })
-  const trim = new THREE.MeshPhysicalMaterial({ color: spec.borda, roughness: 0.4, clearcoat: 0.6 })
+  const trim = new THREE.MeshPhysicalMaterial({ color: spec.edge, roughness: 0.4, clearcoat: 0.6 })
   const chrome = new THREE.MeshStandardMaterial({ color: '#cfd3da', metalness: 1, roughness: 0.22 })
   const nickel = new THREE.MeshStandardMaterial({ color: '#b9b4a6', metalness: 1, roughness: 0.3 })
   const black = new THREE.MeshPhysicalMaterial({ color: '#17181d', roughness: 0.45, clearcoat: 0.4 })
@@ -92,7 +92,7 @@ export function buildGuitar(spec: Guitar): { group: THREE.Group; strings: String
   }
 
   // Corpo: bloco principal e um tampo fino com friso.
-  const def = BODIES[spec.corpo]
+  const def = BODIES[spec.body]
   const shape = def.shape()
   add(extrude(shape, 0.3, 0.09, 5, 24), paint, 0, 0, -0.62)
   add(extrude(shape, 0.012, 0.035, 2, 24), [paint, trim], 0, 0, -0.235)
@@ -180,7 +180,7 @@ export function buildGuitar(spec: Guitar): { group: THREE.Group; strings: String
   const radii = [0.0165, 0.0145, 0.012, 0.0095, 0.0075, 0.0065]
   for (let i = 0; i < 6; i++) {
     const mat = new THREE.MeshStandardMaterial({ color: i < 3 ? '#c9b48c' : '#dfe3ea', metalness: 0.9, roughness: 0.3 })
-    const uniforms = { uAmp: { value: 0 }, uTime: { value: 0 }, uFrom: { value: 0 }, uGlow: { value: 0 }, uErro: { value: 0 } }
+    const uniforms = { uAmp: { value: 0 }, uTime: { value: 0 }, uFrom: { value: 0 }, uGlow: { value: 0 }, uMiss: { value: 0 } }
     const a = new THREE.Vector3(0, stringY(i, 0), STRING_Z - 0.012)
     const b = new THREE.Vector3(SCALE, stringY(i, SCALE), STRING_Z)
     const len = a.distanceTo(b)

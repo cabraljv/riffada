@@ -2,14 +2,14 @@ import { FINGER_COLORS } from '../three/fingers'
 import { useStore } from '../state/store'
 
 const FINGERS = [
-  { n: 1, nome: 'indicador', x: 92, y: 52, r: -8 },
-  { n: 2, nome: 'médio', x: 126, y: 34, r: 0 },
-  { n: 3, nome: 'anelar', x: 160, y: 48, r: 7 },
-  { n: 4, nome: 'mínimo', x: 191, y: 82, r: 16 },
+  { n: 1, name: 'indicador', x: 92, y: 52, r: -8 },
+  { n: 2, name: 'médio', x: 126, y: 34, r: 0 },
+  { n: 3, name: 'anelar', x: 160, y: 48, r: 7 },
+  { n: 4, name: 'mínimo', x: 191, y: 82, r: 16 },
 ]
 /** Mão que aperta as cordas, vista pela palma, com o número de cada dedo. */
 export function Hand() {
-  const left = useStore((s) => s.canhoto)
+  const left = useStore((s) => s.leftHanded)
   return (
     <figure className="hand">
       <svg viewBox="0 0 270 290" role="img" aria-label="Indicador é 1, médio é 2, anelar é 3, mínimo é 4">
@@ -31,7 +31,7 @@ export function Hand() {
       </svg>
       <figcaption>
         {FINGERS.map((f) => (
-          <span key={f.n}><i style={{ background: FINGER_COLORS[f.n] }}>{f.n}</i> {f.nome}</span>
+          <span key={f.n}><i style={{ background: FINGER_COLORS[f.n] }}>{f.n}</i> {f.name}</span>
         ))}
       </figcaption>
     </figure>

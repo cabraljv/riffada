@@ -15,26 +15,26 @@ export const OPEN: Record<string, Voicing> = {
   C: v('x32010', '032010'),
   'C/G': v('332010', '342010'),
   C7: v('x32310', '032410'),
-  C9: v('x32033', '021034'),
-  C7M: v('x32000', '032000'),
+  Cadd9: v('x32033', '021034'),
+  Cmaj7: v('x32000', '032000'),
   D: v('xx0232', '000132'),
   Am6: v('x02212', '002314'),
-  Am7M: v('x02110', '003120'),
+  'Am(maj7)': v('x02110', '003120'),
   Dm6: v('xx0201', '000201'),
-  Dm7M: v('xx0221', '000231'),
+  'Dm(maj7)': v('xx0221', '000231'),
   Em6: v('022020', '012030'),
-  Em7M: v('021000', '021000'),
+  'Em(maj7)': v('021000', '021000'),
   Dm: v('xx0231', '000231'),
   D7: v('xx0212', '000213'),
   Dm7: v('xx0211', '000211', { fret: 1, from: 4, to: 5 }),
-  D4: v('xx0233', '000134'),
-  D2: v('xx0230', '000130'),
+  Dsus4: v('xx0233', '000134'),
+  Dsus2: v('xx0230', '000130'),
   'D/F#': v('2x0232', '100243'),
   E: v('022100', '023100'),
   Em: v('022000', '023000'),
   E7: v('020100', '020100'),
   Em7: v('020000', '020000'),
-  E4: v('022200', '023400'),
+  Esus4: v('022200', '023400'),
   G: v('320003', '210003'),
   G7: v('320001', '320001'),
   'G/B': v('x20003', '020003'),
@@ -42,10 +42,10 @@ export const OPEN: Record<string, Voicing> = {
   Am: v('x02210', '002310'),
   A7: v('x02020', '002030'),
   Am7: v('x02010', '002010'),
-  A4: v('x02230', '001240'),
-  A2: v('x02200', '001200'),
+  Asus4: v('x02230', '001240'),
+  Asus2: v('x02200', '001200'),
   B7: v('x21202', '021304'),
-  F7M: v('xx3210', '003210'),
+  Fmaj7: v('xx3210', '003210'),
   E5: v('022xxx', '012000'),
   A5: v('x022xx', '001200'),
   D5: v('xx023x', '000120'),
@@ -161,14 +161,14 @@ export function fingerSteps(x: Voicing): { finger: number; text: string; strings
 }
 
 /** O acorde seguinte na ordem da biblioteca, dando a volta no fim. Um que não está nela leva ao primeiro. */
-export function proximoAcorde(nome: string): string {
-  const todos = LIBRARY.flatMap((g) => g.acordes)
-  return todos[(todos.indexOf(nome) + 1) % todos.length]
+export function nextInLibrary(name: string): string {
+  const all = LIBRARY.flatMap((g) => g.chords)
+  return all[(all.indexOf(name) + 1) % all.length]
 }
 
-export const LIBRARY: { titulo: string; acordes: string[] }[] = [
-  { titulo: 'Primeiros acordes', acordes: ['Em', 'E', 'Am', 'A', 'D', 'Dm', 'G', 'C'] },
-  { titulo: 'Power chords', acordes: ['E5', 'F5', 'G5', 'A5', 'B5', 'C5', 'D5'] },
-  { titulo: 'Tempero fácil', acordes: ['E7', 'A7', 'D7', 'G7', 'C7', 'B7', 'Em7', 'Am7', 'Dm7', 'C9', 'D4', 'D2', 'A2', 'A4', 'E4', 'F7M', 'D/F#', 'G/B'] },
-  { titulo: 'Com pestana', acordes: ['F', 'Fm', 'F#m', 'Gm', 'B', 'Bm', 'Bb', 'Cm', 'C#m', 'F#', 'G#m', 'Eb'] },
+export const LIBRARY: { title: string; chords: string[] }[] = [
+  { title: 'Primeiros acordes', chords: ['Em', 'E', 'Am', 'A', 'D', 'Dm', 'G', 'C'] },
+  { title: 'Power chords', chords: ['E5', 'F5', 'G5', 'A5', 'B5', 'C5', 'D5'] },
+  { title: 'Tempero fácil', chords: ['E7', 'A7', 'D7', 'G7', 'C7', 'B7', 'Em7', 'Am7', 'Dm7', 'Cadd9', 'Dsus4', 'Dsus2', 'Asus2', 'Asus4', 'Esus4', 'Fmaj7', 'D/F#', 'G/B'] },
+  { title: 'Com pestana', chords: ['F', 'Fm', 'F#m', 'Gm', 'B', 'Bm', 'Bb', 'Cm', 'C#m', 'F#', 'G#m', 'Eb'] },
 ]

@@ -1,4 +1,4 @@
-import type { Versao } from '../tipos/salvo'
+import type { Version } from '../types/save'
 import { chordDifficulty, isOpenShape } from './chords'
 import { chordName, parseChordName, transpose, transposeName, type Quality } from './theory'
 
@@ -7,7 +7,7 @@ export type Arrangement = {
   map: Record<string, string>
   capo: number
   /** Diferença do tom que soa para o tom da gravação, em semitons (-5 a 6). */
-  tom: number
+  shift: number
   shapes: string[]
 }
 export type ArrangeOpts = {
@@ -15,7 +15,7 @@ export type ArrangeOpts = {
   useCapo: boolean
   sheetCapo?: number
   /** Tom escolhido pela pessoa, em semitons a partir da gravação. null deixa o app escolher. */
-  tom?: number | null
+  shift?: number | null
 }
 
 const PLAIN: Record<Quality, Quality> = {
@@ -47,11 +47,11 @@ function build(names: string[], semis: number, plain: boolean, known: string[] =
  * Monta a versão da música. No modo fácil testa os tons possíveis, troca acordes
  * complicados por versões simples e dá preferência ao que a pessoa já sabe tocar.
  */
-export function arrange(names: string[], mode: Versao, o: ArrangeOpts): Arrangement {
+export function arrange(names: string[], mode: Version, o: ArrangeOpts): Arrangement {
   const base = o.sheetCapo ?? 0
-  const want = o.tom ?? null
-  const finish = (map: Record<string, string>, capo: number, tom: number): Arrangement => ({
-    map, capo, tom, shapes: [...new Set(Object.values(map))],
+  const want = o.shift ?? null
+  const finish = (map: Record<string, string>, capo: number, shift: number): Arrangement => ({
+    map, capo, shift, shapes: [...new Set(Object.values(map))],
   })
   if (mode === 'original') return finish(build(names, want ?? 0, false), base, nearest(want ?? 0))
   if (mode === 'power') {
@@ -64,16 +64,16 @@ export function arrange(names: string[], mode: Versao, o: ArrangeOpts): Arrangem
   }
   let best: Arrangement | null = null
   let bestCost = Infinity
-  const consider = (semis: number, capo: number, tom: number, penalty: number) => {
+  const consider = (semis: number, capo: number, shift: number, penalty: number) => {
     const map = build(names, semis, true, o.known)
     const cost = penalty + [...new Set(Object.values(map))].reduce((sum, s) => sum + (o.known.includes(s) ? 0.3 : chordDifficulty(s) + 0.5), 0)
     if (cost < bestCost - 1e-9) {
       bestCost = cost
-      best = finish(map, capo, nearest(tom))
+      best = finish(map, capo, nearest(shift))
     }
   }
   if (o.useCapo) for (let capo = 0; capo <= 7; capo++) consider(base + (want ?? 0) - capo, capo, want ?? 0, capo * 0.12)
   else if (want !== null) consider(base + want, 0, want, 0)
-  else for (let tom = -5; tom <= 6; tom++) consider(base + tom, 0, tom, tom ? 1.5 + Math.abs(tom) * 0.12 : 0)
+  else for (let shift = -5; shift <= 6; shift++) consider(base + shift, 0, shift, shift ? 1.5 + Math.abs(shift) * 0.12 : 0)
   return best!
 }

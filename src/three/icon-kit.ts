@@ -2,16 +2,16 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { extrude, roundedPolygon, type P } from './geometry'
 
-export type Finish = 'plastico' | 'metal' | 'tecido' | 'luz' | 'vidro'
+export type Finish = 'plastico' | 'metal' | 'fabric' | 'light' | 'glass'
 const cache = new Map<string, THREE.Material>()
 export function mat(color: string, finish: Finish = 'plastico'): THREE.Material {
   const key = color + finish
   let m = cache.get(key)
   if (!m) {
     if (finish === 'metal') m = new THREE.MeshStandardMaterial({ color, metalness: 0.95, roughness: 0.28 })
-    else if (finish === 'tecido') m = new THREE.MeshStandardMaterial({ color, roughness: 0.92 })
-    else if (finish === 'luz') m = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.85, roughness: 0.5 })
-    else if (finish === 'vidro') m = new THREE.MeshPhysicalMaterial({ color, transparent: true, opacity: 0.32, roughness: 0.08, clearcoat: 1 })
+    else if (finish === 'fabric') m = new THREE.MeshStandardMaterial({ color, roughness: 0.92 })
+    else if (finish === 'light') m = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.85, roughness: 0.5 })
+    else if (finish === 'glass') m = new THREE.MeshPhysicalMaterial({ color, transparent: true, opacity: 0.32, roughness: 0.08, clearcoat: 1 })
     else m = new THREE.MeshPhysicalMaterial({ color, roughness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.25 })
     cache.set(key, m)
   }
@@ -20,8 +20,8 @@ export function mat(color: string, finish: Finish = 'plastico'): THREE.Material 
 
 /** Paleta dos objetos: as mesmas linhas de bordado do resto do app. */
 export const C = {
-  osso: '#efe7d2', enxofre: '#ffc629', sangue: '#e5392f', roxo: '#8b5cf6', verde: '#2cc5a5', laranja: '#ff8a2a', rosa: '#ff5b8a',
-  preto: '#23252e', grafite: '#3d4152', jeans: '#4a5a86', madeira: '#b9743a', aco: '#d5d9e2', ouro: '#f2b632', ferrugem: '#b4532a',
+  bone: '#efe7d2', sulfur: '#ffc629', blood: '#e5392f', purple: '#8b5cf6', green: '#2cc5a5', orange: '#ff8a2a', pink: '#ff5b8a',
+  black: '#23252e', graphite: '#3d4152', jeans: '#4a5a86', wood: '#b9743a', steel: '#d5d9e2', gold: '#f2b632', rust: '#b4532a',
 }
 
 type Opt = { at?: [number, number, number]; rot?: [number, number, number]; scale?: number | [number, number, number]; in?: THREE.Object3D }
@@ -49,8 +49,8 @@ export class Kit {
   box(w: number, h: number, d: number, m: THREE.Material, o: Opt = {}, r = 0.06) {
     return this.put(new RoundedBoxGeometry(w, h, d, 4, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), m, o)
   }
-  cyl(r: number, h: number, m: THREE.Material, o: Opt = {}, r2 = r, seg = 40) {
-    return this.put(new THREE.CylinderGeometry(r2, r, h, seg), m, o)
+  cyl(r: number, h: number, m: THREE.Material, o: Opt = {}, r2 = r, sec = 40) {
+    return this.put(new THREE.CylinderGeometry(r2, r, h, sec), m, o)
   }
   ball(r: number, m: THREE.Material, o: Opt = {}) {
     return this.put(new THREE.SphereGeometry(r, 36, 24), m, o)

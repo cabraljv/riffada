@@ -1,0 +1,128 @@
+/* Turnê */
+.hero { display: grid; grid-template-columns: minmax(17rem, 5fr) 8fr; align-items: center; min-height: 25rem; margin-right: calc(-1 * clamp(1rem, 3vw, 3rem)); }
+.hero-text { grid-row: 1; grid-column: 1; display: grid; gap: 1.1rem; justify-items: start; z-index: 1; }
+.hero-text p { font-size: 1.2rem; }
+.hero-guitar { grid-row: 1; grid-column: 2; height: 25rem; background: radial-gradient(60% 75% at 55% 50%, rgb(155 107 255 / 0.3), transparent 70%); -webkit-mask: linear-gradient(90deg, transparent, #000 9%); mask: linear-gradient(90deg, transparent, #000 9%); }
+.tour-count { padding: 1rem 0 0; color: var(--chalk); }
+.stage { margin-top: 2.6rem; padding: 1.4rem clamp(0.75rem, 2.4vw, 2.2rem) 0.5rem; border-radius: 1.4rem; background: var(--weave), var(--jeans-2); position: relative; }
+/* Costura dupla de jeans em volta de cada palco. */
+.stage::before { content: ''; position: absolute; inset: 7px; border: 2px dashed var(--stitch); border-radius: 1.1rem; opacity: 0.6; pointer-events: none; }
+.stage-head { display: flex; align-items: center; gap: clamp(0.8rem, 2vw, 1.8rem); position: relative; }
+.stage-head > div { display: grid; gap: 0.35rem; }
+.stage-head h2 { font-size: clamp(2.4rem, 1.8rem + 2.4vw, 3.6rem); color: var(--patch); }
+.stage-head p { font-size: 1.1rem; }
+.road { position: relative; margin-top: 0.8rem; }
+.road-thread { position: absolute; inset: 0; pointer-events: none; }
+.road-thread path { fill: none; stroke: var(--chalk); stroke-width: 2.5; stroke-dasharray: 2 11; stroke-linecap: round; opacity: 0.55; }
+.road-thread .sewn { stroke: var(--bone); stroke-width: 4; stroke-dasharray: 13 8; opacity: 1; }
+.road li { position: absolute; transform: translate(-50%, -3.8rem); }
+.road-stop { display: grid; justify-items: center; gap: 0.25rem; width: 10.4rem; }
+.road-name { font-weight: 680; line-height: 1.15; }
+.road-stop small { color: var(--chalk); }
+
+/* Patches */
+.patch { position: relative; display: grid; place-items: center; transition: transform 0.18s cubic-bezier(0.3, 1.7, 0.6, 1); }
+.patch svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.patch .icon { position: relative; }
+:is(a, button):hover > .patch { transform: translateY(-4px) rotate(-2.5deg); }
+.patch-cloth { fill: color-mix(in oklab, var(--patch) 34%, #12141f); }
+.patch-edge { fill: none; stroke: var(--patch); stroke-width: 6; stroke-linejoin: round; }
+.patch-stitch { fill: none; stroke: var(--bone); stroke-width: 1.6; stroke-dasharray: 1.7 1.2; opacity: 0.8; }
+.patch-done, .patch-known { filter: drop-shadow(0 4px 3px rgb(0 0 0 / 0.4)); }
+.patch-known .patch-edge { stroke: color-mix(in oklab, var(--patch) 55%, var(--jeans-3)); }
+.patch-known .patch-cloth { fill: color-mix(in oklab, var(--patch) 16%, #1a1e2f); }
+.patch-future .patch-cloth { fill: #242a42; }
+.patch-future .patch-edge { stroke: var(--chalk); stroke-width: 2; stroke-dasharray: 2.4 2; opacity: 0.65; }
+.patch-future .patch-stitch { opacity: 0; }
+.patch-future .icon { filter: grayscale(1) brightness(0.85); opacity: 0.55; }
+.patch-next .patch-cloth { fill: color-mix(in oklab, var(--patch) 22%, #12141f); }
+.patch-next .patch-edge { stroke: var(--bone); stroke-width: 4; stroke-dasharray: 4 2.25; animation: sew 2.4s linear infinite; }
+.patch-next .patch-stitch { opacity: 0; }
+@keyframes sew { to { stroke-dashoffset: -12.5; } }
+.patch-sewing { animation: slap 0.5s cubic-bezier(0.2, 1.5, 0.5, 1) both; }
+.patch-sewing .patch-edge { stroke-dasharray: 101; stroke-linecap: round; animation: draw 1.3s 0.35s ease-out both; }
+.patch-sewing .patch-stitch { animation: appear 0.4s 1.4s both; }
+@keyframes slap { from { transform: scale(1.7) rotate(-14deg); opacity: 0; } }
+@keyframes draw { from { stroke-dashoffset: 101; } to { stroke-dashoffset: 0; } }
+@keyframes appear { from { opacity: 0; } }
+.picks { display: inline-flex; gap: 0.2rem; }
+.picks path { fill: var(--jeans-0); stroke: var(--chalk); stroke-width: 6; }
+.picks .on path { fill: var(--sulfur); stroke: var(--sulfur); }
+
+/* Lição */
+.lesson { display: grid; grid-template-rows: auto 1fr; min-height: calc(100dvh - 2rem); gap: 1rem; }
+.lesson-bar { display: flex; align-items: center; gap: 1rem; padding-top: 0.9rem; }
+.stitches { flex: 1; display: flex; gap: 0.5rem; }
+.stitches i { flex: 1; height: 0.45rem; border-radius: 1rem; background: var(--jeans-3); transition: background 0.3s; }
+.stitches .on { background: var(--bone); }
+.stitches .now { background: var(--sulfur); }
+.lesson-split { display: grid; grid-template-columns: minmax(0, 8fr) minmax(20rem, 5fr); gap: clamp(1rem, 3vw, 2.6rem); align-items: center; }
+.lesson-stage, .chord-stage, .rack-stage { position: relative; border-radius: 1.3rem; background: radial-gradient(75% 85% at 50% 42%, #353d63, var(--jeans-0) 95%); overflow: hidden; }
+.lesson-stage { height: min(36rem, calc(100dvh - 9rem)); }
+@media (min-width: 1500px) {
+  /* Tela grande: a guitarra cresce para dar para ler de longe, com ela no colo. */
+  .lesson-stage { height: min(48rem, calc(100dvh - 7rem)); }
+  .lesson-side h2 { font-size: 3.2rem; }
+  .lesson-side > p { font-size: 1.35rem; }
+}
+.lesson-stage-flat { display: grid; place-items: center; }
+.lesson-side { display: grid; gap: 1rem; justify-items: start; align-content: center; }
+.lesson-side > p { font-size: 1.15rem; }
+.lesson-side .btn { flex: none; }
+.lesson-single { display: grid; gap: 1.4rem; justify-items: center; align-content: center; text-align: center; }
+.lesson-play { display: grid; gap: 1rem; align-content: start; grid-template-columns: minmax(0, 1fr); }
+.lesson-play header { display: grid; gap: 0.3rem; }
+.tip { border-left: 4px solid var(--sulfur); padding: 0.15rem 0 0.15rem 1rem; }
+.chord-head { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+.chord-head h2, .chord-info h2 { font-size: 4.6rem; line-height: 0.9; }
+.fingers { display: grid; gap: 0.35rem; width: 100%; }
+.fingers :is(button, span) { display: flex; align-items: center; gap: 0.8rem; text-align: left; padding: 0.5rem 0.7rem; width: 100%; border-radius: 0.7rem; min-height: 3rem; }
+.fingers i, .hand figcaption i { flex: none; display: grid; place-items: center; width: 1.95rem; height: 1.95rem; border-radius: 50%; color: var(--ink); font-style: normal; font-weight: 800; }
+.fingers li:not(.on) i { opacity: 0.35; }
+.fingers li:not(.on, .now) { color: var(--chalk); }
+.fingers .on:not(.static *) { background: var(--jeans-2); border-radius: 0.7rem; }
+.fingers .now button { outline: 2px dashed var(--chalk); outline-offset: -2px; }
+.rate { display: grid; gap: 0.6rem; padding-top: 0.8rem; border-top: 2px dashed var(--jeans-3); width: 100%; }
+.string-check { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.string-check span { width: 2.9rem; height: 2.9rem; border-radius: 50%; display: grid; place-items: center; background: var(--jeans-0); font-weight: 700; color: var(--chalk); }
+.string-check .now { outline: 3px solid var(--sulfur); color: var(--bone); }
+.string-check .ok { background: var(--green); color: var(--ink); }
+.listening { display: grid; gap: 1rem; width: 100%; justify-items: start; }
+.listening .meter { width: 100%; }
+.listening .meter i { transition: transform 0.06s; background: var(--green); }
+.parts, .options { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.parts button { padding: 0.5rem 1rem; border-radius: 2rem; background: var(--jeans-2); font-weight: 600; min-height: 2.7rem; }
+.parts button:hover { background: var(--jeans-3); }
+.parts [aria-pressed='true'] { background: var(--bone); color: var(--ink); }
+.options { flex-direction: column; width: 100%; }
+.options button { text-align: left; padding: 0.95rem 1.1rem; border-radius: 0.8rem; background: var(--jeans-2); font-weight: 600; font-size: 1.1rem; }
+.options button:hover:not(:disabled) { background: var(--jeans-3); }
+.options button:disabled { opacity: 0.6; }
+.options .right { background: var(--green); color: var(--ink); opacity: 1 !important; }
+.options .wrong { background: var(--blood); color: var(--ink); opacity: 1 !important; }
+.hand { margin: 0; display: grid; justify-items: center; gap: 1rem; }
+.hand svg { width: min(20rem, 70vw); }
+.hand-skin { fill: #e9c9a4; }
+.hand-num { font-weight: 800; font-size: 21px; text-anchor: middle; fill: var(--ink); }
+.hand figcaption { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; justify-content: center; }
+.hand figcaption span { display: flex; align-items: center; gap: 0.5rem; }
+.finish { min-height: calc(100dvh - 4rem); display: grid; place-content: center; justify-items: center; gap: 1.2rem; text-align: center; }
+.finish .row { justify-content: center; }
+.finish-fans { font-size: 1.25rem; }
+
+/* Primeira visita */
+.intro { min-height: calc(100dvh - 2rem); display: grid; grid-template-columns: minmax(18rem, 5fr) 8fr; align-items: center; gap: 1rem; }
+.intro-guitar { grid-column: 2; grid-row: 1; height: min(44rem, 86dvh); margin-right: calc(-1 * clamp(1rem, 3vw, 2.5rem)); background: radial-gradient(55% 60% at 58% 50%, rgb(240 69 58 / 0.28), transparent 72%); }
+.intro-text { grid-column: 1; grid-row: 1; display: grid; gap: 1.2rem; justify-items: start; }
+.intro-text h1 { font-size: clamp(3.2rem, 2rem + 5vw, 6rem); }
+.intro-text p { font-size: 1.2rem; }
+.door { display: grid; gap: 1.1rem; width: 100%; max-width: 26rem; }
+.door p { font-size: 1.05rem; }
+.door-guest { display: grid; gap: 0.5rem; padding-top: 1.1rem; border-top: 2px dashed rgb(217 164 65 / 0.55); }
+.intro-pick { padding-block: 1.5rem 7rem; }
+.pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: 1rem 0.5rem; }
+.pick-grid button { display: grid; justify-items: center; gap: 0.4rem; align-content: start; font-weight: 620; line-height: 1.2; padding: 0.4rem; }
+.intro-pick section { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; }
+.intro-pick .link { justify-self: start; }
+.intro-pick .pick-grid { grid-column: 1 / -1; }
+.intro-go { position: fixed; inset: auto 0 0; padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom)); display: grid; justify-items: center; background: linear-gradient(transparent, var(--jeans-0) 45%); z-index: 4; }

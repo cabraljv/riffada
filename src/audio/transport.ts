@@ -1,15 +1,15 @@
 import type { Chart } from '../music/chart'
-import { segundosEm, tempoEm } from '../music/relogio'
+import { secondsAt, beatAt } from '../music/clock'
 import type { engine } from './engine'
 
 /** O que a banda usa do motor de som. `now` é o relógio de tudo. */
-export type Som = Pick<typeof engine, 'now' | 'start' | 'tone' | 'click' | 'drum' | 'strum' | 'silence'>
+export type Engine = Pick<typeof engine, 'now' | 'start' | 'tone' | 'click' | 'drum' | 'strum' | 'silence'>
 
 /** A gravação que toca junto, vista pela banda. */
-export type Faixa = {
+export type RecordingTrack = {
   /** Toca a partir do segundo `seg` dela, por `dura` segundos dela, quando o relógio do áudio chegar em `at`. */
-  toca: (at: number, seg: number, dura: number) => void
-  cala: () => void
+  play: (at: number, sec: number, duration: number) => void
+  silence: () => void
 }
 
 export type TransportOpts = {
@@ -20,7 +20,7 @@ export type TransportOpts = {
   guide: boolean
   drums: boolean
   click: boolean
-  gravacao?: Faixa
+  recording?: RecordingTrack
   onEnd: () => void
 }
 
@@ -33,46 +33,46 @@ export class Transport {
   private anchorTime = 0
   private anchorBeat = 0
   /** Voltas do loop em que a gravação já foi agendada. */
-  private voltas = 0
+  private laps = 0
   private nextEvent = 0
   private nextStep = 0
   /** De onde esta largada parte. Antes disso é contagem de entrada. */
   from = 0
   playing = false
-  constructor(public o: TransportOpts, private som: Som) {}
+  constructor(public o: TransportOpts, private engine: Engine) {}
 
   /** Segundo da música em cada tempo. A contagem anda sempre no andamento dela, haja o que houver antes da largada. */
-  private seg(beat: number) {
+  private sec(beat: number) {
     const { chart } = this.o
-    return beat < this.from ? segundosEm(chart, this.from) - ((this.from - beat) * 60) / chart.bpm : segundosEm(chart, beat)
+    return beat < this.from ? secondsAt(chart, this.from) - ((this.from - beat) * 60) / chart.bpm : secondsAt(chart, beat)
   }
   /** Quanto dura, em segundos de relógio, o pedaço de música entre dois tempos. */
-  private dura(de: number, ate: number) {
-    return (this.seg(ate) - this.seg(de)) / this.o.speed
+  private duration(from: number, to: number) {
+    return (this.sec(to) - this.sec(from)) / this.o.speed
   }
   /** Tempo atual; antes de `from` durante a contagem de entrada. Não zera ao dar a volta no loop. */
   get beat() {
     if (!this.playing) return this.anchorBeat
     const { chart, speed } = this.o
-    const s = this.seg(this.anchorBeat) + (this.som.now - this.anchorTime) * speed
-    const largada = this.seg(this.from)
-    return s < largada ? this.from - ((largada - s) * chart.bpm) / 60 : tempoEm(chart, s)
+    const s = this.sec(this.anchorBeat) + (this.engine.now - this.anchorTime) * speed
+    const startSec = this.sec(this.from)
+    return s < startSec ? this.from - ((startSec - s) * chart.bpm) / 60 : beatAt(chart, s)
   }
   timeOf(beat: number) {
-    return this.anchorTime + this.dura(this.anchorBeat, beat)
+    return this.anchorTime + this.duration(this.anchorBeat, beat)
   }
 
   play(from = 0) {
-    this.som.start()
-    this.som.tone = this.o.chart.tone
+    this.engine.start()
+    this.engine.tone = this.o.chart.tone
     this.from = from
     this.anchorBeat = from - this.o.chart.meter
-    this.anchorTime = this.som.now + 0.12
+    this.anchorTime = this.engine.now + 0.12
     this.nextStep = Math.round(this.anchorBeat * 4)
     this.nextEvent = this.indexAt(from)
     this.playing = true
-    this.voltas = 0
-    this.grava(from)
+    this.laps = 0
+    this.scheduleRecording(from)
     this.timer = setInterval(() => this.tick(), 25)
     this.tick()
   }
@@ -80,23 +80,23 @@ export class Transport {
     if (this.playing) this.anchorBeat = Math.max(0, this.beat)
     this.playing = false
     clearInterval(this.timer)
-    this.som.silence()
-    this.o.gravacao?.cala()
+    this.engine.silence()
+    this.o.recording?.silence()
   }
   /** Agenda a gravação dali até o fim da volta. */
-  private grava(de: number) {
-    const { chart, gravacao } = this.o
-    if (!gravacao || !chart.marcas) return
-    const volta = Math.floor(de / chart.beats)
-    const seg = segundosEm(chart, de - volta * chart.beats)
+  private scheduleRecording(from: number) {
+    const { chart, recording } = this.o
+    if (!recording || !chart.beatTimes) return
+    const lap = Math.floor(from / chart.beats)
+    const sec = secondsAt(chart, from - lap * chart.beats)
     // Do começo, o que a gravação tem antes do primeiro compasso soa por baixo da contagem.
-    const antes = de ? 0 : Math.max(0, Math.min(seg, (chart.meter * 60) / chart.bpm))
-    gravacao.toca(this.timeOf(de) - antes / this.o.speed, seg - antes, chart.marcas[chart.beats] - seg + antes)
+    const before = from ? 0 : Math.max(0, Math.min(sec, (chart.meter * 60) / chart.bpm))
+    recording.play(this.timeOf(from) - before / this.o.speed, sec - before, chart.beatTimes[chart.beats] - sec + before)
   }
   setSpeed(speed: number) {
     if (this.playing) {
       this.anchorBeat = this.beat
-      this.anchorTime = this.som.now
+      this.anchorTime = this.engine.now
     }
     this.o.speed = speed
   }
@@ -110,19 +110,19 @@ export class Transport {
 
   private tick() {
     const { chart, loop, guide, drums, click } = this.o
-    const horizon = this.som.now + 0.14
+    const horizon = this.engine.now + 0.14
     for (;;) {
       const at = this.timeOf(this.nextStep / 4)
       if (at > horizon) break
       const beat = this.nextStep / 4
       const inBar = ((this.nextStep % (chart.meter * 4)) + chart.meter * 4) % (chart.meter * 4)
       const over = !loop && beat >= chart.beats
-      if (at >= this.som.now - 0.05 && !over) {
+      if (at >= this.engine.now - 0.05 && !over) {
         if (beat < this.from) {
-          if (inBar % 4 === 0) this.som.click(at, inBar === 0)
+          if (inBar % 4 === 0) this.engine.click(at, inBar === 0)
         } else {
-          if (drums) this.som.drum(chart.drums, inBar, at)
-          if (click && inBar % 4 === 0) this.som.click(at, inBar === 0)
+          if (drums) this.engine.drum(chart.drums, inBar, at)
+          if (click && inBar % 4 === 0) this.engine.click(at, inBar === 0)
         }
       }
       this.nextStep++
@@ -133,12 +133,12 @@ export class Transport {
       const e = chart.events[this.nextEvent % chart.events.length]
       const at = this.timeOf(lap * chart.beats + e.beat)
       if (at > horizon) break
-      if (guide && at >= this.som.now - 0.05) {
-        this.som.strum(chart.soa ? e.notes.map((n) => ({ ...n, fret: n.fret + chart.soa![n.string] })) : e.notes, { at, stroke: e.stroke, dur: this.dura(e.beat, e.beat + e.dur) * 0.96, tech: e.tech, spread: e.stroke ? 0.011 : 0.002 })
+      if (guide && at >= this.engine.now - 0.05) {
+        this.engine.strum(chart.offsets ? e.notes.map((n) => ({ ...n, fret: n.fret + chart.offsets![n.string] })) : e.notes, { at, stroke: e.stroke, dur: this.duration(e.beat, e.beat + e.dur) * 0.96, tech: e.tech, spread: e.stroke ? 0.011 : 0.002 })
       }
       this.nextEvent++
     }
-    if (loop && this.timeOf((this.voltas + 1) * chart.beats) < horizon + 0.2) this.grava(++this.voltas * chart.beats)
+    if (loop && this.timeOf((this.laps + 1) * chart.beats) < horizon + 0.2) this.scheduleRecording(++this.laps * chart.beats)
     if (!loop && this.beat >= chart.beats + 0.5) {
       this.stop()
       this.anchorBeat = 0

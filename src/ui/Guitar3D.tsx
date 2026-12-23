@@ -13,7 +13,7 @@ import { useLatest, useReducedMotion } from './hooks'
 export type GuitarHandle = {
   strum: (notes: Pick<Note, 'string' | 'fret'>[], sound?: boolean) => void
   /** Mostra em vermelho a corda, e a casa se der para saber, que soou por engano. */
-  erra: (corda: number, casa: number | null) => void
+  markMiss: (string: number, fret: number | null) => void
 }
 
 export function chordMarks(name: string, only?: number): Marks {
@@ -42,7 +42,7 @@ type Props = {
   views?: boolean
   guitar?: string
   /** Corda que a pessoa deve tocar agora: acende e ganha número. */
-  corda?: number
+  string?: number
   /** Deixa o dedo tocar as cordas para cima e para baixo sem rolar a página. */
   hold?: boolean
   onTap?: (string: number, fret: number) => void
@@ -50,18 +50,18 @@ type Props = {
   label: string
 }
 
-const VIEWS: { spot: Spot; nome: string }[] = [
-  { spot: 'mao', nome: 'Casas' },
-  { spot: 'olhos', nome: 'Meus olhos' },
-  { spot: 'inteira', nome: 'Inteira' },
+const VIEWS: { spot: Spot; name: string }[] = [
+  { spot: 'hand', name: 'Casas' },
+  { spot: 'eyes', name: 'Meus olhos' },
+  { spot: 'whole', name: 'Inteira' },
 ]
 
-export function Guitar3D({ marks, spot = 'mao', frets, guides = true, views = false, guitar, corda, hold = false, onTap, ref, label }: Props) {
+export function Guitar3D({ marks, spot = 'hand', frets, guides = true, views = false, guitar, string, hold = false, onTap, ref, label }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [scene, setScene] = useState<GuitarScene | null>(null)
   const reduced = useReducedMotion()
-  const left = useStore((s) => s.canhoto)
-  const owned = useStore((s) => s.guitarra)
+  const left = useStore((s) => s.leftHanded)
+  const owned = useStore((s) => s.guitar)
   const [view, setView] = useState<Spot | null>(null)
   const [broken, setBroken] = useState(false)
   const tap = useLatest(onTap)
@@ -100,13 +100,13 @@ export function Guitar3D({ marks, spot = 'mao', frets, guides = true, views = fa
   useEffect(() => scene?.setLeftHanded(left), [left, scene])
   useEffect(() => scene?.setGuides(guides), [guides, scene])
   useEffect(() => scene?.setMarks(marks ?? { notes: [] }), [marks, scene])
-  useEffect(() => scene?.pede(corda ?? null), [corda, scene])
+  useEffect(() => scene?.askString(string ?? null), [string, scene])
   useEffect(() => setView(null), [spot])
   const [a, b] = frets ?? [0, 0]
   useEffect(() => scene?.focus(view ?? spot, a ? [a, b] : undefined), [view, spot, a, b, scene, left])
 
   useImperativeHandle(ref, () => ({
-    erra: (corda, casa) => scene?.erra(corda, casa),
+    markMiss: (string, fret) => scene?.markMiss(string, fret),
     strum: (notes, sound = false) => {
       if (sound) engine.strum(notes)
       notes.forEach((n, i) => setTimeout(() => scene?.pluck(n.string, n.fret), i * 11))
@@ -121,12 +121,12 @@ export function Guitar3D({ marks, spot = 'mao', frets, guides = true, views = fa
         <div className="guitar3d-views" role="group" aria-label="Câmera">
           {VIEWS.map((v) => (
             <button key={v.spot} aria-pressed={(view ?? spot) === v.spot} onClick={() => setView(v.spot)}>
-              {v.nome}
+              {v.name}
             </button>
           ))}
         </div>
       )}
-      {views && !broken && <span className="guitar3d-hint"><Glyph name="girar" size={18} /> Arraste para girar, toque nas cordas para ouvir</span>}
+      {views && !broken && <span className="guitar3d-hint"><Glyph name="rotate" size={18} /> Arraste para girar, toque nas cordas para ouvir</span>}
     </div>
   )
 }

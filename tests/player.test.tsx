@@ -5,24 +5,24 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /** O relógio do áudio anda junto com o relógio de mentira do Vitest. */
-const som = vi.hoisted(() => ({ zero: 0, volume: [] as number[], latency: 0 }))
+const sound = vi.hoisted(() => ({ zero: 0, volume: [] as number[], latency: 0 }))
 vi.mock('../src/audio/engine', async (real) => ({
   ...(await real<object>()),
   engine: new Proxy({}, {
-    get: (_, k) => (k === 'now' ? (Date.now() - som.zero) / 1000 : k === 'latency' ? som.latency : k === 'setDrumVolume' ? (v: number) => void som.volume.push(v) : () => {}),
+    get: (_, k) => (k === 'now' ? (Date.now() - sound.zero) / 1000 : k === 'latency' ? sound.latency : k === 'setDrumVolume' ? (v: number) => void sound.volume.push(v) : () => {}),
     set: () => true,
   }),
 }))
-const cheia = vi.hoisted(() => ({ pedidos: 0 }))
-vi.mock('../src/ui/telaCheia', () => ({ entraTelaCheia: () => void cheia.pedidos++ }))
+const isFullscreen = vi.hoisted(() => ({ requests: 0 }))
+vi.mock('../src/ui/fullscreen', () => ({ enterFullscreen: () => void isFullscreen.requests++ }))
 
 import { mic, type MicFrame } from '../src/audio/mic'
-import type { Evento } from '../src/log/eventos'
+import type { LogEvent } from '../src/log/events'
 import { log } from '../src/log/log'
 import { chordChart, type Chart } from '../src/music/chart'
 import { EMPTY } from '../src/state/progress'
 import { useStore } from '../src/state/store'
-import type { Mode } from '../src/tipos/modo'
+import type { Mode } from '../src/types/mode'
 import { usePlayer } from '../src/ui/usePlayer'
 
 /**
@@ -31,272 +31,272 @@ import { usePlayer } from '../src/ui/usePlayer'
  */
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 // A 0,8 da velocidade, que é como o player abre, um tempo dura um segundo.
-const chart = chordChart('Em|G|D|C', 'baixo4', { bpm: 75 })
-const LARGADA = 4.12
-const caixa = document.createElement('div')
-document.body.append(caixa)
-let raiz: ReturnType<typeof createRoot>
+const chart = chordChart('Em|G|D|C', 'down4', { bpm: 75 })
+const COUNT_IN = 4.12
+const box = document.createElement('div')
+document.body.append(box)
+let rootMidi: ReturnType<typeof createRoot>
 let p: ReturnType<typeof usePlayer>
-let eventos: Evento[] = []
-let mostrados: number[] = []
-const guitarra = { strum: vi.fn(), erra: vi.fn() }
-const espia = (x: typeof p) => {
+let events: LogEvent[] = []
+let shown: number[] = []
+const guitar = { strum: vi.fn(), markMiss: vi.fn() }
+const spy = (x: typeof p) => {
   p = x
-  ;(p.hud.guitar as { current: unknown }).current = guitarra
+  ;(p.hud.guitar as { current: unknown }).current = guitar
 }
-function Tela({ c, ...o }: { c: Chart } & Parameters<typeof usePlayer>[1]) {
-  espia(usePlayer(c, o))
+function TestScreen({ c, ...o }: { c: Chart } & Parameters<typeof usePlayer>[1]) {
+  spy(usePlayer(c, o))
   return <button>botão</button>
 }
-const abre = async (avaliar: Mode, o: Parameters<typeof usePlayer>[1] = {}, c = chart) => {
-  useStore.getState().restore({ ...EMPTY, comecou: true, avaliar })
-  await act(async () => raiz.render(<Tela c={c} onEvent={(i) => mostrados.push(i)} {...o} />))
+const open = async (judging: Mode, o: Parameters<typeof usePlayer>[1] = {}, c = chart) => {
+  useStore.getState().restore({ ...EMPTY, started: true, judging })
+  await act(async () => rootMidi.render(<TestScreen c={c} onEvent={(i) => shown.push(i)} {...o} />))
 }
-const comeca = () => act(async () => { await p.start() })
-const anda = (s: number) => act(async () => void vi.advanceTimersByTime(s * 1000))
+const begin = () => act(async () => { await p.start() })
+const advance = (s: number) => act(async () => void vi.advanceTimersByTime(s * 1000))
 /** Diz se o app tomou a tecla para si. */
-const tecla = async (tipo: 'keydown' | 'keyup' = 'keydown', alvo: Element = document.body) => {
-  const e = new KeyboardEvent(tipo, { code: 'Space', bubbles: true, cancelable: true })
-  await act(async () => void alvo.dispatchEvent(e))
+const key = async (type: 'keydown' | 'keyup' = 'keydown', target: Element = document.body) => {
+  const e = new KeyboardEvent(type, { code: 'Space', bubbles: true, cancelable: true })
+  await act(async () => void target.dispatchEvent(e))
   return e.defaultPrevented
 }
-const tipos = () => eventos.map((e) => e.tipo)
-const de = <T extends Evento['tipo']>(t: T) => eventos.filter((e): e is Extract<Evento, { tipo: T }> => e.tipo === t)
+const types = () => events.map((e) => e.type)
+const eventsOf = <T extends LogEvent['type']>(t: T) => events.filter((e): e is Extract<LogEvent, { type: T }> => e.type === t)
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame'], now: 1e12 })
-  Object.assign(som, { zero: Date.now(), volume: [], latency: 0 })
-  cheia.pedidos = 0
-  eventos = []
-  mostrados = []
-  guitarra.strum.mockClear()
-  guitarra.erra.mockClear()
-  vi.spyOn(log, 'ev').mockImplementation((e) => void eventos.push(e))
-  raiz = createRoot(caixa)
+  Object.assign(sound, { zero: Date.now(), volume: [], latency: 0 })
+  isFullscreen.requests = 0
+  events = []
+  shown = []
+  guitar.strum.mockClear()
+  guitar.markMiss.mockClear()
+  vi.spyOn(log, 'add').mockImplementation((e) => void events.push(e))
+  rootMidi = createRoot(box)
 })
 afterEach(async () => {
-  await act(async () => raiz.unmount())
+  await act(async () => rootMidi.unmount())
   vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
 describe('uma volta', () => {
   it('batendo no ritmo: conta, acompanha, avalia e registra', async () => {
-    await abre('toque')
-    await comeca()
-    expect([p.hud.playing, p.hud.count, cheia.pedidos]).toEqual([true, 0, 1])
-    await anda(1)
+    await open('tap')
+    await begin()
+    expect([p.hud.playing, p.hud.count, isFullscreen.requests]).toEqual([true, 0, 1])
+    await advance(1)
     expect([p.hud.count, p.hud.marks.notes.length > 0]).toEqual([1, true])
-    await anda(LARGADA - 1)
+    await advance(COUNT_IN - 1)
     act(() => p.tap())
-    await anda(0.05)
+    await advance(0.05)
     expect(p.hud.count).toBe(0)
-    expect(p.hud.tally).toMatchObject({ otimo: 1, erro: 0 })
+    expect(p.hud.tally).toMatchObject({ perfect: 1, miss: 0 })
     expect(p.hud.crowd).toBeCloseTo(0.55)
-    expect(mostrados).toEqual([0])
-    expect(guitarra.strum).toHaveBeenLastCalledWith(chart.events[0].notes)
-    await anda(1.05)
+    expect(shown).toEqual([0])
+    expect(guitar.strum).toHaveBeenLastCalledWith(chart.events[0].notes)
+    await advance(1.05)
     act(() => p.tap())
-    await anda(1.2)
-    expect(p.hud.respostas.slice(0, 3).map((o) => o?.v)).toEqual(['otimo', 'bom', 'erro'])
-    expect(mostrados).toEqual([0, 1, 2])
-    await anda(20)
+    await advance(1.2)
+    expect(p.hud.answers.slice(0, 3).map((o) => o?.v)).toEqual(['perfect', 'good', 'miss'])
+    expect(shown).toEqual([0, 1, 2])
+    await advance(20)
     expect(p.hud.playing).toBe(false)
-    expect(p.result).toMatchObject({ mudo: false, puladas: 0, spot: { from: 1, to: 3 } })
+    expect(p.result).toMatchObject({ silent: false, skipped: 0, spot: { from: 1, to: 3 } })
     expect(p.result!.score).toBeCloseTo(1.7 / 16)
-    expect(tipos()).toEqual(['tentativa', ...Array(16).fill('nota'), 'fim'])
-    expect(de('tentativa')[0]).toMatchObject({ tid: p.last, modo: 'toque', bpm: 75, velocidade: 0.8, compassos: 4, eventos: 16, repetir: false, guia: true, bateria: true, clique: false, entrada: '', cabo: false })
-    expect(de('nota')[1]).toMatchObject({ i: 1, tempo: 1, compasso: 0, v: 'bom', motivo: 'atrasado', bpm: 60, modo: 'toque', ouvindo: true, alvo: { acorde: 'Em' }, anterior: 'Em' })
-    expect(de('fim')[0]).toMatchObject({ completa: true, otimo: 1, bom: 1, erro: 14, sequencia: 2, ms: 20_625 })
+    expect(types()).toEqual(['attempt', ...Array(16).fill('note'), 'end'])
+    expect(eventsOf('attempt')[0]).toMatchObject({ tid: p.last, mode: 'tap', bpm: 75, speed: 0.8, bars: 4, events: 16, loop: false, guide: true, drums: true, click: false, input: '', cable: false })
+    expect(eventsOf('note')[1]).toMatchObject({ i: 1, beat: 1, bar: 0, v: 'good', reason: 'late', bpm: 60, mode: 'tap', listening: true, target: { chord: 'Em' }, previous: 'Em' })
+    expect(eventsOf('end')[0]).toMatchObject({ complete: true, perfect: 1, good: 1, miss: 14, streak: 2, ms: 20_625 })
   })
   it('sem nenhuma batida a volta não vale', async () => {
-    await abre('toque')
-    await comeca()
-    await anda(25)
-    expect(p.result).toMatchObject({ mudo: true })
-    expect(de('fim')[0].nota).toBeNull()
+    await open('tap')
+    await begin()
+    await advance(25)
+    expect(p.result).toMatchObject({ silent: true })
+    expect(eventsOf('end')[0].score).toBeNull()
   })
   it('só tocar: não dá nota, e em loop não acaba sozinho', async () => {
-    await abre('livre')
-    await comeca()
-    await anda(25)
-    expect(p.result).toEqual({ score: null, spot: null, mudo: false, puladas: 0 })
+    await open('free')
+    await begin()
+    await advance(25)
+    expect(p.result).toEqual({ score: null, spot: null, silent: false, skipped: 0 })
     act(() => p.hud.c.setLoop(true))
-    await comeca()
+    await begin()
     expect(p.result).toBeNull()
-    await anda(40)
+    await advance(40)
     expect(p.hud.playing).toBe(true)
     await act(async () => p.stop())
     expect(p.hud.playing).toBe(false)
     expect(p.result).toEqual({ score: null, spot: null })
-    expect(de('fim').map((f) => f.completa)).toEqual([true, false])
+    expect(eventsOf('end').map((f) => f.complete)).toEqual([true, false])
   })
   it('o atraso aprendido numa volta vale na próxima, no mesmo modo', async () => {
-    await abre('toque')
-    const volta = async () => {
-      await comeca()
-      await anda(LARGADA + 0.1)
+    await open('tap')
+    const comeBack = async () => {
+      await begin()
+      await advance(COUNT_IN + 0.1)
       for (let i = 0; i < 16; i++) {
         act(() => p.tap())
-        await anda(1)
+        await advance(1)
       }
-      await anda(2)
-      return de('nota').splice(-16)[0].v
+      await advance(2)
+      return eventsOf('note').splice(-16)[0].v
     }
-    expect([await volta(), await volta()]).toEqual(['bom', 'otimo'])
+    expect([await comeBack(), await comeBack()]).toEqual(['good', 'perfect'])
   })
   it('um pedaço da música registra o compasso da música inteira', async () => {
-    await abre('toque', { trecho: [8, 12] })
-    await comeca()
-    await anda(LARGADA + 5.1)
-    expect(de('tentativa')[0].trecho).toEqual([8, 12])
-    expect(de('nota').map((n) => n.compasso)).toEqual([8, 8, 8, 8, 9])
+    await open('tap', { section: [8, 12] })
+    await begin()
+    await advance(COUNT_IN + 5.1)
+    expect(eventsOf('attempt')[0].section).toEqual([8, 12])
+    expect(eventsOf('note').map((n) => n.bar)).toEqual([8, 8, 8, 8, 9])
   })
 })
 
-describe('parar', () => {
+describe('stop', () => {
   it('no meio volta ao começo e registra que não terminou, uma vez só', async () => {
-    await abre('toque')
-    await comeca()
-    await anda(LARGADA + 2)
+    await open('tap')
+    await begin()
+    await advance(COUNT_IN + 2)
     await act(async () => p.hud.c.toggle())
     expect([p.hud.playing, p.hud.count, p.hud.frame.last, p.hud.outcome.last]).toEqual([false, 0, [0, 0], [-1, null]])
     expect(p.result).toBeNull()
     await act(async () => p.stop())
-    expect(de('fim').map((f) => f.completa)).toEqual([false])
+    expect(eventsOf('end').map((f) => f.complete)).toEqual([false])
   })
   it('sair da tela, trocar de música ou esconder a aba também para', async () => {
-    await abre('livre')
-    await comeca()
-    await abre('livre', {}, chordChart('Am|C', 'baixo4', { bpm: 75 }))
-    expect([p.hud.playing, de('fim').length]).toEqual([false, 1])
-    await comeca()
+    await open('free')
+    await begin()
+    await open('free', {}, chordChart('Am|C', 'down4', { bpm: 75 }))
+    expect([p.hud.playing, eventsOf('end').length]).toEqual([false, 1])
+    await begin()
     vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
     await act(async () => void document.dispatchEvent(new Event('visibilitychange')))
-    expect([p.hud.playing, de('fim').length]).toEqual([false, 2])
-    await comeca()
-    await act(async () => raiz.render(null))
-    expect(de('fim').length).toBe(3)
+    expect([p.hud.playing, eventsOf('end').length]).toEqual([false, 2])
+    await begin()
+    await act(async () => rootMidi.render(null))
+    expect(eventsOf('end').length).toBe(3)
   })
 })
 
 describe('ir para outro ponto', () => {
   it('parada, larga dali; tocando, larga de novo e não conta o que pulou', async () => {
-    await abre('toque')
-    act(() => p.hud.vai(8))
-    expect([p.hud.frame.last, mostrados.at(-1)]).toEqual([[8, 0], 8])
-    await comeca()
-    await anda(LARGADA)
+    await open('tap')
+    act(() => p.hud.seek(8))
+    expect([p.hud.frame.last, shown.at(-1)]).toEqual([[8, 0], 8])
+    await begin()
+    await advance(COUNT_IN)
     act(() => p.tap())
-    await anda(0.05)
-    expect(p.hud.respostas.findIndex(Boolean)).toBe(8)
-    act(() => p.hud.vai(12))
-    expect(p.hud.tally).toMatchObject({ otimo: 1, erro: 0 })
-    await anda(1)
+    await advance(0.05)
+    expect(p.hud.answers.findIndex(Boolean)).toBe(8)
+    act(() => p.hud.seek(12))
+    expect(p.hud.tally).toMatchObject({ perfect: 1, miss: 0 })
+    await advance(1)
     expect([p.hud.count, p.hud.frame.last?.[1]]).toEqual([1, 12])
-    await anda(12)
-    expect(p.result?.puladas).toBe(11)
+    await advance(12)
+    expect(p.result?.skipped).toBe(11)
   })
   it('parar no meio volta para onde largou', async () => {
-    await abre('livre')
-    act(() => p.hud.vai(8))
-    await comeca()
-    await anda(LARGADA + 2)
+    await open('free')
+    act(() => p.hud.seek(8))
+    await begin()
+    await advance(COUNT_IN + 2)
     await act(async () => p.hud.c.toggle())
     expect(p.hud.frame.last).toEqual([8, 0])
   })
 })
 
 describe('entrada de áudio', () => {
-  const escuta = () => {
-    const x = { quadro: null as ((f: MicFrame) => void) | null, perda: () => {}, fechou: 0 }
-    vi.spyOn(mic, 'listen').mockImplementation(async (f, perda) => {
-      x.quadro = f
-      x.perda = perda!
-      return () => void x.fechou++
+  const ear = () => {
+    const x = { onFrame: null as ((f: MicFrame) => void) | null, onLost: () => {}, closed: 0 }
+    vi.spyOn(mic, 'listen').mockImplementation(async (f, onLost) => {
+      x.onFrame = f
+      x.onLost = onLost!
+      return () => void x.closed++
     })
     return x
   }
   it('cabo solto no meio: para, avisa e fecha a entrada', async () => {
-    const x = escuta()
-    await abre('mic')
-    await comeca()
-    expect([p.hud.playing, som.volume.at(-1), de('tentativa')[0].guia]).toEqual([true, 0.4, false])
-    await act(async () => x.perda())
-    expect([p.hud.playing, x.fechou, som.volume.at(-1)]).toEqual([false, 1, 0.75])
+    const x = ear()
+    await open('mic')
+    await begin()
+    expect([p.hud.playing, sound.volume.at(-1), eventsOf('attempt')[0].guide]).toEqual([true, 0.4, false])
+    await act(async () => x.onLost())
+    expect([p.hud.playing, x.closed, sound.volume.at(-1)]).toEqual([false, 1, 0.75])
     expect(p.error).toContain('desconectada')
-    await comeca()
+    await begin()
     expect(p.error).toBe('')
   })
   it('pelo cabo a guia toca junto e a banda não baixa', async () => {
-    escuta()
-    await abre('mic')
-    act(() => useStore.setState({ cabo: true, entrada: { id: 'x', nome: 'Linha' } }))
-    await comeca()
-    expect([som.volume.at(-1), de('tentativa')[0]]).toMatchObject([0.75, { guia: true, cabo: true, entrada: 'Linha' }])
+    ear()
+    await open('mic')
+    act(() => useStore.setState({ cable: true, input: { id: 'x', name: 'Linha' } }))
+    await begin()
+    expect([sound.volume.at(-1), eventsOf('attempt')[0]]).toMatchObject([0.75, { guide: true, cable: true, input: 'Linha' }])
   })
   it('entrada que não abre: sem cabo segue sem avaliar, com cabo para e mantém a escolha', async () => {
     vi.spyOn(mic, 'listen').mockRejectedValue(new DOMException('', 'NotAllowedError'))
-    await abre('mic')
-    await comeca()
-    expect([p.hud.playing, p.hud.c.mode, de('tentativa')[0].modo]).toEqual([true, 'livre', 'livre'])
+    await open('mic')
+    await begin()
+    expect([p.hud.playing, p.hud.c.mode, eventsOf('attempt')[0].mode]).toEqual([true, 'free', 'free'])
     expect(p.error).toContain('bloqueou')
-    await abre('mic')
+    await open('mic')
     await act(async () => p.stop())
-    act(() => useStore.setState({ cabo: true, avaliar: 'mic' }))
-    await comeca()
-    expect([p.hud.playing, p.hud.c.mode, de('tentativa').length]).toEqual([false, 'mic', 1])
+    act(() => useStore.setState({ cable: true, judging: 'mic' }))
+    await begin()
+    expect([p.hud.playing, p.hud.c.mode, eventsOf('attempt').length]).toEqual([false, 'mic', 1])
   })
   it('desistir enquanto o navegador pede permissão não deixa a entrada aberta nem começa', async () => {
-    let libera: (fecha: () => void) => void
-    vi.spyOn(mic, 'listen').mockReturnValue(new Promise((r) => (libera = r)))
-    await abre('mic')
-    let fim: Promise<void>
-    act(() => void (fim = p.start()))
+    let releaseInput: (close: () => void) => void
+    vi.spyOn(mic, 'listen').mockReturnValue(new Promise((r) => (releaseInput = r)))
+    await open('mic')
+    let end: Promise<void>
+    act(() => void (end = p.start()))
     await act(async () => p.stop())
-    const fecha = vi.fn()
+    const close = vi.fn()
     await act(async () => {
-      libera!(fecha)
-      await fim
+      releaseInput!(close)
+      await end
     })
-    expect(fecha).toHaveBeenCalledOnce()
-    expect([p.hud.playing, tipos(), cheia.pedidos]).toEqual([false, [], 0])
+    expect(close).toHaveBeenCalledOnce()
+    expect([p.hud.playing, types(), isFullscreen.requests]).toEqual([false, [], 0])
   })
 })
 
 describe('barra de espaço', () => {
   it('começa e para; num botão em foco, não faz nada', async () => {
-    await abre('livre')
-    expect(await tecla('keydown', caixa.querySelector('button')!)).toBe(false)
+    await open('free')
+    expect(await key('keydown', box.querySelector('button')!)).toBe(false)
     expect(p.hud.playing).toBe(false)
-    expect(await tecla()).toBe(true)
+    expect(await key()).toBe(true)
     expect(p.hud.playing).toBe(true)
-    expect(await tecla()).toBe(true)
+    expect(await key()).toBe(true)
     expect(p.hud.playing).toBe(false)
   })
   it('batendo no ritmo é sempre batida, mesmo com um botão em foco', async () => {
-    await abre('toque')
-    await comeca()
-    await anda(LARGADA)
-    expect(await tecla('keydown', caixa.querySelector('button')!)).toBe(true)
-    expect(await tecla('keyup')).toBe(true)
-    expect([p.hud.playing, p.hud.tally.otimo]).toEqual([true, 1])
+    await open('tap')
+    await begin()
+    await advance(COUNT_IN)
+    expect(await key('keydown', box.querySelector('button')!)).toBe(true)
+    expect(await key('keyup')).toBe(true)
+    expect([p.hud.playing, p.hud.tally.perfect]).toEqual([true, 1])
   })
   it('quem controla as voltas decide o que ela faz com a música parada', async () => {
     const onPlay = vi.fn()
-    await abre('livre', { onPlay })
-    await tecla()
+    await open('free', { onPlay })
+    await key()
     expect([onPlay.mock.calls.length, p.hud.playing]).toEqual([1, false])
   })
 })
 
 it('mudar velocidade e interruptores vale na hora', async () => {
-  await abre('livre')
-  await comeca()
-  await anda(LARGADA + 0.05)
+  await open('free')
+  await begin()
+  await advance(COUNT_IN + 0.05)
   act(() => p.hud.c.step(1))
   act(() => p.hud.c.step(1))
   expect(p.hud.c.speed).toBe(1)
-  await anda(4)
+  await advance(4)
   expect(p.hud.frame.last![0]).toBeCloseTo(5.05, 1)
 })

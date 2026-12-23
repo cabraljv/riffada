@@ -1,11 +1,11 @@
-import { CLASSICOS } from './classicos'
-import { INTERNACIONAIS } from './internacionais'
-import { NACIONAIS } from './nacionais'
-import type { Song } from './tipos'
-import { TRADICIONAIS } from './tradicionais'
+import { CLASSICS } from './classics'
+import { INTERNATIONAL } from './international'
+import { BRAZILIAN } from './brazilian'
+import type { Song } from './types'
+import { TRADITIONAL } from './traditional'
 
 export type { Song }
 
 /** O id fica guardado no histórico das pessoas: nunca mude um que já existe. */
-export const SONGS: Song[] = [...CLASSICOS, ...TRADICIONAIS, ...INTERNACIONAIS, ...NACIONAIS]
+export const SONGS: Song[] = [...CLASSICS, ...TRADITIONAL, ...INTERNATIONAL, ...BRAZILIAN]
 export const songById = (id: string) => SONGS.find((s) => s.id === id)

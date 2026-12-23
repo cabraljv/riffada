@@ -1,0 +1,50 @@
+/* Computador primeiro: em tela grande tudo cresce junto, e quem toca fica com a tela inteira. */
+@media (min-width: 1500px) {
+  html { font-size: clamp(16px, min(0.8vw, 1.46vh), 30px); }
+  .content { max-width: 96rem; }
+  .bare { max-width: 100rem; }
+}
+.top { display: flex; align-items: center; gap: 1.6rem; }
+.top .status { flex: 1; }
+.top:has(+ main .listener) > .input-button { display: none; }
+.nav-fullscreen { margin: 0.6rem auto 0; }
+.nav-version { text-align: center; color: var(--chalk); font-weight: 620; font-size: 0.95rem; }
+@media (max-width: 719px) { .nav-fullscreen, .nav-version, .top > .input-button { display: none; } }
+
+@media (min-width: 900px) {
+  .chord-stage { height: min(34rem, 62dvh); }
+  /* Tela de tocar: sem menu, sem margem. O botão de voltar leva de volta. */
+  .shell:has(.stage-view, .tuner) { grid-template-columns: minmax(0, 1fr); }
+  .shell:has(.stage-view, .tuner) :is(.nav, .top) { display: none; }
+  .content:has(.stage-view) { max-width: none; padding: 0 1rem 0.6rem; }
+  .bare:has(.stage-view) { max-width: none; padding: 0 1rem 0.6rem; }
+  .page:has(.stage-view) { gap: 0.7rem; padding-top: 0.7rem; }
+  .page:has(.stage-view) .tool-head { min-height: 3.6rem; }
+  .page:has(.stage-view) .tool-head h1 { font-size: 2.2rem; }
+  .page:has(.stage-view) .tool-head > div { gap: 0; }
+  /* A altura da pista conta com uma linha só aqui: duas empurram os controles para fora da tela. */
+  .page:has(.stage-view) .tool-head p { max-width: none; }
+
+  .player { --height: calc(100dvh - 6rem); position: relative; }
+  .page:has(> .segmented) .player { --height: calc(100dvh - 9.8rem); }
+  .lesson-play .player { --height: calc(100dvh - 12rem); }
+  .player > .stage-view { height: var(--height); min-height: 30rem; }
+  .player > .segmented { position: absolute; top: 0.8rem; left: 0.8rem; z-index: 2; background: rgb(12 14 26 / 0.86); }
+  .player > .piece { position: absolute; top: 4.6rem; left: 0.8rem; z-index: 2; padding: 0.2rem 1rem; border-radius: 0.75rem; background: rgb(12 14 26 / 0.86); }
+  .player > .player-result { position: absolute; inset: 0 0 auto; height: max(var(--height), 30rem); z-index: 3; border-radius: 1.3rem; align-content: center; justify-items: center; text-align: center; padding: 2rem; background: rgb(8 9 17 / 0.84); }
+  .player-result h3 { font-size: clamp(2.6rem, 5vw, 5rem); }
+  .player-result > p { font-size: 1.25rem; }
+  .player-result .row { justify-content: center; }
+
+  .player.playing > .stage-view { position: fixed; inset: 0; height: auto; z-index: 20; border-radius: 0; }
+  .player.playing > .piece { display: none; }
+  .player.playing > .tap-pad { position: fixed; inset: auto 50% 6rem auto; translate: 50% 0; width: min(46rem, 60vw); min-height: 4.6rem; z-index: 21; background: rgb(60 48 20 / 0.82); }
+  .player.playing > .player-stop { position: fixed; right: 1.4rem; bottom: 6rem; z-index: 21; }
+  .player.playing:has(.timeline) > :is(.tap-pad, .player-stop) { bottom: 9rem; }
+  /* A letra acompanha a banda: fica numa faixa embaixo da pista. */
+  .player.playing:has(> .karaoke) > .stage-view { bottom: 10rem; }
+  .player.playing > .karaoke { position: fixed; inset: auto 0 0; height: 10rem; z-index: 21; margin: 0; padding: 0.8rem 2rem; background: #0c0e1a; overflow: hidden; display: grid; align-content: center; justify-items: center; }
+  .player.playing:has(> .karaoke) > :is(.tap-pad, .player-stop) { bottom: 19rem; }
+
+  .ladder .stage-view { height: calc(100dvh - 17rem); min-height: 26rem; }
+}

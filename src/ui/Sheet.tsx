@@ -16,7 +16,7 @@ export function Sheet({ children, onClose, label }: { children: ReactNode; onClo
   return (
     <dialog ref={ref} className="sheet" aria-label={label} onClick={(e) => e.target === e.currentTarget && ref.current?.close()}>
       <div className="sheet-body">
-        <button className="round sheet-close" onClick={() => ref.current?.close()} aria-label="Fechar"><Glyph name="fechar" /></button>
+        <button className="round sheet-close" onClick={() => ref.current?.close()} aria-label="Fechar"><Glyph name="close" /></button>
         {children}
       </div>
     </dialog>

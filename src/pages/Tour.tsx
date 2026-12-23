@@ -45,13 +45,13 @@ function Road({ stage, next, onOpen }: { stage: Stage; next?: string; onOpen: (l
           <ol>
             {stage.lessons.map((l, i) => {
               const r = done[l.id]
-              const state: PatchState = r?.status ?? (l.id === next ? 'proxima' : 'futura')
+              const state: PatchState = r?.status ?? (l.id === next ? 'next' : 'future')
               return (
                 <li key={l.id} style={{ left: pos[i].x, top: pos[i].y }}>
-                  <button className="road-stop" onClick={() => onOpen(l)} aria-label={`${l.titulo}. ${{ feita: 'Aprendida', sabia: 'Já sabia', proxima: 'Próxima lição', futura: 'Falta aprender' }[state]}`}>
-                    <Patch icon={l.icon} shape={l.patch} color={stage.cor} state={state} size={size} />
-                    <span className="road-name">{l.titulo}</span>
-                    {r?.status === 'feita' ? <Picks n={r.palhetas} size={15} /> : r ? <small>Já sabia</small> : null}
+                  <button className="road-stop" onClick={() => onOpen(l)} aria-label={`${l.title}. ${{ done: 'Aprendida', known: 'Já sabia', next: 'Próxima lição', future: 'Falta aprender' }[state]}`}>
+                    <Patch icon={l.icon} shape={l.patch} color={stage.color} state={state} size={size} />
+                    <span className="road-name">{l.title}</span>
+                    {r?.status === 'done' ? <Picks n={r.picks} size={15} /> : r ? <small>Já sabia</small> : null}
                   </button>
                 </li>
               )
@@ -68,14 +68,14 @@ function LessonSheet({ lesson, onClose }: { lesson: Lesson; onClose: () => void 
   const toggle = useStore((s) => s.toggleKnown)
   const stage = stageOf(lesson.id)
   return (
-    <Sheet onClose={onClose} label={lesson.titulo}>
+    <Sheet onClose={onClose} label={lesson.title}>
       <div className="lesson-sheet">
-        <Patch icon={lesson.icon} shape={lesson.patch} color={stage.cor} state={record?.status ?? 'proxima'} size={132} />
-        <h2>{lesson.titulo}</h2>
-        <p>{lesson.resumo}. Leva uns {lesson.minutos} minutos.</p>
-        {lesson.ensina && <p className="muted">Você sai sabendo {lesson.ensina.join(', ')}.</p>}
-        <button className="btn btn-big" onClick={() => go('licao', lesson.id)}>{record?.status === 'feita' ? 'Refazer lição' : 'Começar lição'}</button>
-        {record?.status !== 'feita' && (
+        <Patch icon={lesson.icon} shape={lesson.patch} color={stage.color} state={record?.status ?? 'next'} size={132} />
+        <h2>{lesson.title}</h2>
+        <p>{lesson.summary}. Leva uns {lesson.minutes} minutos.</p>
+        {lesson.teaches && <p className="muted">Você sai sabendo {lesson.teaches.join(', ')}.</p>}
+        <button className="btn btn-big" onClick={() => go('lesson', lesson.id)}>{record?.status === 'done' ? 'Refazer lição' : 'Começar lição'}</button>
+        {record?.status !== 'done' && (
           <button className="link" onClick={() => { toggle(lesson.id); if (!record) onClose() }}>{record ? 'Desmarcar: ainda não sei isso' : 'Já sei isso'}</button>
         )}
       </div>
@@ -96,22 +96,22 @@ export function Tour() {
           <Guitar3D marks={cover.marks} frets={cover.frets} spot={cover.spot} guides={cover.marks.notes.length > 0} label="Sua guitarra, com os dedos da próxima lição" />
         </div>
         <div className="hero-text">
-          <h1 id="hero-title">{next ? next.titulo : 'Turnê completa'}</h1>
-          <p>{next ? `${next.resumo}. ${next.minutos} minutos.` : 'Você passou por todos os palcos. Agora é manter os acordes sem ferrugem.'}</p>
-          {next ? <a className="btn btn-big" href={href('licao', next.id)}>Começar lição</a> : <a className="btn btn-big" href={href('treino')}>Ir para o treino</a>}
+          <h1 id="hero-title">{next ? next.title : 'Turnê completa'}</h1>
+          <p>{next ? `${next.summary}. ${next.minutes} minutos.` : 'Você passou por todos os palcos. Agora é manter os acordes sem ferrugem.'}</p>
+          {next ? <a className="btn btn-big" href={href('lesson', next.id)}>Começar lição</a> : <a className="btn btn-big" href={href('practice')}>Ir para o treino</a>}
         </div>
       </section>
       <p className="tour-count">{learned} de {LESSONS.length} lições no colete, faltam {LESSONS.length - learned}.</p>
       {STAGES.map((s) => {
         const got = s.lessons.filter((l) => lessons[l.id]).length
         return (
-          <section key={s.id} className="stage" style={{ ['--patch' as string]: s.cor }} aria-labelledby={`palco-${s.id}`}>
+          <section key={s.id} className="stage" style={{ ['--patch' as string]: s.color }} aria-labelledby={`stage-${s.id}`}>
             <header className="stage-head" data-icon-host>
               <Icon name={s.icon} size={148} />
               <div>
-                <h2 id={`palco-${s.id}`}>{s.nome}</h2>
-                <p>{s.objetivo}</p>
-                <p className="muted">{s.publico}. {got === s.lessons.length ? 'Palco conquistado.' : `${got} de ${s.lessons.length} aprendidas.`}</p>
+                <h2 id={`stage-${s.id}`}>{s.name}</h2>
+                <p>{s.objective}</p>
+                <p className="muted">{s.crowd}. {got === s.lessons.length ? 'Palco conquistado.' : `${got} de ${s.lessons.length} aprendidas.`}</p>
               </div>
             </header>
             <Road stage={s} next={next?.id} onOpen={setOpen} />

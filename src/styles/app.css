@@ -1,14 +1,14 @@
 /* Uma folha por área. A ordem importa: base primeiro, ajustes de tela por último. */
 @import './base.css';
-@import './guitarra.css';
-@import './pista.css';
-@import './turne.css';
-@import './treino-geral.css';
-@import './treino.css';
-@import './musicas.css';
-@import './teoria.css';
-@import './colete.css';
-@import './acerto.css';
-@import './afinador.css';
-@import './tela.css';
-@import './responsivo.css';
+@import './guitar.css';
+@import './highway.css';
+@import './tour.css';
+@import './practice-overview.css';
+@import './practice.css';
+@import './songs.css';
+@import './theory.css';
+@import './vest.css';
+@import './hit-party.css';
+@import './tuner.css';
+@import './fullscreen.css';
+@import './responsive.css';

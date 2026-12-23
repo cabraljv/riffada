@@ -1,4 +1,4 @@
-import type { ImportedSong } from '../tipos/salvo'
+import type { ImportedSong } from '../types/save'
 
 /** Favorito que lê a cifra aberta no Cifra Club e abre aqui, já preenchida. */
 export const bookmarklet = () => {
@@ -10,7 +10,7 @@ export function readShared(raw?: string): Partial<ImportedSong> {
   try {
     const d = JSON.parse(raw) as Record<string, unknown>
     const text = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '')
-    return { titulo: text(d.t, 120), artista: text(d.a, 120), texto: text(d.x, 200_000) }
+    return { title: text(d.t, 120), artist: text(d.a, 120), text: text(d.x, 200_000) }
   } catch {
     return {}
   }

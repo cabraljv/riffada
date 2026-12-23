@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import type { Handle } from '../three/icon-renderer'
-import type { IconName } from '../tipos/icone'
+import type { IconName } from '../types/icon'
 import { useLatest, useReducedMotion } from './hooks'
 
 const renderer = () => import('../three/icon-renderer')
