@@ -95,6 +95,16 @@ export const EXERCICIOS: Exercicio[] = [
     chart: chordChart('G5|C5|A5|G5', 'baixo8', { bpm: 160, drums: 'punk', tone: 'metal' }),
   }),
   escada({
+    id: 'acentos', grupo: 'direita', nome: 'Acentos no abafado', icon: 'pedal', inicio: 60, meta: 130, ouve: 140, depois: 'riff-acentos',
+    resumo: 'Três, três, dois: abre um, abafa o resto', dica: 'A palma não sai da ponte. No acento ela só alivia, e volta na nota seguinte.',
+    chart: riff('6:0+5:2:1+4:2:2 6:0. 6:0. 6:0+5:2:1+4:2:2 6:0. 6:0. 6:0+5:2:1+4:2:2 6:0.', { bpm: 130, repeat: 4, drums: 'metal' }),
+  }),
+  escada({
+    id: 'dedilhado', grupo: 'direita', nome: 'Dedilhado', icon: 'fone', inicio: 50, meta: 110, ouve: 120, depois: 'dedilhado',
+    resumo: 'Am, C, G e Em, corda por corda', dica: 'Monte o acorde inteiro antes da primeira nota e deixe tudo soar junto.',
+    chart: riff('5:0 4:2:2 3:2:3 2:1:1 1:0 2:1:1 3:2:3 4:2:2 5:3:3 4:2:2 3:0 2:1:1 1:0 2:1:1 3:0 4:2:2 6:3:2 4:0 3:0 2:0 1:3:3 2:0 3:0 4:0 6:0 4:2:3 3:0 2:0 1:0 2:0 3:0 4:2:3', { bpm: 110, drums: 'lento', tone: 'limpo' }),
+  }),
+  escada({
     id: 'aranha', grupo: 'braco', nome: 'Aranha', icon: 'aranha', inicio: 50, meta: 120, ouve: 150,
     resumo: 'Um dedo por casa, corda por corda', dica: 'Cada dedo fica na corda até o próximo pousar. Devagar e sem nota morta.',
     chart: riff('6:1 6:2 6:3 6:4 5:1 5:2 5:3 5:4 4:1 4:2 4:3 4:4 3:1 3:2 3:3 3:4 2:1 2:2 2:3 2:4 1:1 1:2 1:3 1:4 1:4 1:3 1:2 1:1 2:4 2:3 2:2 2:1', { bpm: 120, drums: 'lento', tone: 'limpo' }),
@@ -103,6 +113,11 @@ export const EXERCICIOS: Exercicio[] = [
     id: 'pentatonica', grupo: 'braco', nome: 'Pentatônica', icon: 'braco', inicio: 60, meta: 140, ouve: 160, depois: 'pentatonica', rotulo: 'Desenho',
     resumo: 'Os cinco desenhos do solo de rock', dica: 'Palheta para baixo e para cima, sempre. Domine um desenho antes de ir para o vizinho.',
     variantes: CAIXAS.map((c, i) => ({ id: String(i + 1), nome: `Desenho ${i + 1}`, chart: caixa(c) })),
+  }),
+  escada({
+    id: 'ligados', grupo: 'braco', nome: 'Ligados', icon: 'cabo', inicio: 50, meta: 120, ouve: 130, depois: 'ligados',
+    resumo: 'Martele subindo, puxe descendo', dica: 'Só a primeira nota de cada corda leva palheta. As duas têm que sair com o mesmo volume.',
+    chart: riff('6:5 6:8h 5:5 5:7h 4:5 4:7h 3:5 3:7h 2:5 2:8h 1:5 1:8h 1:8 1:5p 2:8 2:5p 3:7 3:5p 4:7 4:5p 5:7 5:5p 6:8 6:5p', { bpm: 120, pos: 5, drums: 'lento', tone: 'crunch' }),
   }),
   {
     id: 'notas', tipo: 'notas', grupo: 'braco', nome: 'Caça-notas', icon: 'diapasao', minutos: 2, depois: 'mapa',
@@ -119,6 +134,11 @@ export const EXERCICIOS: Exercicio[] = [
     id: 'montanha', grupo: 'riffs', nome: 'Rei da Montanha', icon: 'chifres', inicio: 60, meta: 150, ouve: 160, depois: 'show-teatro',
     resumo: 'A frase de Grieg, em versão metal', dica: 'Decore a frase cantando. A mão corre atrás do que a cabeça já ouve.',
     chart: riff('6:0 6:2 6:3 5:0 5:2 6:3 5:2*1 5:1 6:2 5:1*1 5:0 6:1 5:0*1 6:0 6:2 6:3 5:0 5:2 6:3 5:2 4:2 4:0 5:2 6:3 5:2 4:0*2', { bpm: 150, drums: 'metal' }),
+  }),
+  escada({
+    id: 'motor-blues', grupo: 'riffs', nome: 'Motor do blues', icon: 'bar', inicio: 60, meta: 140, ouve: 150, depois: 'blues',
+    resumo: 'Duas cordas, casa 2 e casa 4', dica: 'O indicador não sai da casa 2. Só o anelar trabalha, e ele pousa de leve.',
+    chart: riff([[5, 4], [4, 3], [5, 4], [6, 5]].map(([a, b]) => { const x = `${a}:0+${b}:2:1`; const y = `${a}:0+${b}:4:3`; return `${x} ${x} ${y} ${y} ${x} ${x} ${y} ${y}` }).join(' '), { bpm: 140, tone: 'crunch' }),
   }),
   {
     id: 'batida', tipo: 'banda', grupo: 'riffs', nome: 'Batida com a banda', icon: 'bateria', minutos: 4,

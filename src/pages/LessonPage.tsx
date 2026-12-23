@@ -162,7 +162,7 @@ function StepBody({ step, onDone }: { step: Step; onDone: Done }) {
 }
 
 function Finish({ lesson, reward }: { lesson: Lesson; reward: Reward }) {
-  const next = nextLessonAfter(lesson.id)
+  const next = nextLessonAfter(lesson.id, useStore((s) => s.lessons))
   const stage = stageOf(lesson.id)
   return (
     <div className="finish">
