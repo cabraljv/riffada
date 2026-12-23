@@ -1,40 +1,40 @@
 import type { Chart } from '../music/chart'
-import type { IconName } from '../tipos/icone'
+import type { IconName } from '../types/icon'
 
-export type PatchShape = 'circulo' | 'escudo' | 'losango' | 'palheta' | 'caixao' | 'hexagono' | 'faixa'
+export type PatchShape = 'circle' | 'shield' | 'diamond' | 'pick' | 'coffin' | 'hexagon' | 'banner'
 
-export type Spot = 'capa' | 'inteira' | 'corpo' | 'braco' | 'mao' | 'cabeca' | 'captadores' | 'ponte' | 'botoes' | 'olhos'
+export type Spot = 'cover' | 'whole' | 'body' | 'neck' | 'hand' | 'head' | 'pickups' | 'bridge' | 'knobs' | 'eyes'
 
 export type Step =
-  | { t: 'ler'; titulo: string; texto: string[]; dica?: string; foco?: Spot; acorde?: string; marcas?: string }
-  | { t: 'partes' }
-  | { t: 'mao' }
-  | { t: 'afinar' }
-  | { t: 'ache'; alvos: { string: number; fret: number }[] }
-  | { t: 'quiz'; pergunta: string; opcoes: string[]; certa: number; explica: string; acorde?: string }
-  | { t: 'acorde'; acorde: string; dicas: string[] }
-  | { t: 'troca'; acordes: [string, string]; segundos: number; meta: number; dica: string }
-  | { t: 'tocar'; titulo: string; texto: string; chart: Chart; vezes?: number }
+  | { t: 'read'; title: string; text: string[]; tip?: string; focus?: Spot; chord?: string; marks?: string }
+  | { t: 'parts' }
+  | { t: 'hand' }
+  | { t: 'tune' }
+  | { t: 'find'; targets: { string: number; fret: number }[] }
+  | { t: 'quiz'; question: string; options: string[]; answer: number; explain: string; chord?: string }
+  | { t: 'chord'; chord: string; tips: string[] }
+  | { t: 'change'; chords: [string, string]; seconds: number; goal: number; tip: string }
+  | { t: 'play'; title: string; text: string; chart: Chart; times?: number }
 
 export type Lesson = {
   id: string
-  titulo: string
-  resumo: string
+  title: string
+  summary: string
   icon: IconName
   patch: PatchShape
-  minutos: number
+  minutes: number
   /** Acordes que passam a contar como conhecidos ao concluir. */
-  ensina?: string[]
+  teaches?: string[]
   show?: boolean
   steps: Step[]
 }
 
 export type Stage = {
   id: string
-  nome: string
-  objetivo: string
-  publico: string
+  name: string
+  objective: string
+  crowd: string
   icon: IconName
-  cor: string
+  color: string
   lessons: Lesson[]
 }

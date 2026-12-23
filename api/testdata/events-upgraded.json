@@ -1,0 +1,616 @@
+[
+ {
+  "type": "session",
+  "device": {
+   "width": 1920,
+   "height": 1000,
+   "touch": false,
+   "language": "pt-BR",
+   "timeZone": "America/Sao_Paulo",
+   "app": true
+  },
+  "eid": "evento-0000",
+  "version": 2,
+  "t": 1797318001000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus"
+  }
+ },
+ {
+  "type": "screen",
+  "route": [
+   "practice",
+   "cards",
+   "focus"
+  ],
+  "ms": 5000,
+  "eid": "evento-0001",
+  "version": 2,
+  "t": 1797318002000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus",
+   "lesson": "g",
+   "step": 1,
+   "key": "change:C>Fmaj7"
+  }
+ },
+ {
+  "type": "screen",
+  "route": [
+   "songs",
+   "new"
+  ],
+  "ms": 100,
+  "eid": "evento-0002",
+  "version": 2,
+  "t": 1797318003000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus",
+   "exercise": "notes",
+   "variant": "low"
+  }
+ },
+ {
+  "type": "attempt",
+  "tid": "tentativa-1",
+  "style": "chords",
+  "mode": "mic",
+  "bpm": 100,
+  "speed": 0.8,
+  "bars": 4,
+  "events": 16,
+  "section": [
+   2,
+   4
+  ],
+  "loop": false,
+  "guide": true,
+  "drums": true,
+  "click": false,
+  "input": "Cube Baby",
+  "cable": true,
+  "latency": 0.02,
+  "eid": "evento-0003",
+  "version": 2,
+  "t": 1797318004000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus",
+   "version": "easy",
+   "shift": -1,
+   "capo": 2
+  }
+ },
+ {
+  "type": "note",
+  "tid": "tentativa-1",
+  "i": 0,
+  "beat": 0,
+  "bar": 0,
+  "target": {
+   "chord": "Fmaj7",
+   "notes": [
+    {
+     "string": 2,
+     "fret": 3,
+     "finger": 3
+    }
+   ],
+   "stroke": "d"
+  },
+  "previous": "C",
+  "v": "perfect",
+  "offset": 12,
+  "bpm": 80,
+  "mode": "mic",
+  "listening": true,
+  "eid": "evento-0004",
+  "version": 2,
+  "t": 1797318005000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus"
+  }
+ },
+ {
+  "type": "note",
+  "tid": "tentativa-1",
+  "i": 1,
+  "beat": 0,
+  "bar": 0,
+  "target": {
+   "chord": "Fmaj7",
+   "notes": []
+  },
+  "previous": "C",
+  "v": "miss",
+  "offset": 12,
+  "bpm": 80,
+  "mode": "mic",
+  "listening": true,
+  "reason": "note",
+  "heard": "F",
+  "eid": "evento-0005",
+  "version": 2,
+  "t": 1797318006000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus",
+   "lesson": "g",
+   "step": 1,
+   "key": "change:C>Fmaj7"
+  }
+ },
+ {
+  "type": "note",
+  "tid": "tentativa-1",
+  "i": 2,
+  "beat": 0,
+  "bar": 0,
+  "target": {
+   "chord": "Fmaj7",
+   "notes": [
+    {
+     "string": 2,
+     "fret": 3,
+     "finger": 3
+    }
+   ],
+   "stroke": "d"
+  },
+  "previous": "C",
+  "v": "good",
+  "offset": 12,
+  "bpm": 80,
+  "mode": "mic",
+  "listening": true,
+  "reason": "partial",
+  "slip": {
+   "string": 3,
+   "how": "muted"
+  },
+  "eid": "evento-0006",
+  "version": 2,
+  "t": 1797318007000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus",
+   "exercise": "notes",
+   "variant": "low"
+  }
+ },
+ {
+  "type": "note",
+  "tid": "tentativa-1",
+  "i": 3,
+  "beat": 0,
+  "bar": 0,
+  "target": {
+   "chord": "Fmaj7",
+   "notes": [
+    {
+     "string": 2,
+     "fret": 3,
+     "finger": 3
+    }
+   ],
+   "stroke": "d"
+  },
+  "previous": "C",
+  "v": "good",
+  "offset": 120,
+  "bpm": 80,
+  "mode": "mic",
+  "listening": true,
+  "reason": "late",
+  "eid": "evento-0007",
+  "version": 2,
+  "t": 1797318008000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus",
+   "version": "easy",
+   "shift": -1,
+   "capo": 2
+  }
+ },
+ {
+  "type": "note",
+  "tid": "tentativa-1",
+  "i": 4,
+  "beat": 0,
+  "bar": 0,
+  "target": {
+   "chord": "Fmaj7",
+   "notes": [
+    {
+     "string": 2,
+     "fret": 3,
+     "finger": 3
+    }
+   ],
+   "stroke": "d"
+  },
+  "v": "miss",
+  "bpm": 80,
+  "mode": "mic",
+  "listening": true,
+  "reason": "silence",
+  "eid": "evento-0008",
+  "version": 2,
+  "t": 1797318009000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus"
+  }
+ },
+ {
+  "type": "note",
+  "tid": "tentativa-1",
+  "i": 5,
+  "beat": 0,
+  "bar": 0,
+  "target": {
+   "notes": [
+    {
+     "string": 0,
+     "fret": 3,
+     "finger": 2
+    }
+   ],
+   "technique": "pm"
+  },
+  "v": "good",
+  "offset": -90,
+  "bpm": 80,
+  "mode": "mic",
+  "listening": true,
+  "reason": "early",
+  "eid": "evento-0009",
+  "version": 2,
+  "t": 1797318010000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus",
+   "lesson": "g",
+   "step": 1,
+   "key": "change:C>Fmaj7"
+  }
+ },
+ {
+  "type": "end",
+  "tid": "tentativa-1",
+  "complete": true,
+  "score": 0.75,
+  "perfect": 1,
+  "good": 3,
+  "miss": 2,
+  "streak": 2,
+  "ms": 9000,
+  "eid": "evento-0010",
+  "version": 2,
+  "t": 1797318011000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus",
+   "exercise": "notes",
+   "variant": "low"
+  }
+ },
+ {
+  "type": "self-rating",
+  "tid": "tentativa-1",
+  "target": "play",
+  "score": 0.7,
+  "eid": "evento-0011",
+  "version": 2,
+  "t": 1797318012000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus",
+   "version": "easy",
+   "shift": -1,
+   "capo": 2
+  }
+ },
+ {
+  "type": "self-rating",
+  "target": "chord:Fmaj7",
+  "score": 1,
+  "eid": "evento-0012",
+  "version": 2,
+  "t": 1797318013000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus"
+  }
+ },
+ {
+  "type": "self-rating",
+  "tid": "x",
+  "target": "lap",
+  "score": 0,
+  "eid": "evento-0013",
+  "version": 2,
+  "t": 1797318014000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus",
+   "lesson": "g",
+   "step": 1,
+   "key": "change:C>Fmaj7"
+  }
+ },
+ {
+  "type": "chord",
+  "chord": "Fmaj7",
+  "how": "heard",
+  "ok": false,
+  "string": 4,
+  "heard": "Fm",
+  "ms": 900,
+  "eid": "evento-0014",
+  "version": 2,
+  "t": 1797318015000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus",
+   "exercise": "notes",
+   "variant": "low"
+  }
+ },
+ {
+  "type": "chord",
+  "chord": "Em",
+  "how": "self-rated",
+  "ok": true,
+  "skipped": true,
+  "ms": 0,
+  "eid": "evento-0015",
+  "version": 2,
+  "t": 1797318016000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus",
+   "version": "easy",
+   "shift": -1,
+   "capo": 2
+  }
+ },
+ {
+  "type": "fretboard",
+  "string": 6,
+  "note": "G",
+  "fret": 3,
+  "how": "screen",
+  "ok": false,
+  "heard": "F",
+  "ms": 700,
+  "eid": "evento-0016",
+  "version": 2,
+  "t": 1797318017000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus"
+  }
+ },
+ {
+  "type": "exercise",
+  "id": "cards",
+  "variant": "memory",
+  "value": 20,
+  "unit": "min",
+  "judgedBy": "mic",
+  "right": 20,
+  "total": 24,
+  "detail": {
+   "chords": 6
+  },
+  "eid": "evento-0017",
+  "version": 2,
+  "t": 1797318018000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus",
+   "lesson": "g",
+   "step": 1,
+   "key": "change:C>Fmaj7"
+  }
+ },
+ {
+  "type": "exercise",
+  "id": "spider",
+  "value": 90,
+  "unit": "bpm",
+  "judgedBy": "free",
+  "eid": "evento-0018",
+  "version": 2,
+  "t": 1797318019000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus",
+   "exercise": "notes",
+   "variant": "low"
+  }
+ },
+ {
+  "type": "change",
+  "from": "C",
+  "to": "Fmaj7",
+  "how": "heard",
+  "changes": 20,
+  "seconds": 60,
+  "gaps": [
+   900,
+   1000
+  ],
+  "eid": "evento-0019",
+  "version": 2,
+  "t": 1797318020000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus",
+   "version": "easy",
+   "shift": -1,
+   "capo": 2
+  }
+ },
+ {
+  "type": "lesson",
+  "id": "meet-guitar",
+  "stage": "started",
+  "eid": "evento-0020",
+  "version": 2,
+  "t": 1797318021000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus"
+  }
+ },
+ {
+  "type": "lesson",
+  "id": "em",
+  "stage": "step",
+  "step": 1,
+  "key": "chord:Em",
+  "score": 1,
+  "eid": "evento-0021",
+  "version": 2,
+  "t": 1797318022000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus",
+   "lesson": "g",
+   "step": 1,
+   "key": "change:C>Fmaj7"
+  }
+ },
+ {
+  "type": "lesson",
+  "id": "em",
+  "stage": "left",
+  "step": 0,
+  "key": "read:O acorde do metal",
+  "ms": 12,
+  "eid": "evento-0022",
+  "version": 2,
+  "t": 1797318023000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus",
+   "exercise": "notes",
+   "variant": "low"
+  }
+ },
+ {
+  "type": "lesson",
+  "id": "g",
+  "stage": "finished",
+  "score": 0.9,
+  "ms": 5,
+  "eid": "evento-0023",
+  "version": 2,
+  "t": 1797318024000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus",
+   "version": "easy",
+   "shift": -1,
+   "capo": 2
+  }
+ },
+ {
+  "type": "theory",
+  "lesson": "t-major",
+  "skill": "t-major#recipe",
+  "format": "build",
+  "question": "Monte a receita da escala maior",
+  "right": true,
+  "ms": 4000,
+  "eid": "evento-0024",
+  "version": 2,
+  "t": 1797318025000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus"
+  }
+ },
+ {
+  "type": "theory",
+  "lesson": "t-hear-leaps",
+  "skill": "t-hear-leaps#bigger",
+  "format": "choice",
+  "question": "?",
+  "right": false,
+  "ms": 40,
+  "eid": "evento-0025",
+  "version": 2,
+  "t": 1797318026000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus",
+   "lesson": "g",
+   "step": 1,
+   "key": "change:C>Fmaj7"
+  }
+ },
+ {
+  "type": "song",
+  "action": "arrangement",
+  "id": "silent-night",
+  "arrangement": "easy",
+  "shift": -2,
+  "chords": [
+   "Em",
+   "F7M"
+  ],
+  "eid": "evento-0026",
+  "version": 2,
+  "t": 1797318027000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus",
+   "exercise": "notes",
+   "variant": "low"
+  }
+ },
+ {
+  "type": "song",
+  "action": "added",
+  "id": "abc",
+  "title": "Minha",
+  "artist": "Eu",
+  "chords": [
+   "C"
+  ],
+  "eid": "evento-0027",
+  "version": 2,
+  "t": 1797318028000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus",
+   "version": "easy",
+   "shift": -1,
+   "capo": 2
+  }
+ },
+ {
+  "type": "tool",
+  "name": "metronome",
+  "ms": 9000,
+  "data": {
+   "bpm": 80,
+   "beats": 4
+  },
+  "eid": "evento-0028",
+  "version": 2,
+  "t": 1797318029000,
+  "sid": "sessao-0001",
+  "where": {
+   "route": "practice/cards/focus"
+  }
+ }
+]

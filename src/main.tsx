@@ -2,9 +2,12 @@ import '@fontsource-variable/grenze-gotisch'
 import '@fontsource-variable/sofia-sans'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { trazerDoEnderecoAntigo } from './mudanca'
+import { bringFromOldAddress } from './old-address'
 import './styles/app.css'
+import { takeOldData } from './take-old-data'
 
-await trazerDoEnderecoAntigo().catch(() => {})
-const [{ App }, { Protecao }] = await Promise.all([import('./App'), import('./ui/Protecao')])
-createRoot(document.getElementById('root')!).render(<StrictMode><Protecao><App /></Protecao></StrictMode>)
+// A failure here leaves the old copy where it was, to be tried again next time.
+await takeOldData().catch((e: unknown) => console.error('Could not move the old data', e))
+await bringFromOldAddress().catch(() => {})
+const [{ App }, { ErrorBoundary }] = await Promise.all([import('./App'), import('./ui/ErrorBoundary')])
+createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>)

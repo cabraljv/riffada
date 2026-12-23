@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { rng, THEORY } from '../src/data/teoria'
-import { Formula, mathml, Paragrafo, Texto } from '../src/ui/teoria/Formula'
+import { rng, THEORY } from '../src/data/theory'
+import { Formula, mathml, Paragraph, MathText } from '../src/ui/theory/Formula'
 
 const html = (tex: string) => renderToStaticMarkup(<Formula tex={tex} />)
 
@@ -15,24 +15,24 @@ describe('contas das lições', () => {
     expect(html('60\u202f000 - 5')).toContain('<mn>60\u202f000</mn><mo>−</mo><mn>5</mn>')
   })
   it('fórmula quebrada é erro, não texto torto na tela', () => {
-    for (const ruim of [String.raw`\frac{1`, String.raw`\nada`, '2^']) expect(() => mathml(ruim), ruim).toThrow()
+    for (const bad of [String.raw`\frac{1`, String.raw`\nada`, '2^']) expect(() => mathml(bad), bad).toThrow()
   })
   it('toda conta de toda lição é legível, sem cifrão nem barra sobrando', () => {
-    let contas = 0
-    const confere = (t: string, onde: string, bloco: boolean) => {
-      const out = renderToStaticMarkup(bloco ? <Paragrafo>{t}</Paragrafo> : <Texto>{t}</Texto>)
-      expect(out.replace(/<[^>]+>/g, ''), onde).not.toMatch(/[$\\^{}]|undefined|NaN/)
-      contas += out.split('<math').length - 1
+    let formulas = 0
+    const check = (t: string, where: string, blockChord: boolean) => {
+      const out = renderToStaticMarkup(blockChord ? <Paragraph>{t}</Paragraph> : <MathText>{t}</MathText>)
+      expect(out.replace(/<[^>]+>/g, ''), where).not.toMatch(/[$\\^{}]|undefined|NaN/)
+      formulas += out.split('<math').length - 1
     }
     for (const l of THEORY) {
-      l.cartoes.forEach((c) => c.texto.forEach((t) => confere(t, `${l.id}: ${t}`, true)))
-      for (const [k, faz] of Object.entries(l.perguntas)) for (let n = 0; n < 25; n++) {
-        const q = faz(rng(n * 77 + 5))
-        confere(q.explica, `${l.id}#${k}: ${q.explica}`, false)
+      l.cards.forEach((c) => c.text.forEach((t) => check(t, `${l.id}: ${t}`, true)))
+      for (const [k, act] of Object.entries(l.questions)) for (let n = 0; n < 25; n++) {
+        const q = act(rng(n * 77 + 5))
+        check(q.explain, `${l.id}#${k}: ${q.explain}`, false)
         // A pergunta também vai para o histórico: fica em texto puro.
-        expect(q.pergunta, k).not.toMatch(/[$\\]/)
+        expect(q.question, k).not.toMatch(/[$\\]/)
       }
     }
-    expect(contas).toBeGreaterThan(200)
+    expect(formulas).toBeGreaterThan(200)
   })
 })

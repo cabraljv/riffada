@@ -1,11 +1,11 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
-import { gravacoesLocais } from './dev/gravacoes-locais'
+import { localRecordings } from './dev/local-recordings'
 
 export default defineConfig(({ mode }) => ({
   // Caminhos relativos: o build funciona em qualquer pasta (GitHub Pages, homelab, etc).
   base: './',
-  plugins: [react(), gravacoesLocais(loadEnv(mode, '.', 'RIFFADA_').RIFFADA_GRAVACOES)],
+  plugins: [react(), localRecordings(loadEnv(mode, '.', 'RIFFADA_').RIFFADA_GRAVACOES)],
   // Em desenvolvimento, a API roda ao lado: cd api && DATABASE_URL=... PORTA=8088 go run .
   server: {
     proxy: { '/api': 'http://127.0.0.1:8088' },

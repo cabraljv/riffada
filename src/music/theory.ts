@@ -33,8 +33,8 @@ export const INTERVALS: Record<Quality, number[]> = {
 }
 
 const SUFFIX: Record<Quality, string> = {
-  maj: '', m: 'm', '7': '7', m7: 'm7', maj7: '7M', '5': '5', sus4: '4', sus2: '2',
-  add9: '9', '6': '6', m6: 'm6', mM7: 'm7M', dim7: '°', m7b5: 'm7(b5)', aug: '+',
+  maj: '', m: 'm', '7': '7', m7: 'm7', maj7: 'maj7', '5': '5', sus4: 'sus4', sus2: 'sus2',
+  add9: 'add9', '6': '6', m6: 'm6', mM7: 'm(maj7)', dim7: 'dim7', m7b5: 'm7b5', aug: 'aug',
 }
 
 export type Chord = { root: number; quality: Quality; bass: number | null }
@@ -87,13 +87,23 @@ export function chordName(c: Chord): string {
   return c.bass === null || c.bass === c.root ? base : `${base}/${ROOTS[c.bass]}`
 }
 
+/** How chord symbols are written. Brazilian chord sheets say F7M, D4 and B° where the rest of the world says Fmaj7, Dsus4 and Bdim7. */
+export type Notation = 'international' | 'brazilian'
+const BRAZILIAN: Record<string, string> = { maj7: '7M', sus4: '4', sus2: '2', add9: '9', 'm(maj7)': 'm7M', dim7: '°', m7b5: 'm7(b5)', 'm7♭5': 'm7(♭5)', aug: '+' }
+/** A chord name for the person to read. Names copied from someone's chord sheet, like "Bb7(9)", stay as they came. */
+export function chordLabel(name: string, notation: Notation): string {
+  if (notation === 'international') return name
+  const m = /^([A-G][#b♯♭]?)([^/]*)(\/.*)?$/.exec(name)
+  return m ? m[1] + (BRAZILIAN[m[2]] ?? m[2]) + (m[3] ?? '') : name
+}
+
 /** Muda o tom só no nome: "C9(11+)" sobe para "D9(11+)", com tudo que a cifra dizia. */
 export function transposeName(name: string, semis: number): string {
   const c = parseChordName(name)
   if (!c || semis % 12 === 0) return name
   const t = transpose(c, semis)
-  const corpo = name.trim().replace(/\/[A-G][#b♯♭]?$/, '').replace(/^[A-G][#b♯♭]?/, '')
-  return `${ROOTS[t.root]}${corpo}${t.bass === null ? '' : `/${ROOTS[t.bass]}`}`
+  const body = name.trim().replace(/\/[A-G][#b♯♭]?$/, '').replace(/^[A-G][#b♯♭]?/, '')
+  return `${ROOTS[t.root]}${body}${t.bass === null ? '' : `/${ROOTS[t.bass]}`}`
 }
 
 export const transpose = (c: Chord, semis: number): Chord => ({
@@ -106,9 +116,9 @@ export const chordTones = (c: Chord) => INTERVALS[c.quality].map((i) => (c.root 
 
 const SPOKEN_ROOT = ['Dó', 'Dó sustenido', 'Ré', 'Mi bemol', 'Mi', 'Fá', 'Fá sustenido', 'Sol', 'Sol sustenido', 'Lá', 'Si bemol', 'Si']
 /** Nome da nota por extenso, para ler em voz alta. */
-export const notaFalada = (midi: number) => SPOKEN_ROOT[((midi % 12) + 12) % 12]
+export const spokenNote = (midi: number) => SPOKEN_ROOT[((midi % 12) + 12) % 12]
 const SPOKEN_QUALITY: Record<Quality, string> = {
-  maj: 'maior', m: 'menor', '7': 'com sétima', m7: 'menor com sétima', maj7: 'com sétima maior',
+  maj: 'major', m: 'minor', '7': 'com sétima', m7: 'menor com sétima', maj7: 'com sétima maior',
   '5': 'power chord', sus4: 'com quarta', sus2: 'com segunda', add9: 'com nona', '6': 'com sexta', m6: 'menor com sexta', mM7: 'menor com sétima maior',
   dim7: 'diminuto', m7b5: 'meio-diminuto', aug: 'aumentado',
 }

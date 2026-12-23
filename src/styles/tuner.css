@@ -1,0 +1,78 @@
+/* Afinador: palco escuro de tela inteira, e a única cor viva é a corda da vez. */
+.tuner { position: relative; height: calc(100dvh - 5rem); min-height: 26rem; overflow: hidden; background: radial-gradient(55% 60% at 62% 44%, #37346b, transparent 75%), linear-gradient(#0b0d18, #0b0d18 78%, #14121c); }
+:is(.page-tool, .page-song) .tuner { position: fixed; inset: 0; height: auto; z-index: 20; }
+.bare:has(.tuner) { max-width: none; padding: 0 1rem 0.6rem; }
+.lesson .tuner { border-radius: 1.3rem; height: calc(100dvh - 5.6rem); }
+.headstock { position: absolute; inset: 0 0 5rem; }
+.headstock canvas, .headstock > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.headstock > svg { overflow: visible; }
+.headstock text { text-anchor: middle; dominant-baseline: central; user-select: none; -webkit-user-select: none; }
+
+.peg { cursor: pointer; outline: none; }
+.peg-plate { fill: #20263d; stroke: rgb(180 187 208 / 0.45); stroke-width: 3; transition: fill 0.2s; }
+.peg-letter { fill: #d5d9e6; font: 800 54px var(--text-font); transition: fill 0.2s; }
+.peg:hover .peg-plate { fill: #384165; }
+.peg:focus-visible .peg-plate { stroke: var(--sulfur); stroke-width: 7; }
+.peg.turn .peg-plate { fill: var(--color); stroke: #0b0d18; }
+.peg.turn .peg-letter { fill: #0b0d18; }
+/* Corda pronta: verde com selo, igual em todas. A cor da corda fica só para a da vez. */
+.peg.done .peg-plate { fill: #1d6b5e; stroke: var(--green); }
+.peg.done .peg-letter { fill: #fff; }
+.peg.turn.done .peg-plate { fill: var(--green); }
+.peg-ring { fill: none; stroke: #fff; stroke-width: 9; transition: stroke-dasharray 0.09s linear; }
+.peg-pulse { fill: none; stroke: var(--green); stroke-width: 6; transform-box: fill-box; transform-origin: center; animation: tn-pulse 0.7s ease-out both; pointer-events: none; }
+@keyframes tn-pulse { from { opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+.badge { pointer-events: none; }
+.badge circle { fill: var(--green); stroke: #0b0d18; stroke-width: 5; }
+.badge path { fill: none; stroke: #0b0d18; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.badge.missing circle { fill: #0b0d18; stroke: var(--green); stroke-width: 3; stroke-dasharray: 9 7; }
+.badge.missing path { stroke: var(--green); stroke-width: 5; opacity: 0.7; }
+.peg.played .badge circle { animation: thump 0.3s ease-out; transform-box: fill-box; transform-origin: center; }
+
+.fan { transition: transform 0.35s cubic-bezier(0.3, 1.2, 0.5, 1), opacity 0.25s; }
+.fan.out, .bubble.out { opacity: 0; }
+.fan-back { fill: rgb(20 24 40 / 0.9); stroke: rgb(180 187 208 / 0.35); stroke-width: 2; }
+.fan-back.light { fill: rgb(43 50 80 / 0.85); }
+.fan-right { fill: var(--green); opacity: 0.28; transition: opacity 0.15s; }
+.right .fan-right { opacity: 0.95; }
+.fan-tick { stroke: var(--chalk); stroke-width: 3; opacity: 0.75; }
+.fan-tick.zero { stroke: #fff; stroke-width: 6; opacity: 1; }
+.fan-side, .fan-guide { fill: #dfe2ec; }
+.fan-window { fill: #1f2742; transition: fill 0.15s; }
+.right .fan-window, .right .fan-guide { fill: var(--green); }
+.fan-number { fill: #fff; font: 780 40px var(--text-font); font-variant-numeric: tabular-nums; }
+.right .fan-number { fill: #0b0d18; }
+.headstock:not(.sounding) :is(.fan-number, .bubble) { opacity: 0.5; }
+.headstock:not(.sounding) .bubble.out { opacity: 0; }
+.bubble { transition: transform 0.2s ease-out, opacity 0.25s; }
+.bubble > g { transition: transform 0.2s ease-out; }
+.bubble circle { fill: #0b0d18; stroke: var(--color); stroke-width: 6; }
+.right .bubble circle { fill: var(--color); }
+.bubble-letter { fill: var(--color); font: 800 52px var(--text-font); }
+.right .bubble-letter { fill: #0b0d18; }
+.bubble-line { stroke: var(--color); stroke-width: 5; }
+.bubble-arrow { fill: #fff; animation: tn-arrow 0.7s ease-in-out infinite alternate; }
+@keyframes tn-arrow { from { opacity: 0.55; } to { opacity: 1; } }
+
+.tuner-leave { position: absolute; top: 1.2rem; left: 1.2rem; z-index: 2; }
+.tuner-prompt { position: absolute; right: clamp(1rem, 3vw, 3.5rem); bottom: 6.2rem; display: grid; justify-items: end; text-align: right; gap: 0.35rem; pointer-events: none; }
+.tuner-prompt[hidden] { display: none; }
+.tuner-prompt strong { font: 700 clamp(2.2rem, 4.6vw, 5rem)/0.95 var(--title-font); }
+.tuner-prompt span { font-size: clamp(1.05rem, 1.5vw, 1.5rem); font-weight: 560; max-width: 30ch; }
+.tuner-prompt small { color: var(--chalk); display: grid; justify-items: inherit; }
+.tuner-prompt small b { color: var(--bone); font-size: 1.2rem; }
+.tuner-prompt.right strong { color: var(--green); }
+.tuner-bar { position: absolute; inset: auto 0 0; min-height: 5rem; padding: 0.6rem 1.2rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; background: #0c0e1a; }
+.tuner-bar .pill { display: inline-flex; align-items: center; gap: 0.5rem; }
+.tuner-bar .fullscreen-button { margin-left: auto; }
+.tuner-keys { color: var(--chalk); margin-left: 0.6rem; }
+.tuner-keys ~ .fullscreen-button { margin-left: auto; }
+.tuner-notice { position: absolute; inset: 0 0 5rem; display: grid; place-content: center; justify-items: center; text-align: center; gap: 1rem; padding: 1.5rem; background: rgb(8 9 17 / 0.78); z-index: 1; }
+.tuner-notice h2 { font-size: clamp(2.6rem, 6vw, 6rem); }
+.tuner-notice.ready h2 { color: var(--green); animation: thump 0.35s ease-out; }
+.tuner-notice .row { justify-content: center; }
+@media (max-width: 899px) {
+  .tuner-keys { display: none; }
+  .headstock { inset: 3.5rem 0 auto; height: 52%; }
+  .tuner-prompt { left: 1rem; right: 1rem; bottom: 9rem; justify-items: center; text-align: center; }
+}

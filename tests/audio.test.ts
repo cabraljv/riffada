@@ -11,7 +11,7 @@ const mix = (name: string) => {
   return Float32Array.from({ length: 8192 }, (_, i) => parts.reduce((s, p) => s + p[at + i], 0) / 6)
 }
 
-describe('ouvido', () => {
+describe('heard', () => {
   it('corda sintetizada sai afinada e o afinador acerta (±4 centésimos)', () => {
     for (const midi of [40, 45, 50, 55, 59, 64, 69, 76]) {
       const got = detectPitch(pluckSamples(midi, RATE, 1).slice(8000, 16192), RATE)

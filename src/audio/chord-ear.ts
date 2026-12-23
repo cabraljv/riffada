@@ -1,7 +1,7 @@
 import { CHORD_OK, chordMatch, chroma, chromaOf, gained, SNAP, snapshot } from './detect'
 
 type Frame = { samples: Float32Array; rate: number; onset: boolean; at: number }
-export type OuviuAcorde = { ok: true; at: number } | { ok: false; nome: string }
+export type ChordHeard = { ok: true; at: number } | { ok: false; name: string }
 
 /**
  * Confere um acorde por vez. Só responde a uma palhetada nova: a corda que ainda vibra
@@ -20,7 +20,7 @@ export class ChordEar {
     this.born = -1
   }
 
-  feed(f: Frame, want: string, others: string[]): OuviuAcorde | null {
+  feed(f: Frame, want: string, others: string[]): ChordHeard | null {
     if (f.onset) {
       this.born = f.at
       this.before = snapshot(f.samples.subarray(0, f.samples.length - Math.round(f.rate * 0.028)))
@@ -56,6 +56,6 @@ export class ChordEar {
     this.votes.set(best, v)
     if (v < 5) return null
     this.told = true
-    return { ok: false, nome: best }
+    return { ok: false, name: best }
   }
 }

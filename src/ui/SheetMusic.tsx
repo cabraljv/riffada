@@ -1,6 +1,6 @@
 import { memo, useMemo, useState } from 'react'
 import { chordNotes } from '../music/chart'
-import { layoutLine, type Sheet as Parsed, type SheetLine } from '../music/cifra'
+import { layoutLine, type Sheet as Parsed, type SheetLine } from '../music/sheet'
 import { fingerSteps, voicingFor } from '../music/chords'
 import { spokenChord } from '../music/theory'
 import { engine } from '../audio/engine'
@@ -11,7 +11,7 @@ import { Glyph } from './Glyph'
 import { Sheet } from './Sheet'
 
 /** Uma linha de letra com os acordes presos nas sílabas. */
-export const Line = memo(function Line({ line, from, map, now = -1, onChord }: { line: Extract<SheetLine, { kind: 'letra' }>; from: number; map: Record<string, string>; now?: number; onChord?: (c: string) => void }) {
+export const Line = memo(function Line({ line, from, map, now = -1, onChord }: { line: Extract<SheetLine, { kind: 'lyric' }>; from: number; map: Record<string, string>; now?: number; onChord?: (c: string) => void }) {
   const words = useMemo(() => layoutLine(line.text, line.chords, from), [line, from])
   const only = !line.text
   return (
@@ -39,7 +39,7 @@ export function lineStarts(lines: SheetLine[]): number[] {
   let n = 0
   return lines.map((l) => {
     const at = n
-    if (l.kind === 'letra') n += l.chords.length
+    if (l.kind === 'lyric') n += l.chords.length
     return at
   })
 }
@@ -56,8 +56,8 @@ export function ChordPeek({ chord, onClose }: { chord: string; onClose: () => vo
             <ChordDiagram name={chord} width={170} />
             <ul className="fingers static">{fingerSteps(v).map((s) => <li key={s.finger} className="on"><span><i style={{ background: FINGER_COLORS[s.finger] }}>{s.finger}</i>{s.text}</span></li>)}</ul>
             <div className="row">
-              <button className="btn" onClick={() => engine.strum(chordNotes(chord))}><Glyph name="som" /> Ouvir</button>
-              <a className="btn btn-line" href={href('acordes', chord)}>Ver na guitarra 3D</a>
+              <button className="btn" onClick={() => engine.strum(chordNotes(chord))}><Glyph name="sound" /> Ouvir</button>
+              <a className="btn btn-line" href={href('chords', chord)}>Ver na guitarra 3D</a>
             </div>
           </>
         ) : <p>Ainda não tenho o desenho deste acorde.</p>}
@@ -72,12 +72,12 @@ export function SheetMusic({ sheet, map, scale, chords, onTab }: { sheet: Parsed
   const starts = useMemo(() => lineStarts(sheet.lines), [sheet])
   const first = useMemo(() => sheet.lines.map((l, i) => l.kind === 'tab' && sheet.lines.findIndex((x) => x.kind === 'tab' && x.tab === l.tab) === i), [sheet])
   return (
-    <article className="cifra" style={{ fontSize: `${scale}em` }}>
+    <article className="chord-sheet" style={{ fontSize: `${scale}at` }}>
       {sheet.lines.map((l, i) =>
-        l.kind === 'secao' ? <h2 key={i}>{l.text}</h2>
+        l.kind === 'section' ? <h2 key={i}>{l.text}</h2>
         : l.kind === 'tab' ? (
-          <div key={i} className="cifra-tab">
-            {first[i] && <button className="btn btn-line" onClick={() => onTab(l.tab)}><Glyph name="tocar" size={18} /> Tocar esta tablatura</button>}
+          <div key={i} className="chord-sheet-tab">
+            {first[i] && <button className="btn btn-line" onClick={() => onTab(l.tab)}><Glyph name="play" size={18} /> Tocar esta tablatura</button>}
             <pre tabIndex={0}>{(l.pm ? [l.pm, ...l.rows] : l.rows).join('\n')}</pre>
           </div>
         ) : !chords && !l.text ? null : (

@@ -9,10 +9,10 @@ export function roundedPolygon(pts: P[], r: number | number[]): THREE.Shape {
   pts.forEach((p, i) => {
     const a = pts[(i + n - 1) % n]
     const b = pts[(i + 1) % n]
-    const la = Math.hypot(a[0] - p[0], a[1] - p[1])
+    const pa = Math.hypot(a[0] - p[0], a[1] - p[1])
     const lb = Math.hypot(b[0] - p[0], b[1] - p[1])
-    const k = Math.min(Array.isArray(r) ? r[i] : r, la / 2, lb / 2)
-    const s0: P = [p[0] + ((a[0] - p[0]) / la) * k, p[1] + ((a[1] - p[1]) / la) * k]
+    const k = Math.min(Array.isArray(r) ? r[i] : r, pa / 2, lb / 2)
+    const s0: P = [p[0] + ((a[0] - p[0]) / pa) * k, p[1] + ((a[1] - p[1]) / pa) * k]
     const s1: P = [p[0] + ((b[0] - p[0]) / lb) * k, p[1] + ((b[1] - p[1]) / lb) * k]
     if (i === 0) s.moveTo(...s0)
     else s.lineTo(...s0)

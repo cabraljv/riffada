@@ -12,7 +12,7 @@ export function Onboarding() {
   return (
     <div className="page intro-pick">
       <header className="page-head with-icon">
-        <Icon name="colete" size={120} playOnMount />
+        <Icon name="vest" size={120} playOnMount />
         <div>
           <h1>O que você já toca?</h1>
           <p>Marque o que já sai sem pensar. Na dúvida, deixe em branco: dá para mudar depois, em cada lição.</p>
@@ -23,15 +23,15 @@ export function Onboarding() {
         const all = ids.every((i) => known.includes(i))
         return (
           <section key={s.id}>
-            <h2>{s.nome}</h2>
+            <h2>{s.name}</h2>
             <button className="link" onClick={() => setKnown((k) => (all ? k.filter((x) => !ids.includes(x)) : [...new Set([...k, ...ids])]))}>{all ? 'Desmarcar todas' : 'Já sei todas'}</button>
             <div className="pick-grid">
               {s.lessons.map((l) => {
                 const on = known.includes(l.id)
                 return (
                   <button key={l.id} aria-pressed={on} onClick={() => flip(l.id)}>
-                    <Patch icon={l.icon} shape={l.patch} color={s.cor} state={on ? 'feita' : 'futura'} size={84} />
-                    <span>{l.titulo}</span>
+                    <Patch icon={l.icon} shape={l.patch} color={s.color} state={on ? 'done' : 'future'} size={84} />
+                    <span>{l.title}</span>
                   </button>
                 )
               })}

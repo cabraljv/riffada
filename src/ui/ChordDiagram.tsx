@@ -5,7 +5,7 @@ import { useStore } from '../state/store'
 
 /** Diagrama tradicional de acorde, com a mesma cor de dedo do 3D. */
 export function ChordDiagram({ name, voicing, width = 110 }: { name: string; voicing?: Voicing; width?: number }) {
-  const left = useStore((s) => s.canhoto)
+  const left = useStore((s) => s.leftHanded)
   const v = voicing ?? voicingFor(name)
   if (!v) return null
   const top = highestFret(v) <= 4 ? 1 : lowestFret(v)
