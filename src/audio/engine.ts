@@ -1,8 +1,9 @@
 import type { Drums, Note, Technique } from '../music/chart'
 import { midiToFreq, TUNING } from '../music/theory'
-import type { Tone } from '../tipos/som'
+import type { Tone, Volumes } from '../tipos/som'
 import { ampli } from './ampli'
 
+const NORMAL: Volumes = { gravacao: 1, guia: 1, bateria: 1, clique: 1 }
 type Voice = { src: AudioBufferSourceNode; gain: GainNode }
 
 /** Corda dedilhada por Karplus-Strong. Gerada uma vez por nota e guardada. */
@@ -50,8 +51,11 @@ class AudioEngine {
   private drumOut!: GainNode
   private gravOut!: GainNode
   private grav: AudioBufferSourceNode[] = []
-  private gravVol = 0.8
+  private cliqueOut!: GainNode
+  /** Quanto a banda do app e a gravação tocam antes do volume que a pessoa escolheu. */
+  private banda = 0.75
   private abafada = false
+  private volumes = NORMAL
   private inputs!: Record<Tone, GainNode>
   private noise!: AudioBuffer
   private buffers = new Map<number, AudioBuffer>()
@@ -85,11 +89,14 @@ class AudioEngine {
     this.master = new GainNode(ctx, { gain: 0.8 })
     this.master.connect(limiter).connect(ctx.destination)
     this.guitarOut = new GainNode(ctx, { gain: 1 })
-    this.drumOut = new GainNode(ctx, { gain: 0.75 })
+    this.drumOut = new GainNode(ctx)
+    this.cliqueOut = new GainNode(ctx)
+    this.gravOut = new GainNode(ctx)
     this.guitarOut.connect(this.master)
     this.drumOut.connect(this.master)
-    this.gravOut = new GainNode(ctx, { gain: this.gravVol * (this.abafada ? 0.35 : 1) })
+    this.cliqueOut.connect(this.master)
     this.gravOut.connect(this.master)
+    this.aplica()
 
     // Um pouco de sala.
     const ir = ctx.createBuffer(2, ctx.sampleRate * 1.1, ctx.sampleRate)
@@ -221,11 +228,26 @@ class AudioEngine {
     }
   }
 
-  setDrumVolume(v: number) {
-    if (this.ctx) this.drumOut.gain.setTargetAtTime(v, this.ctx.currentTime, 0.02)
+  /**
+   * Os volumes de quem está tocando uma música; sem nada, tudo volta ao normal. A guia sai pelo mesmo caminho das notas
+   * das lições e do afinador, que não podem sumir porque alguém calou a guia.
+   */
+  mistura(v: Volumes = NORMAL) {
+    this.volumes = v
+    this.aplica()
   }
-  setGuitarVolume(v: number) {
-    if (this.ctx) this.guitarOut.gain.setTargetAtTime(v, this.ctx.currentTime, 0.02)
+  private aplica() {
+    if (!this.ctx) return
+    const { gravacao, guia, bateria, clique } = this.volumes
+    const poe = (no: GainNode, v: number) => no.gain.setTargetAtTime(v, this.ctx!.currentTime, 0.02)
+    poe(this.guitarOut, guia)
+    poe(this.drumOut, this.banda * bateria)
+    poe(this.cliqueOut, clique)
+    poe(this.gravOut, 0.8 * (this.abafada ? 0.35 : 1) * gravacao)
+  }
+  setDrumVolume(v: number) {
+    this.banda = v
+    this.aplica()
   }
 
   /**
@@ -249,14 +271,10 @@ class AudioEngine {
     for (const s of this.grav) s.stop()
     this.grav = []
   }
-  setGravacaoVolume(v: number) {
-    this.gravVol = v
-    if (this.ctx) this.gravOut.gain.setTargetAtTime(v * (this.abafada ? 0.35 : 1), this.ctx.currentTime, 0.02)
-  }
   /** No microfone aberto a gravação baixa, para o app não avaliar a banda no lugar da pessoa. */
   abafaGravacao(sim: boolean) {
     this.abafada = sim
-    this.setGravacaoVolume(this.gravVol)
+    this.aplica()
   }
 
   click(at: number, accent: boolean) {
@@ -265,7 +283,7 @@ class AudioEngine {
     const g = new GainNode(ctx, { gain: 0 })
     g.gain.setValueAtTime(accent ? 0.22 : 0.13, at)
     g.gain.exponentialRampToValueAtTime(0.001, at + 0.05)
-    osc.connect(g).connect(this.master)
+    osc.connect(g).connect(this.cliqueOut)
     osc.start(at)
     osc.stop(at + 0.06)
   }

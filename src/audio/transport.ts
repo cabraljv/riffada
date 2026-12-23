@@ -41,15 +41,22 @@ export class Transport {
   playing = false
   constructor(public o: TransportOpts, private som: Som) {}
 
+  /** Segundo da música em cada tempo. A contagem anda sempre no andamento dela, haja o que houver antes da largada. */
+  private seg(beat: number) {
+    const { chart } = this.o
+    return beat < this.from ? segundosEm(chart, this.from) - ((this.from - beat) * 60) / chart.bpm : segundosEm(chart, beat)
+  }
   /** Quanto dura, em segundos de relógio, o pedaço de música entre dois tempos. */
   private dura(de: number, ate: number) {
-    return (segundosEm(this.o.chart, ate) - segundosEm(this.o.chart, de)) / this.o.speed
+    return (this.seg(ate) - this.seg(de)) / this.o.speed
   }
   /** Tempo atual; antes de `from` durante a contagem de entrada. Não zera ao dar a volta no loop. */
   get beat() {
     if (!this.playing) return this.anchorBeat
     const { chart, speed } = this.o
-    return tempoEm(chart, segundosEm(chart, this.anchorBeat) + (this.som.now - this.anchorTime) * speed)
+    const s = this.seg(this.anchorBeat) + (this.som.now - this.anchorTime) * speed
+    const largada = this.seg(this.from)
+    return s < largada ? this.from - ((largada - s) * chart.bpm) / 60 : tempoEm(chart, s)
   }
   timeOf(beat: number) {
     return this.anchorTime + this.dura(this.anchorBeat, beat)
@@ -82,7 +89,9 @@ export class Transport {
     if (!gravacao || !chart.marcas) return
     const volta = Math.floor(de / chart.beats)
     const seg = segundosEm(chart, de - volta * chart.beats)
-    gravacao.toca(this.timeOf(de), seg, chart.marcas[chart.beats] - seg)
+    // Do começo, o que a gravação tem antes do primeiro compasso soa por baixo da contagem.
+    const antes = de ? 0 : Math.max(0, Math.min(seg, (chart.meter * 60) / chart.bpm))
+    gravacao.toca(this.timeOf(de) - antes / this.o.speed, seg - antes, chart.marcas[chart.beats] - seg + antes)
   }
   setSpeed(speed: number) {
     if (this.playing) {
