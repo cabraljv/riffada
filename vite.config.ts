@@ -9,8 +9,9 @@ export default defineConfig(({ mode }) => ({
   // Em desenvolvimento, a API roda ao lado: cd api && DATABASE_URL=... PORTA=8088 go run .
   server: {
     proxy: { '/api': 'http://127.0.0.1:8088' },
-    // Cópias de trabalho de outros ramos: mexer nelas não recarrega esta página
-    watch: { ignored: ['**/.claude/**'] },
+    // Cópias de trabalho de outros ramos: mexer nelas não recarrega esta página. Só as daqui para baixo, porque o
+    // próprio projeto pode ser uma delas.
+    watch: { ignored: [`${import.meta.dirname.replaceAll('\\', '/')}/.claude/**`] },
   },
-  build: { chunkSizeWarningLimit: 1100 },
+  build: { chunkSizeWarningLimit: 1100, rolldownOptions: { input: ['index.html', 'landing/index.html'] } },
 }))
