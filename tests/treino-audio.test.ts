@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ChordEar } from '../src/audio/chord-ear'
 import { Judge, ONSET_BACK } from '../src/audio/judge'
 import { chartDe, EXERCICIOS } from '../src/data/exercicios'
+import { SONGS } from '../src/data/songs'
 import { chordNotes, type Chart } from '../src/music/chart'
 import { LIBRARY } from '../src/music/chords'
 import { foiLimpa } from '../src/music/escada'
@@ -37,6 +38,15 @@ describe('escada pela guitarra', () => {
       expect(foiLimpa(volta(c, e.medida.inicio, (i) => i % 3 === 1), c.events.length), e.nome).toBe(false)
     }
   }, 60_000)
+})
+
+describe('melodias pela guitarra', () => {
+  for (const s of SONGS) if (s.tipo === 'riff') {
+    it(`${s.titulo}: tocar certo no andamento normal é aceito`, () => {
+      const ok = volta(s.chart, s.chart.bpm)
+      expect(ok / s.chart.events.length, `${ok} de ${s.chart.events.length}`).toBeGreaterThanOrEqual(0.95)
+    }, 60_000)
+  }
 })
 
 describe('cartas pela guitarra', () => {
