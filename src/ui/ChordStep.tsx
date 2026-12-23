@@ -1,15 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CHORD_OK, chordMatch, chroma, NoteEar } from '../audio/detect'
-import { engine } from '../audio/engine'
+import { oQueSoou } from '../audio/afinador'
 import { mic, micError } from '../audio/mic'
 import { chordNotes, noteMidi } from '../music/chart'
 import { fingerSteps, voicingFor } from '../music/chords'
+import { posicaoProvavel } from '../music/braco'
 import { noteName, spokenChord } from '../music/theory'
 import { log } from '../log/log'
 import { useStore } from '../state/store'
 import { FINGER_COLORS } from './fingers'
 import { ChordDiagram } from './ChordDiagram'
+import { Dedos } from './Dedos'
 import { Glyph } from './Glyph'
+import { Acerto, useAcerto } from './Acerto'
+import { InputButton } from './InputPicker'
+import { useOuvir } from './treino/rodada'
 import { chordMarks, fretRange, Guitar3D, type GuitarHandle } from './Guitar3D'
 
 /** Monta um acorde dedo por dedo, toca, e confere cada corda pelo microfone. */
@@ -31,6 +36,18 @@ export function ChordStep({ chord, tips, onDone }: { chord: string; tips: string
     const r = fretRange(notes)
     return (r[1] <= 4 ? [1, 4] : r) as [number, number]
   }, [notes])
+  const [ouvir] = useOuvir()
+  const { festa, acertou } = useAcerto()
+  /** Pelo microfone, até quando ignorar o som que o próprio app fez. */
+  const calado = useRef(0)
+  const fim = useRef(0)
+  useEffect(() => () => clearTimeout(fim.current), [])
+  // Dedos no lugar: já dá para tocar de verdade, sem procurar botão.
+  useEffect(() => {
+    if (!full || !ouvir) return
+    setHeard({})
+    setPhase('cordas')
+  }, [full]) // eslint-disable-line react-hooks/exhaustive-deps
   const target = phase === 'cordas' ? notes.find((n) => !heard[n.string]) : undefined
 
   useEffect(() => {
@@ -42,14 +59,23 @@ export function ChordStep({ chord, tips, onDone }: { chord: string; tips: string
     const ear = new NoteEar()
     const t0 = Date.now()
     mic.listen((f) => {
+      if (gone || f.at < calado.current) return
       if (phase === 'cordas') {
         const n = notes.find((x) => !heard[x.string])
         const got = n && ear.feed(f, noteMidi(n))
         if (got) log.ev({ tipo: 'acorde', acorde: chord, como: 'ouvido', ok: got.ok, corda: 6 - n!.string, ...(got.ok ? {} : { soou: noteName(got.midi) }), ms: Date.now() - t0 })
         if (got?.ok) {
           setWrong('')
+          guitar.current?.strum([n!])
+          calado.current = acertou(noteName(noteMidi(n!)), false, Object.keys(heard).length)
           setHeard((h) => ({ ...h, [n!.string]: true }))
-        } else if (got) setWrong(noteName(got.midi))
+        } else if (got) {
+          const som = oQueSoou(f, got.midi)
+          if ((som.midi - noteMidi(n!)) % 12 === 0) return
+          setWrong(noteName(som.midi))
+          const onde = posicaoProvavel(som.midi, n!, som.exata) ?? posicaoProvavel(som.midi, n!)
+          if (onde) guitar.current?.erra(onde.string, onde.fret)
+        }
       }
       if (f.at - last < 0.06) return
       last = f.at
@@ -60,10 +86,12 @@ export function ChordStep({ chord, tips, onDone }: { chord: string; tips: string
         if (good >= 4) {
           gone = true
           stop?.()
-          engine.jingle('acerto')
+          acertou(`${chord}!`)
+          guitar.current?.strum(notes)
           log.ev({ tipo: 'acorde', acorde: chord, como: 'ouvido', ok: true, ms: Date.now() - t0 })
           practiced(chord, true)
-          onDone(1)
+          // Um instante para ver que acertou, antes de a lição seguir.
+          fim.current = window.setTimeout(() => onDone(1), 1100)
         }
       }
     }).then((s) => (gone ? s() : (stop = s)), (e) => {
@@ -90,7 +118,8 @@ export function ChordStep({ chord, tips, onDone }: { chord: string; tips: string
   return (
     <div className="lesson-split">
       <div className="lesson-stage">
-        <Guitar3D ref={guitar} marks={target ? { ...marks, notes: [target], muted: [] , barre: undefined } : marks} frets={frets} views hold label={`Acorde ${spokenChord(chord)} no braço da guitarra`} />
+        <Guitar3D ref={guitar} marks={marks} frets={frets} corda={target?.string} views hold label={`Acorde ${spokenChord(chord)} no braço da guitarra`} />
+        <Acerto festa={festa} />
       </div>
       <div className="lesson-side">
         <header className="chord-head">
@@ -135,6 +164,7 @@ export function ChordStep({ chord, tips, onDone }: { chord: string; tips: string
           </>
         ) : (
           <div className="listening">
+            <Dedos marks={marks} soltas={false} />
             <div className="string-check">
               {notes.map((n) => (
                 <span key={n.string} className={heard[n.string] ? 'ok' : n === target ? 'now' : ''}>
@@ -144,7 +174,11 @@ export function ChordStep({ chord, tips, onDone }: { chord: string; tips: string
             </div>
             <p aria-live="polite">{target ? `${wrong ? `Ouvi ${wrong}, e aqui é ${noteName(noteMidi(target))}. ` : ''}Toque só a ${6 - target.string}ª corda. Se não reconhecer, o som está abafado: ajuste o dedo.` : `Todas soaram. Agora bata o ${chord} inteiro.`}</p>
             <div className="meter"><i style={{ transform: `scaleX(${level})` }} /></div>
-            <button className="btn btn-line" onClick={() => setPhase('montar')}>Parar de ouvir</button>
+            {tips.map((t) => <p key={t} className="tip">{t}</p>)}
+            <div className="row">
+              <InputButton listening trocavel />
+              <button className="btn btn-line" onClick={() => setPhase('montar')}>Avaliar sem ouvir</button>
+            </div>
           </div>
         )}
         {error && <p className="error" role="alert">{error}</p>}

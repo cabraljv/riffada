@@ -105,6 +105,8 @@ export const transpose = (c: Chord, semis: number): Chord => ({
 export const chordTones = (c: Chord) => INTERVALS[c.quality].map((i) => (c.root + i) % 12)
 
 const SPOKEN_ROOT = ['Dó', 'Dó sustenido', 'Ré', 'Mi bemol', 'Mi', 'Fá', 'Fá sustenido', 'Sol', 'Sol sustenido', 'Lá', 'Si bemol', 'Si']
+/** Nome da nota por extenso, para ler em voz alta. */
+export const notaFalada = (midi: number) => SPOKEN_ROOT[((midi % 12) + 12) % 12]
 const SPOKEN_QUALITY: Record<Quality, string> = {
   maj: 'maior', m: 'menor', '7': 'com sétima', m7: 'menor com sétima', maj7: 'com sétima maior',
   '5': 'power chord', sus4: 'com quarta', sus2: 'com segunda', add9: 'com nona', '6': 'com sexta', m6: 'menor com sexta', mM7: 'menor com sétima maior',

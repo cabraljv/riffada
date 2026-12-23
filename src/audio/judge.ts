@@ -1,5 +1,5 @@
 import { noteMidi, uniqueChordNames, type ChartEvent } from '../music/chart'
-import { chordTones, noteName, parseChordName } from '../music/theory'
+import { chordTones, freqToMidi, noteName, NOTES, parseChordName } from '../music/theory'
 import { deslize, type Deslize } from './parcial'
 import { CHORD_OK, chordMatch, chroma, chromaOf, detectPitch, gained, newborn, noteDistance, SNAP, snapshot } from './detect'
 
@@ -41,6 +41,8 @@ export class Judge {
   /** Últimas notas ouvidas, com o horário sem correção. */
   private log: { raw: number; nome: string }[] = []
   private misses = 0
+  /** Notas que ficaram para trás quando a pessoa avançou na linha do tempo: nem certas nem erradas. */
+  private fora = new Set<number>()
   /** Já chegou algum som ou toque? Silêncio desde o começo é cabo solto, não erro. */
   awake = false
   tally: Tally = { ...EMPTY_TALLY }
@@ -68,6 +70,35 @@ export class Judge {
     this.recalibrate()
   }
 
+  private aberta(i: number) {
+    return !this.outcomes[i] && !this.fora.has(i)
+  }
+
+  /**
+   * A música vai continuar a partir do evento `i`. O que vem dali em diante será tocado de novo e perde a resposta
+   * antiga; o que ficou para trás sem resposta foi pulado, não errado.
+   */
+  vai(i: number) {
+    this.heard.forEach((h, k) => k < i && h?.certa && this.settle(k, h.certa))
+    this.heard.fill(undefined)
+    this.log = []
+    this.misses = 0
+    this.fora.clear()
+    for (let k = 0; k < this.events.length; k++) {
+      if (k >= i) this.outcomes[k] = undefined
+      else if (!this.outcomes[k]) this.fora.add(k)
+    }
+    const conta = (f: (o: Outcome) => boolean) => this.outcomes.filter((o) => o && f(o)).length
+    this.tally = {
+      otimo: conta((o) => o.v === 'otimo'), bom: conta((o) => o.v === 'bom'), erro: conta((o) => o.v === 'erro'),
+      parcial: conta((o) => o.motivo === 'parcial'), combo: 0, melhor: this.tally.melhor,
+    }
+  }
+  /** Quantas notas a pessoa pulou e não voltou para tocar. */
+  get puladas() {
+    return this.fora.size
+  }
+
   private timed(off: number): Outcome {
     const late = off > 0 ? 'atrasado' : 'adiantado'
     const ms = Math.round(off * 1000)
@@ -92,7 +123,7 @@ export class Judge {
   tap(at: number) {
     this.awake = true
     const now = at - this.lag
-    const i = this.nearest(now, WINDOW, (k) => !this.outcomes[k])
+    const i = this.nearest(now, WINDOW, (k) => this.aberta(k))
     if (i < 0) return
     this.settle(i, this.timed(now - this.timeOf(i)))
     this.learn(now - this.timeOf(i))
@@ -128,15 +159,24 @@ export class Judge {
   onset(at: number) {
     this.awake = true
     const now = at - this.lag
-    const i = this.nearest(now, REACH, (k) => !this.outcomes[k] && !this.heard[k])
+    const i = this.nearest(now, REACH, (k) => this.aberta(k) && (!this.heard[k] || this.esbarrao(k)))
     if (i < 0) return
     const off = now - this.timeOf(i)
     // Uma palhetada muito perto de um evento já respondido é eco ou nota a mais, não a próxima nota.
     if (Math.abs(off) > WINDOW && this.nearest(now, 0.12, (k) => k !== i) >= 0) return
     // O que soar daqui em diante é desta nota: a errada de antes não pode pegar carona na certa de agora.
-    this.heard.forEach((h, k) => h && !this.outcomes[k] && (h.certa ? this.settle(k, h.certa) : (h.fechada = true)))
+    this.heard.forEach((h, k) => h && k !== i && !this.outcomes[k] && (h.certa ? this.settle(k, h.certa) : (h.fechada = true)))
     this.heard[i] = { off, at: now, raw: at, wrong: new Map(), right: 0, before: null }
     if (Math.abs(off) <= WINDOW) this.learn(off)
+  }
+
+  /**
+   * Som cedo demais que não era a nota pedida: costuma ser o dedo saindo da corda. Ainda dá tempo de a nota
+   * verdadeira chegar, e é ela que vale.
+   */
+  private esbarrao(i: number) {
+    const h = this.heard[i]
+    return !!h && h.off < -WINDOW && !h.certa
   }
 
   /** Som captado agora: confere se a nota ou o acorde esperado está soando. */
@@ -144,7 +184,7 @@ export class Judge {
     const now = at - this.lag
     for (let i = 0; i < this.events.length; i++) {
       const h = this.heard[i]
-      if (this.outcomes[i]) continue
+      if (!this.aberta(i)) continue
       const e = this.events[i]
       if (!h) {
         // Ligados, slide e tapping quase não têm ataque: basta a nota aparecer na hora.
@@ -152,6 +192,13 @@ export class Judge {
         continue
       }
       if (h.fechada) continue
+      if (this.esbarrao(i) && now > this.timeOf(i) + WINDOW) {
+        const [nome, votos] = [...h.wrong].sort((a, b) => b[1] - a[1])[0] ?? ['', 0]
+        if (votos >= 4) {
+          this.settle(i, { v: 'erro', motivo: 'nota', soou: nome, ms: Math.round(h.off * 1000) })
+          continue
+        }
+      }
       // Guarda como estava o som logo antes desta palhetada.
       h.before ??= snapshot(samples.subarray(0, samples.length - Math.round(rate * 0.028)))
       const since = now - h.at
@@ -177,7 +224,11 @@ export class Judge {
       if (++h.right >= 2) h.certa = this.timed(h.off)
       return
     }
-    this.vote(i, h, noteName(n.midi), since > 0.15 ? 4 : 99)
+    // O espectro às vezes dá o nome do harmônico. Com uma nota só soando clara, o período dela não se engana.
+    const p = detectPitch(samples.subarray(samples.length - 3000), rate)
+    const claro = p && p.clarity > 0.93 ? freqToMidi(p.freq) : null
+    if (claro !== null && Math.abs(claro - target) < 0.5) return
+    this.vote(i, h, noteName(claro ?? n.midi), since > 0.15 ? 4 : 99)
   }
 
   private many(i: number, e: ChartEvent, h: Heard, since: number, samples: Float32Array, rate: number) {
@@ -205,7 +256,7 @@ export class Judge {
   private vote(i: number, h: Heard, name: string, need: number) {
     const n = (h.wrong.get(name) ?? 0) + 1
     h.wrong.set(name, n)
-    if (n >= need) this.settle(i, { v: 'erro', motivo: 'nota', soou: name, ms: Math.round(h.off * 1000) })
+    if (n >= need && !this.esbarrao(i)) this.settle(i, { v: 'erro', motivo: 'nota', soou: name, ms: Math.round(h.off * 1000) })
   }
 
   /** Qual acorde desta música soou no lugar do pedido. */
@@ -227,7 +278,7 @@ export class Judge {
   expire(at: number, grace = WINDOW) {
     const now = at - this.lag
     for (let i = 0; i < this.events.length; i++) {
-      if (this.outcomes[i] || now - this.timeOf(i) <= grace) continue
+      if (!this.aberta(i) || now - this.timeOf(i) <= grace) continue
       const h = this.heard[i]
       if (h?.certa) {
         this.settle(i, h.certa)
@@ -284,6 +335,16 @@ export function worstSpot(events: ChartEvent[], outcomes: (Outcome | undefined)[
   return best
 }
 
+/** Se a nota errada fica a até três casas da certa, o mais provável é o dedo na casa vizinha. */
+function casaTocada(o: Outcome, e: ChartEvent): number | null {
+  if (e.notes.length !== 1 || e.chord || !o.soou) return null
+  const pc = NOTES.indexOf(o.soou)
+  if (pc < 0) return null
+  const d = ((pc - (noteMidi(e.notes[0]) % 12) + 18) % 12) - 6
+  const casa = e.notes[0].fret + d
+  return d && Math.abs(d) <= 3 && casa >= 0 ? casa : null
+}
+
 /** Frase curta sobre a nota, para ler de relance enquanto toca. */
 export function explain(o: Outcome, e: ChartEvent, tapping = false): { titulo: string; texto: string } {
   const alvo = e.chord ?? e.notes.map((n) => `${6 - n.string}ª corda${n.fret ? `, casa ${n.fret}` : ' solta'}`)[0]
@@ -295,5 +356,7 @@ export function explain(o: Outcome, e: ChartEvent, tapping = false): { titulo: s
   if (o.motivo === 'adiantado') return { titulo: 'Adiantou', texto: alvo }
   if (o.motivo === 'atrasado') return { titulo: 'Atrasou', texto: alvo }
   if (o.motivo === 'silencio') return { titulo: tapping ? 'Passou' : 'Não ouvi', texto: `Era ${alvo}` }
+  const casa = casaTocada(o, e)
+  if (casa !== null) return { titulo: `Soou ${o.soou}`, texto: casa === 0 ? `Saiu solta, era a casa ${e.notes[0].fret}` : `Saiu a casa ${casa}, era ${e.notes[0].fret ? `a ${e.notes[0].fret}` : 'a corda solta'}` }
   return { titulo: o.soou ? `Soou ${o.soou}` : 'Saiu abafado', texto: `Era ${alvo}${e.notes.length === 1 ? ` (${noteName(noteMidi(e.notes[0]))})` : ''}` }
 }

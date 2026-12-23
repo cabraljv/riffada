@@ -150,7 +150,7 @@
 }
 @media (max-width: 719px) {
   /* Treinando, a barra de navegação cobria o botão de tocar. A seta do topo volta. */
-  .shell:has(.page-tool) :is(.nav, .status) { display: none; }
+  .shell:has(.page-tool) :is(.nav, .topo) { display: none; }
   .content:has(.page-tool) { padding-bottom: 2rem; padding-top: env(safe-area-inset-top); }
   .page-tool { gap: 1rem; }
   .page-tool .tool-head h1 { font-size: 2.1rem; }

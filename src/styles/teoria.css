@@ -13,11 +13,12 @@
 .theme li strong { font-size: 1.18rem; line-height: 1.15; }
 .theme li small { color: var(--giz); }
 .theme li a:hover strong { color: var(--enxofre); }
-.theory-card.no-demo { grid-template-columns: minmax(0, 44rem); justify-content: center; }
-.theory-demo { display: grid; gap: 1.2rem; justify-items: center; align-content: center; padding: 1.6rem; border-radius: 1.3rem; background: radial-gradient(75% 85% at 50% 42%, #353d63, var(--jeans-0) 95%); min-height: 24rem; grid-template-columns: minmax(0, 1fr); }
+.theory-demo { display: grid; gap: 1.2rem; justify-items: center; align-content: center; padding: 1.6rem; border-radius: 1.3rem; background: radial-gradient(75% 85% at 50% 42%, #353d63, var(--jeans-0) 95%); min-height: 24rem; grid-template-columns: minmax(0, 1fr); position: relative; }
 .exercise { display: grid; gap: 1.4rem; justify-items: center; align-content: center; text-align: center; max-width: 56rem; width: 100%; margin-inline: auto; grid-template-columns: minmax(0, 1fr); }
 .exercise .options { max-width: 34rem; }
-.exercise .options button { text-align: center; }
+.exercise .options button { text-align: center; position: relative; padding-inline: 3rem; transition: background 0.12s, transform 0.12s; }
+.exercise .options button:active:not(:disabled) { transform: scale(0.98); }
+.exercise .options kbd { position: absolute; left: 0.9rem; top: 50%; translate: 0 -50%; }
 .why { min-height: 8.5rem; display: grid; gap: 0.9rem; justify-items: center; align-content: start; }
 .why.certo strong { color: var(--verde); } .why.errado strong { color: #ff8f85; }
 .piano { position: relative; width: 100%; max-width: 48rem; height: clamp(9rem, 24vw, 13rem); border-radius: 0 0 0.8rem 0.8rem; border-top: 0.9rem solid var(--sangue); background: var(--jeans-0); touch-action: manipulation; }
@@ -52,27 +53,30 @@
 .steps i { position: absolute; left: 2.3rem; right: 0; top: 1.15rem; border-top: 3px solid var(--enxofre); font-style: normal; font-weight: 700; text-align: center; padding-top: 0.15rem; }
 .steps .end { flex: none; }
 .steps span:first-child b, .steps .end b { background: var(--roxo); }
-.wave { width: 100%; max-width: 34rem; display: grid; gap: 0.8rem; text-align: center; }
-.wave path { fill: none; stroke: var(--enxofre); stroke-width: 3; } .wave .base { stroke: var(--giz); stroke-width: 2; opacity: 0.6; }
+.wave { width: 100%; max-width: 52rem; justify-items: center; display: grid; gap: 0.8rem; text-align: center; }
 .wave strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
 .wave p { max-width: none; }
-.wave circle { fill: var(--osso); }
 .harmonics { display: flex; gap: 0.4rem; justify-content: center; }
 .harmonics .pill { padding: 0; width: 3.1rem; }
-.chord-table { display: grid; gap: 0.6rem; margin: 0; width: 100%; max-width: 30rem; }
+.chord-table { display: grid; gap: 0.9rem; margin: 0; width: 100%; max-width: 54rem; }
 .chord-table div { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .chord-table dt { flex: 1 0 100%; color: var(--giz); font-weight: 600; }
-.chord-table dd { flex: 1; margin: 0; padding: 0.7rem 0; border-radius: 0.7rem; background: var(--jeans-2); text-align: center; font-size: 1.25rem; font-weight: 700; }
-.pulses { display: grid; gap: 1.3rem; width: 100%; max-width: 36rem; }
-.pulses li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; align-items: center; }
-.pulses strong { display: block; margin-bottom: 0.35rem; }
-.pulse-row { display: flex; gap: 3px; height: 2.6rem; align-items: end; }
-.pulse-row i { flex: 1 1 0; min-width: 0; height: 55%; border-radius: 0.3rem; background: var(--jeans-3); }
+.chord-table dd { flex: 1; margin: 0; }
+.chord-table button { width: 100%; padding: min(1.5rem, 2.2dvh) 0; border-radius: 0.7rem; background: var(--jeans-2); text-align: center; display: grid; gap: 0.2rem; justify-items: center; transition: transform 0.12s, background 0.12s; }
+.chord-table button:hover { background: var(--jeans-3); }
+.chord-table button strong { font: 660 1.9rem/1 var(--titulo); }
+.chord-table .on:is(button) { background: var(--enxofre); color: var(--tinta); transform: scale(1.05); }
+.chord-table small b { font-weight: 500; margin-inline: 0.25rem; opacity: 0.75; }
+.chord-table small .on { font-weight: 800; opacity: 1; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
+.pulses { display: grid; gap: 1.8rem; width: 100%; max-width: 54rem; }
+.pulses li { display: grid; gap: 0.7rem; justify-items: start; grid-template-columns: minmax(0, 1fr); }
+.pulse-row { display: flex; gap: 3px; height: min(8rem, 13dvh); align-items: end; }
+.pulse-row i { flex: 1 1 0; min-width: 0; height: 50%; border-radius: 0.35rem; background: var(--jeans-3); transform-origin: bottom; transition: transform 0.16s, background 0.16s; }
 .pulse-row .strong { height: 100%; background: var(--enxofre); }
-.pulse-row .now { background: var(--osso); }
-.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: 1rem; width: 100%; }
-.figures li { display: grid; justify-items: center; gap: 0.2rem; }
-.figures span { color: var(--giz); }
+.pulse-row [data-agora] { background: var(--osso); transform: scaleY(1.12); transition: none; }
+.pulse-row .strong[data-agora] { background: var(--sangue); }
+.pulse-soma { display: flex; gap: 3px; margin-top: -0.3rem; }
+.pulse-soma span { flex: 1 1 0; min-width: 0; text-align: center; font-weight: 700; color: var(--giz); border-top: 2px dashed var(--jeans-3); padding-top: 0.15rem; }
 .number { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.8rem; font-size: 1.4rem; font-weight: 650; }
 .number input { width: 8.5rem; font: 680 2.6rem/1 var(--titulo); text-align: center; min-height: 4rem; }
 .number.certo input { background: var(--verde); color: var(--tinta); } .number.errado input { background: var(--sangue); color: var(--tinta); }
@@ -100,3 +104,301 @@
 .field li { display: grid; justify-items: center; padding: 0.4rem 0.8rem; border-radius: 0.7rem; background: var(--jeans-2); min-width: 3.6rem; }
 .field small { color: var(--giz); }
 .field strong { font-size: 1.15rem; }
+
+/* O palco do cartão: desenho em cima, trechos para ouvir embaixo, timbre no canto. */
+.theory-demo { grid-template-rows: auto 1fr auto; align-content: stretch; }
+.theory-demo::before { content: ''; position: absolute; inset: 0.55rem; border: 2px dashed rgb(217 164 65 / 0.32); border-radius: 1rem; pointer-events: none; }
+.theory-demo > * { position: relative; }
+.demo-corpo { grid-row: 2; display: grid; gap: 1.1rem; justify-items: center; align-content: center; width: 100%; grid-template-columns: minmax(0, 1fr); }
+.timbre { justify-self: end; grid-row: 1; }
+.theory-demo .timbre button { min-height: 2.75rem; }
+.faixas { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; grid-row: 3; }
+.demo-corpo .faixas { grid-row: auto; }
+.faixa { overflow: hidden; gap: 0.6rem; }
+.faixa .glyph { opacity: 0.85; }
+.faixa.on { background: var(--enxofre); color: var(--tinta); }
+.faixa.on:hover:not(:disabled) { background: #ffd560; }
+.faixa.on::after { border-color: rgb(22 26 41 / 0.45); }
+.faixa-anda { position: absolute; inset: auto 0 0; height: 5px; background: var(--sangue); transform: scaleX(0); transform-origin: left; }
+.row.centro { justify-content: center; column-gap: 1.6rem; }
+.escolhas { justify-content: center; }
+.escolhas button { min-height: 2.75rem; transition: background 0.12s, transform 0.12s; }
+.escolhas button:active { transform: scale(0.96); }
+.leitura { display: grid; justify-items: center; gap: 0.15rem; text-align: center; min-height: 3.6rem; align-content: start; max-width: none; }
+.leitura strong { font: 660 1.9rem/1.1 var(--titulo); font-variant-numeric: tabular-nums; }
+.leitura span { color: var(--giz); }
+.fala { text-align: center; font-size: 1.12rem; min-height: 1.6rem; }
+.demo-corpo .muted { text-align: center; text-wrap: balance; }
+.deslize { display: grid; width: 100%; max-width: 30rem; text-align: center; font-weight: 600; }
+.lado-a-lado { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 2rem; align-items: center; justify-items: center; width: 100%; max-width: 62rem; }
+kbd { font: 700 0.85rem/1 var(--texto); padding: 0.25rem 0.45rem; border-radius: 0.35rem; border: 1.5px solid currentColor; opacity: 0.7; }
+.atalhos { font-size: 0.95rem; }
+.lona { display: block; width: 100%; height: 15rem; }
+.onda { height: min(19rem, 34dvh); }
+.corda-viva { height: min(17rem, 30dvh); }
+.onda-viva { height: 5.5rem; } .demo-improviso .onda-viva { height: min(10rem, 16dvh); }
+.agulha { position: absolute; inset: 0; border-left: 4px solid var(--sangue); pointer-events: none; z-index: 1; will-change: transform; }
+
+/* Som virando luz */
+.piano .soa { background: var(--sangue); color: var(--tinta); transition: none; }
+.piano .soa::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: 1.1rem; height: 1.1rem; margin-left: -0.55rem; border-radius: 50%; background: var(--sangue); animation: solta 0.6s ease-out both; pointer-events: none; }
+@keyframes solta { from { transform: translateY(1.4rem) scale(0.6); } to { transform: translateY(-2.2rem) scale(1.1); opacity: 0; } }
+.demo-piano .piano { max-width: 64rem; height: clamp(9rem, 34dvh, 21rem); margin-top: 2rem; }
+.demo-improviso .piano { height: clamp(7rem, 20dvh, 12rem); }
+.clock { width: min(100%, 27rem, 50dvh); min-width: min(100%, 17rem); }
+.demo-relogio .clock { width: min(100%, 36rem, 60dvh); } .demo-soma .clock { width: min(100%, 32rem, 50dvh); }
+.demo-campo .clock, .demo-casa .clock, .demo-passos .clock { width: min(100%, 27rem, 43dvh); }
+.clock .soa { background: var(--sangue); border-color: var(--sangue); color: var(--tinta); scale: 1.14; transition: none; }
+.clock text.on { fill: var(--osso); font-weight: 800; }
+.clock-giro { transition: transform 0.45s cubic-bezier(0.3, 1.3, 0.5, 1); }
+.clock-shape, .clock-line { stroke-linejoin: round; }
+.risca { stroke-dasharray: 1.001; animation: risca 0.9s ease-out both; }
+@keyframes risca { from { stroke-dashoffset: 1.001; fill-opacity: 0; } to { stroke-dashoffset: 0; fill-opacity: 1; } }
+.clock-acorde { fill: rgb(240 69 58 / 0.32); stroke: var(--sangue); stroke-width: 4; stroke-linejoin: round; animation: appear 0.16s; }
+.clock-soa { fill: var(--sangue); animation: bate 0.4s ease-out; transform-box: fill-box; transform-origin: center; }
+@keyframes bate { from { transform: scale(2.4); opacity: 0.3; } }
+.clock-ponteiro { opacity: 0; transition: transform 0.14s ease-out, opacity 0.3s; }
+.clock-ponteiro.on { opacity: 1; }
+.clock-ponteiro path:first-child { stroke: var(--sangue); stroke-width: 5; stroke-linecap: round; } .clock-ponteiro path:last-child { fill: var(--sangue); }
+.steps { max-width: 48rem; }
+.steps b { transition: background 0.2s, transform 0.2s; }
+.steps b.on, .steps span:first-child b.on, .steps .end b.on { background: var(--sangue); transform: scale(1.28); transition: none; }
+.steps .curto { border-top-color: var(--sangue); }
+.steps span { transition: flex-grow 0.35s; }
+
+/* Degraus da oitava */
+.degraus-demo, .encaixe, .casas, .ponto, .andamento, .batida, .fracao { display: grid; gap: 1.1rem; justify-items: center; width: 100%; max-width: 60rem; grid-template-columns: minmax(0, 1fr); }
+.degraus { position: relative; display: flex; align-items: stretch; gap: 0.35rem; width: 100%; height: min(24rem, 44dvh); border-bottom: 3px solid var(--jeans-3); margin-top: 1.4rem; }
+.degraus-dobro { position: absolute; inset: 0 0 auto; border-top: 2px dashed var(--osso); font-weight: 700; padding-top: 0.2rem; text-align: left; pointer-events: none; }
+.degraus button { position: relative; flex: 1; min-width: 0; display: grid; align-items: end; justify-items: center; }
+.degraus i { position: absolute; inset: auto 0 0; border-radius: 0.4rem 0.4rem 0 0; background: var(--jeans-3); transform-origin: bottom; transition: background 0.18s; animation: cresce 0.5s ease-out both; }
+@keyframes cresce { from { transform: scaleY(0); } }
+.degraus span:not(.degraus-dobro) { position: relative; font-weight: 750; padding-bottom: 0.4rem; }
+.degraus button:hover i { background: #5562939c; }
+.degraus .foi i { background: #8d7433; }
+.degraus .on i { background: var(--enxofre); transition: none; } .degraus .on span { color: var(--tinta); }
+
+/* Ondas que se encaixam */
+.encaixe .lona { height: min(26rem, 42dvh); }
+.legenda { display: flex; flex-wrap: wrap; gap: 0.3rem 1.3rem; justify-content: center; color: var(--giz); font-size: 0.98rem; }
+.legenda li::before { content: ''; display: inline-block; width: 0.9rem; height: 0.9rem; border-radius: 50%; margin-right: 0.4rem; vertical-align: -0.1rem; background: currentColor; }
+.legenda .roxo::before { color: var(--roxo); } .legenda .enxofre::before { color: var(--enxofre); } .legenda .osso::before { color: var(--osso); } .legenda .verde::before { color: var(--verde); }
+
+/* A corda com casas */
+.casas-braco { position: relative; display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); width: 100%; height: min(13rem, 26dvh); border-radius: 0.8rem; background: linear-gradient(#3a241a, #2a1911); touch-action: none; user-select: none; margin-top: 1rem; }
+.casas-braco button { position: relative; display: grid; align-content: end; justify-items: center; gap: 0.1rem; padding-bottom: 0.6rem; border-right: 4px solid #a9a28b; font-weight: 700; }
+.casas-braco .solta { border-right: 9px solid var(--osso); background: rgb(0 0 0 / 0.3); border-radius: 0.8rem 0 0 0.8rem; }
+.casas-braco button:last-of-type { border-right: 0; }
+.casas-braco b { position: absolute; top: 40%; left: 50%; translate: -50% -50%; width: min(2.9rem, 92%); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; color: transparent; transition: background 0.15s, scale 0.15s; scale: 0.7; z-index: 2; }
+.casas-braco button:hover b { background: rgb(239 231 210 / 0.35); color: var(--osso); }
+.casas-braco .antes b { background: var(--roxo); color: var(--tinta); scale: 1; } .casas-braco .aqui b { background: var(--enxofre); color: var(--tinta); scale: 1; } .casas-braco .on b { background: var(--sangue); color: var(--tinta); scale: 1.12; }
+.casas-braco small { color: #cdbf9f; font-size: 0.86rem; }
+.casas-corda { position: absolute; inset: 40% 0 auto; height: 4px; translate: 0 -50%; background: #e0d3ad; z-index: 1; pointer-events: none; animation: treme 0.07s linear 9 alternate; }
+@keyframes treme { from { transform: translateY(-4px); } to { transform: translateY(4px); } }
+.casas-vao { position: absolute; top: 40%; height: 0.9rem; translate: 0 -50%; background: rgb(255 198 41 / 0.45); border-radius: 1rem; pointer-events: none; transition: left 0.2s, width 0.2s; }
+
+/* Intervalos */
+.intervalos { display: grid; gap: 0.8rem; width: 100%; }
+.intervalos .leitura strong::first-letter { text-transform: uppercase; }
+.intervalos-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; }
+.intervalos-lista button { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0.3rem 0.7rem; border-radius: 0.6rem; background: var(--jeans-2); font-weight: 600; text-align: left; line-height: 1.1; transition: background 0.12s, transform 0.12s; }
+.intervalos-lista button:hover { background: var(--jeans-3); }
+.intervalos-lista button:active { transform: scale(0.97); }
+.intervalos-lista b { font: 680 1.35rem/1 var(--titulo); color: var(--enxofre); min-width: 1.5rem; }
+.intervalos-lista [aria-pressed='true'], .intervalos-lista [aria-pressed='true']:hover { background: var(--enxofre); color: var(--tinta); } .intervalos-lista [aria-pressed='true'] b { color: inherit; }
+
+/* Receita que dá a volta */
+.receita { position: relative; width: min(100%, 26rem); height: 3rem; }
+.receita span { position: absolute; inset: 0 auto 0 0; width: calc(100% / 7); padding-inline: 0.2rem; transition: transform 0.55s cubic-bezier(0.3, 1.1, 0.5, 1); }
+.receita b { display: grid; place-items: center; height: 100%; border-radius: 0.6rem; background: var(--osso); color: var(--tinta); font: 680 1.6rem/1 var(--titulo); }
+.receita .curto b { background: var(--sangue); }
+.acidentes { display: flex; gap: 0.35rem; margin-top: 0.3rem; }
+.acidentes b { min-width: 2.3rem; padding: 0.3rem 0.2rem; border-radius: 0.5rem; background: var(--jeans-2); color: var(--osso); text-align: center; font-weight: 650; }
+.acidentes .on { background: var(--enxofre); color: var(--tinta); }
+.quintas { width: 100%; display: grid; justify-items: center; }
+.quintas .clock { width: min(100%, 32rem, 55dvh); }
+.soma-tons { display: flex; gap: 1rem; }
+.soma-tons span { display: grid; justify-items: center; padding: 0.5rem 1.2rem; border-radius: 0.8rem; background: var(--jeans-2); transition: background 0.15s, transform 0.15s; }
+.soma-tons i { font-style: normal; color: var(--enxofre); font-weight: 700; }
+.soma-tons strong { font: 680 2.2rem/1 var(--titulo); }
+.soma-tons .on { background: var(--sangue); color: var(--tinta); transform: scale(1.08); } .soma-tons .on i { color: inherit; }
+
+/* Acorde como pilha */
+.pilha { position: relative; width: min(100%, 13rem); height: min(24rem, 40dvh); margin-block: 1.6rem 1.4rem; }
+.pilha > span { position: absolute; left: 50%; width: 5.2rem; translate: -50% 0; display: grid; place-items: center; font: 680 2.4rem/1 var(--titulo); color: var(--tinta); border-radius: 0.6rem; transition: bottom 0.4s cubic-bezier(0.3, 1.3, 0.5, 1), height 0.4s cubic-bezier(0.3, 1.3, 0.5, 1); }
+.pilha .tres { background: #8f7be0; } .pilha .quatro { background: #e8b83a; }
+.pilha-nota { position: absolute; left: 50%; translate: -50% 50%; z-index: 1; transition: bottom 0.5s cubic-bezier(0.3, 1.3, 0.5, 1); display: flex; align-items: center; }
+.pilha-nota b { width: 3.4rem; height: 3.4rem; border-radius: 50%; display: grid; place-items: center; background: var(--osso); color: var(--tinta); font-size: 1.2rem; font-weight: 780; box-shadow: 0 3px 0 rgb(0 0 0 / 0.35); transition: scale 0.15s, background 0.15s; }
+.pilha-nota.on b { background: var(--sangue); scale: 1.2; }
+.pilha-nota small { position: absolute; left: calc(100% + 0.6rem); color: var(--roxo); font-weight: 700; }
+.pilha.solta::before { content: ''; position: absolute; inset: 0 auto 0 50%; border-left: 3px dashed var(--jeans-3); }
+.pilha-nota.baixo b { background: var(--roxo); } .pilha-nota.baixo.on b { background: var(--sangue); }
+
+/* Vozes ligadas de acorde em acorde */
+.vozes { width: 100%; max-width: 66rem; }
+.vozes svg { display: block; width: 100%; height: auto; overflow: visible; }
+.vozes line { stroke: var(--jeans-3); stroke-width: 4; stroke-linecap: round; }
+.vozes line:not(.vozes-agulha) { stroke-dasharray: 1.001; animation: risca 0.5s ease-out both; }
+.vozes .semi { stroke: var(--enxofre); stroke-width: 9; }
+.vozes line.grave { stroke: #6f5bb3; }
+.vozes line.semi.grave { stroke: var(--enxofre); }
+.vozes .vozes-agulha { stroke: var(--sangue); stroke-width: 4; }
+.vozes-agora { fill: rgb(239 231 210 / 0.09); }
+.voz circle { fill: var(--osso); transition: fill 0.2s, scale 0.2s; }
+.voz text { fill: var(--tinta); font: 750 19px var(--texto); text-anchor: middle; }
+.voz.grave circle { fill: var(--roxo); }
+.voz.on circle { fill: var(--sangue); scale: 1.25; transition: none; }
+.vozes .mudo { opacity: 0.16; }
+.vozes-nomes { display: grid; margin-top: 0.4rem; }
+.vozes-nomes button { font: 660 clamp(1.15rem, 0.8rem + 1vw, 2rem)/1 var(--titulo); min-height: 2.9rem; border-radius: 0.6rem; transition: background 0.15s; }
+.vozes-nomes button:hover { background: var(--jeans-2); }
+.vozes-nomes .on { background: var(--enxofre); color: var(--tinta); }
+
+/* Campo harmônico */
+.tom-atual { font: 660 2rem/1 var(--titulo); min-width: 8rem; text-align: center; }
+.campo { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.5rem; width: 100%; max-width: 50rem; }
+.campo button { display: grid; justify-items: center; gap: 0.1rem; padding: 0.6rem 0.1rem; border-radius: 0.8rem; background: var(--jeans-2); border-bottom: 5px solid var(--jeans-3); transition: transform 0.12s, background 0.12s; }
+.campo button:hover { background: var(--jeans-3); }
+.campo .maior { border-color: var(--enxofre); } .campo .menor { border-color: var(--roxo); } .campo .dim { border-color: var(--sangue); }
+.campo strong { font: 660 1.6rem/1 var(--titulo); } .campo small { color: var(--giz); font-weight: 650; }
+.campo .on { background: var(--osso); color: var(--tinta); transform: translateY(-5px); } .campo .on small { color: inherit; }
+.roda { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; justify-content: center; }
+.roda ol { display: flex; gap: 0.4rem; }
+.roda li { width: 3.6rem; height: 3.1rem; border-radius: 0.7rem; border: 2px dashed var(--jeans-3); display: grid; place-items: center; font: 650 1.4rem/1 var(--titulo); }
+.roda li:not(:empty) { background: var(--jeans-2); border-style: solid; } .roda li.on { background: var(--enxofre); color: var(--tinta); border-color: var(--enxofre); }
+
+/* Improviso */
+.solo { display: flex; flex-wrap: wrap; gap: 0.8rem; justify-content: center; }
+.solo button { width: clamp(4.2rem, 6.6vw, 7.6rem); aspect-ratio: 1; border-radius: 50%; background: var(--jeans-2); border: 3px dashed var(--costura); display: grid; place-content: center; justify-items: center; gap: 0.2rem; touch-action: manipulation; user-select: none; transition: transform 0.1s, background 0.2s; }
+.solo button:hover { background: var(--jeans-3); }
+.solo strong { font: 680 clamp(1.5rem, 2vw, 2.3rem)/1 var(--titulo); }
+.solo .on { background: var(--enxofre); color: var(--tinta); border-style: solid; transform: scale(1.12); transition: none; }
+
+/* Melodia desenhada */
+.melodia { width: 100%; max-width: 62rem; height: auto; max-height: 48dvh; }
+.melodia-fio { fill: none; stroke: var(--jeans-3); stroke-width: 4; stroke-linejoin: round; stroke-dasharray: 2 12; stroke-linecap: round; }
+.melodia-nota { animation: chega 0.3s ease-out both; }
+@keyframes chega { from { opacity: 0; transform: translateY(14px); } }
+.melodia-nota rect { fill: var(--osso); transition: fill 0.25s; } .melodia-nota text, .melodia-nome { font: 750 22px var(--texto); text-anchor: middle; fill: var(--tinta); }
+.melodia-nota rect.baixo { fill: var(--roxo); } .melodia-nota.foi rect { fill: #b9ae8c; } .melodia-nota.on rect { fill: var(--sangue); transition: none; }
+.melodia-nome { fill: var(--giz); } .melodia-nome.on { fill: var(--enxofre); }
+.melodia-bola { fill: var(--enxofre); transition: transform 0.17s cubic-bezier(0.3, 0.6, 0.4, 1); }
+
+/* Figuras em fatias */
+.fatias { display: grid; gap: 0.55rem; width: 100%; max-width: 62rem; }
+.fatias li { display: grid; grid-template-columns: 14.5rem minmax(0, 1fr); gap: 1rem; align-items: stretch; }
+.fatias button { display: flex; align-items: center; gap: 0.8rem; padding: 0.3rem 0.9rem; border-radius: 0.7rem; background: var(--jeans-2); text-align: left; min-height: min(6rem, 10dvh); }
+.fatias button:hover { background: var(--jeans-3); }
+.fatias button > span { display: grid; flex: 1; } .fatias small { color: var(--giz); }
+.fatias .on > button { background: var(--enxofre); color: var(--tinta); } .fatias .on small { color: inherit; }
+.fatia-linha { position: relative; display: flex; gap: 4px; overflow: hidden; border-radius: 0.6rem; }
+.fatia-linha i { flex: 1 1 0; min-width: 0; background: var(--jeans-3); border-radius: 0.4rem; transition: background 0.2s; }
+.fatias .on .fatia-linha i { background: #8d7433; } .fatias .on .fatia-linha i.on { background: var(--enxofre); transition: none; }
+.ponto-figura { display: flex; align-items: center; gap: 1.6rem; min-height: 9rem; }
+.ponto-regua { position: relative; width: 100%; height: 5.5rem; border-radius: 0.6rem; background: var(--osso); overflow: hidden; }
+.ponto-regua > i { position: absolute; inset: 0 auto; border-left: 2px dashed rgb(22 26 41 / 0.35); }
+.ponto-barra { position: absolute; inset: 0 auto 0 0; display: grid; place-items: center; font: 680 1.8rem/1 var(--titulo); color: var(--tinta); background: var(--enxofre); transition: width 0.3s, left 0.3s, transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1), opacity 0.2s, background 0.2s; }
+.ponto-barra.metade { background: #ff9d3c; transform: translateX(60%); opacity: 0; } .ponto-barra.metade.posta { transform: none; opacity: 1; }
+.ponto-barra.on, .ponto-barra.metade.on { background: var(--sangue); }
+.figura-ponto { animation: bate 0.35s ease-out; transform-box: fill-box; transform-origin: center; }
+
+/* Andamento */
+.andamento-topo { display: flex; align-items: end; gap: 3rem; }
+.pendulo { width: 9rem; height: min(15rem, 28dvh); position: relative; background: linear-gradient(var(--jeans-3), var(--jeans-2)); clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); }
+.pendulo div { position: absolute; left: calc(50% - 3px); bottom: 8%; width: 6px; height: 84%; background: var(--osso); transform-origin: bottom; transition: transform 0.5s ease-in-out; border-radius: 3px; }
+.pendulo.parado div { transform: none !important; }
+.pendulo i { position: absolute; left: -0.65rem; width: 1.7rem; height: 1.3rem; background: var(--sangue); clip-path: polygon(0 0, 100% 0, 80% 100%, 20% 100%); transition: bottom 0.2s; }
+.luzes { display: flex; gap: 0.8rem; justify-content: center; }
+.luzes i { width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--jeans-3); transition: background 0.25s; } .luzes i.on { background: var(--enxofre); transition: none; } .luzes i.on:first-child { background: var(--sangue); }
+.duracoes { display: grid; gap: 0.4rem; width: 100%; max-width: 44rem; }
+.duracoes li { display: grid; grid-template-columns: 7rem minmax(0, 1fr) 5rem; gap: 0.8rem; align-items: center; font-weight: 600; }
+.duracoes i { height: 1.3rem; border-radius: 0.3rem; background: var(--enxofre); transform-origin: left; transition: transform 0.15s; } .duracoes b { font-variant-numeric: tabular-nums; }
+
+/* Palmas */
+.grade { position: relative; display: grid; gap: 0.4rem; width: 100%; max-width: 50rem; }
+.grade-linha { display: grid; grid-template-columns: 5.5rem repeat(8, minmax(0, 1fr)); gap: 0.35rem; align-items: center; font-weight: 600; }
+.grade-linha i { height: 2.5rem; border-radius: 0.45rem; background: var(--jeans-2); transition: background 0.2s, transform 0.2s; }
+.grade-linha > b { text-align: center; color: var(--giz); font-size: 1.1rem; } .contagem > b.on { color: var(--enxofre); scale: 1.3; }
+.grade-linha .tem { background: #77809f; } .caixa .tem { background: var(--enxofre); } .palmas .tem { background: var(--roxo); } .minhas .tem { background: var(--sangue); } .minhas .certa { background: var(--verde); }
+.grade-linha .tem.on { background: var(--osso); transform: scale(1.06); transition: none; }
+.grade-agulha { position: absolute; inset: 0 0 0 5.85rem; overflow: hidden; pointer-events: none; }
+.bater { min-width: 16rem; touch-action: manipulation; user-select: none; }
+
+/* Fração do compasso */
+.roda-compasso { position: relative; width: min(100%, 27rem, 46dvh); aspect-ratio: 1; }
+.roda-compasso::before { content: ''; position: absolute; inset: 8%; border: 3px solid var(--jeans-3); border-radius: 50%; }
+.roda-compasso > span { position: absolute; translate: -50% -50%; width: 4.2rem; height: 4.2rem; border-radius: 50%; background: var(--jeans-2); display: grid; place-content: center; justify-items: center; border: 2px solid var(--jeans-3); transition: background 0.2s, scale 0.2s; animation: appear 0.3s both; }
+.roda-compasso > span small { font-weight: 750; line-height: 1; font-size: 0.8rem; }
+.roda-compasso .um { background: var(--roxo); color: var(--tinta); } .roda-compasso .on { background: var(--enxofre); color: var(--tinta); scale: 1.18; transition: none; } .roda-compasso .um.on { background: var(--sangue); }
+.fracao-num { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; pointer-events: none; }
+.fracao-num button { font: 700 5rem/0.9 var(--titulo); padding: 0 1rem; pointer-events: auto; } .fracao-num button:first-child { border-bottom: 5px solid var(--osso); } .fracao-num button:hover { color: var(--enxofre); }
+
+/* Exercício que reage */
+.lesson:has(.theory-card, .exercise) { overflow-x: clip; }
+.theory-card { animation: entra 0.38s cubic-bezier(0.2, 1, 0.4, 1) both; } .theory-card.volta { animation-name: volta; }
+.exercise { animation: entra 0.32s cubic-bezier(0.2, 1, 0.4, 1) both; }
+@keyframes entra { from { transform: translateX(3.5rem); opacity: 0; } } @keyframes volta { from { transform: translateX(-3.5rem); opacity: 0; } }
+.escuta { width: min(100%, 38rem); border-radius: 1.2rem; background: var(--jeans-0); padding: 0.8rem 1rem 1rem; display: grid; justify-items: center; gap: 0.4rem; border: 2px dashed rgb(217 164 65 / 0.45); transition: border-color 0.2s; }
+.escuta:hover, .escuta.on { border-color: var(--enxofre); }
+.escuta .lona { height: 6.5rem; } .escuta span { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; font-size: 1.15rem; }
+.options .right, .certo .build ol, .certo .bar-box { animation: acerta 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.options .wrong, .exercise.errado :is(.number input, .build ol, .bar-box) { animation: treme-lado 0.36s linear; }
+@keyframes acerta { 40% { transform: scale(1.06) rotate(-0.6deg); } }
+@keyframes treme-lado { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
+.exercise .piano .certo, .exercise .clock .certo { animation: acende 0.4s ease-out; }
+@keyframes acende { from { filter: brightness(1.7); } }
+.why > p { animation: rise 0.25s ease-out; }
+.why .melodia { max-width: 46rem; max-height: min(17rem, 25dvh); }
+.why { width: 100%; min-height: 11rem; }
+.casinhas { display: flex; flex-wrap: wrap; gap: 0.35rem; justify-content: center; }
+.casinhas b { width: 2.5rem; height: 2.5rem; border-radius: 0.55rem; border: 2px dashed var(--jeans-3); display: grid; place-items: center; } .casinhas .on { background: var(--osso); color: var(--tinta); border-style: solid; border-color: var(--osso); animation: acerta 0.25s; }
+.build li button { animation: chega 0.18s ease-out; transition: scale 0.15s; } .build li .on { background: var(--enxofre) !important; scale: 1.12; }
+.bar-box { position: relative; } .bar-box .nova { animation: encaixa 0.22s ease-out; } .bar-box .on { background: var(--enxofre); } .bar-box .agulha { flex: none; background: none; border-right: 0; }
+@keyframes encaixa { from { transform: translateY(-1.6rem); opacity: 0; } }
+.era { animation: rise 0.3s ease-out; }
+.seguidas { display: flex; align-items: center; gap: 0.2rem; font: 700 1.8rem/1 var(--titulo); color: var(--enxofre); animation: thump 0.3s ease-out; }
+.palhetas-fim svg { animation: slap 0.32s cubic-bezier(0.2, 1.5, 0.5, 1) both; }
+.palhetas-fim svg:nth-child(1) { animation-delay: 0.35s; } .palhetas-fim svg:nth-child(2) { animation-delay: 0.67s; } .palhetas-fim svg:nth-child(3) { animation-delay: 0.99s; }
+.theme li a:hover .patch { animation: balanca 0.5s ease-in-out; }
+@keyframes balanca { 30% { transform: rotate(-6deg); } 70% { transform: rotate(5deg); } }
+
+@media (min-width: 900px) {
+  .theory-card { grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem); }
+  .theory-card .theory-demo { min-height: calc(100dvh - 7.5rem); }
+  .lesson-side > p { font-size: 1.2rem; }
+  .exercise { max-width: 68rem; } .exercise h2 { font-size: clamp(2.2rem, 1.6rem + 1.4vw, 3.2rem); } .exercise .options { max-width: 40rem; } .exercise .options button { min-height: min(4rem, 7dvh); font-size: 1.25rem; }
+  .exercise .piano { max-width: 62rem; height: min(18rem, 30dvh); } .exercise .clock { width: min(100%, 32rem, 50dvh); }
+}
+/* Notebook: menos altura, tudo mais junto para o botão de tocar caber sem rolar. */
+@media (min-width: 900px) and (max-height: 860px) {
+  .theory-card .theory-demo { padding: 1rem 1.4rem; gap: 0.6rem; } .demo-corpo { gap: 0.6rem; }
+  .demo-campo .clock, .demo-casa .clock, .demo-passos .clock, .demo-transpor .clock { width: min(100%, 34dvh); min-width: 0; } .demo-soma .clock, .quintas .clock { width: min(100%, 42dvh); }
+  .clock button { min-width: 0; } .leitura { min-height: 3rem; }
+  .vozes svg { max-height: 44dvh; } .pilha { height: 32dvh; } .demo-pilha .clock, .demo-inversao .clock { width: min(100%, 44dvh); min-width: 0; }
+  .exercise { gap: 0.8rem; } .exercise .options { gap: 0.35rem; } .exercise .options button { padding-block: 0.5rem; min-height: 2.9rem; } .exercise .clock { width: min(100%, 43dvh); min-width: 0; }
+  .why { gap: 0.6rem; min-height: 9.5rem; } .why .melodia { max-height: 21dvh; }
+  .encaixe .lona { height: 36dvh; } .pulses { gap: 0.8rem; } .pulse-row { height: 10dvh; }
+}
+@media (min-width: 900px) and (max-width: 1250px) { .lado-a-lado { gap: 1rem; } .intervalos-lista { grid-template-columns: 1fr; } .intervalos-lista button { min-height: 2.2rem; } }
+@media (hover: none), (max-width: 899px) { .atalhos, .exercise .options kbd, .solo kbd { display: none; } .exercise .options button { padding-inline: 1.1rem; } }
+@media (max-width: 899px) {
+  .theory-card .theory-demo { padding: 1.3rem 1.1rem; }
+  .lado-a-lado { grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
+  :is(.demo-pilha, .demo-inversao) .lado-a-lado { grid-template-columns: minmax(0, 1fr) 4rem; } :is(.demo-pilha, .demo-inversao) .clock { min-width: 0; } .pilha > span { width: 3.6rem; } .pilha-nota b { width: 2.7rem; height: 2.7rem; } .pilha-nota small { left: auto; right: calc(100% + 0.3rem); }
+  .demo-piano .piano { height: 10rem; }
+  .pilha { height: 14rem; }
+  .lona { height: 10rem; } .encaixe .lona { height: 14rem; }
+  .degraus { height: 15rem; gap: 2px; } .degraus span:not(.degraus-dobro) { font-size: 0.75rem; }
+  .casas-braco { height: 9rem; } .casas-braco b { font-size: 0.72rem; } .casas-braco small { font-size: 0.68rem; } .casas-braco button { border-right-width: 2px; } .casas-braco .solta { border-right-width: 5px; }
+  .campo { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .fatias li { grid-template-columns: minmax(0, 1fr); gap: 0.3rem; } .fatia-linha { height: 2.2rem; } .fatias button { min-height: 3.2rem; }
+  .andamento-topo { gap: 1rem; } .pendulo { width: 6rem; height: 9rem; } .leitura strong { font-size: 1.5rem; }
+  .grade-linha { grid-template-columns: 3.9rem repeat(8, minmax(0, 1fr)); gap: 0.2rem; font-size: 0.88rem; } .grade-linha i { height: 1.9rem; } .grade-agulha { inset-inline-start: 4.1rem; }
+  .theory-demo .timbre { justify-self: center; }
+  .roda-compasso > span { width: 3.2rem; height: 3.2rem; } .fracao-num button { font-size: 3.6rem; }
+  .acidentes b { min-width: 1.9rem; }
+  .voz text { font-size: 24px; } .voz circle { r: 25px; }
+  .melodia-nota text { font-size: 30px; } .melodia-nome { font-size: 26px; }
+}
+/* Sem movimento, quem marca o tempo é a luz de cada nota. */
+@media (prefers-reduced-motion: reduce) { .agulha, .vozes-agulha, .faixa-anda, .piano .soa::before { display: none; } }

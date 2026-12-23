@@ -44,7 +44,7 @@ export type Save = {
 
 export const EMPTY: Save = {
   v: 1, comecou: false, lessons: {}, chords: {}, trocas: {}, fas: 0, dias: {}, metas: {}, trofeus: {},
-  musicas: [], teoria: {}, setlist: { dia: '', feitos: [] }, treinos: {}, ritmos: {}, guitarra: 'sangria', canhoto: false, capo: false, meta: 15, entrada: { id: '', nome: '' }, cabo: false, retorno: { ligado: false, timbre: 'auto', volume: 0.8 }, avaliar: 'livre',
+  musicas: [], teoria: {}, setlist: { dia: '', feitos: [] }, treinos: {}, ritmos: {}, guitarra: 'sangria', canhoto: false, capo: false, meta: 15, entrada: { id: '', nome: '' }, cabo: false, retorno: { ligado: false, timbre: 'auto', volume: 0.8 }, avaliar: 'mic',
 }
 
 const DAY = 86_400_000

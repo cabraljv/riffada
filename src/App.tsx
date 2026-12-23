@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { mic } from './audio/mic'
+import { engine } from './audio/engine'
+import { comCertezaCabo, guitarraEm, inputs, mic, type AudioInput } from './audio/mic'
 import { ligar } from './conta/conta'
 import { useTela } from './log/useTela'
 import { rankFor } from './data/rewards'
@@ -20,6 +21,8 @@ import { dayKey, streak } from './state/progress'
 import { useGravacao } from './state/gravacao'
 import { useStore, type Notice } from './state/store'
 import { Icon } from './ui/Icon'
+import { InputButton } from './ui/InputPicker'
+import { BotaoTelaCheia, useTeclaTelaCheia } from './ui/telaCheia'
 import { useRetorno } from './ui/useRetorno'
 
 const NAV: { rota: string; nome: string; icon: IconName }[] = [
@@ -89,10 +92,33 @@ function Page({ route }: { route: string[] }) {
 export function App() {
   const route = useRoute()
   useTela()
+  useTeclaTelaCheia()
   useEffect(ligar, [])
   const started = useStore((s) => s.comecou)
   const input = useStore((s) => s.entrada)
   useEffect(() => void mic.select(input.id ? input : null).catch(() => {}), [input])
+  // Guitarra na placa USB que já é o padrão do sistema: dá para saber que é cabo sem a pessoa ir configurar.
+  useEffect(() => {
+    const adota = (a?: AudioInput) => {
+      const s = useStore.getState()
+      if (a && !s.entrada.id && a.id && a.id !== 'default' && comCertezaCabo(a.nome)) s.set({ entrada: a, cabo: true, avaliar: 'mic' })
+    }
+    // Com o acesso já liberado os nomes aparecem sem abrir nada: a guitarra entra sozinha, até se for ligada depois.
+    const procura = () => void inputs().then((l) => adota(guitarraEm(l)), () => {})
+    // Aberta sem clique (recarregar a página numa tela que ouve), a entrada fica muda até a primeira ação.
+    const acorda = () => engine.ctx?.state === 'suspended' && mic.aberto && engine.start()
+    mic.onAberto = adota
+    procura()
+    navigator.mediaDevices?.addEventListener?.('devicechange', procura)
+    addEventListener('pointerdown', acorda)
+    addEventListener('keydown', acorda)
+    return () => {
+      mic.onAberto = () => {}
+      navigator.mediaDevices?.removeEventListener?.('devicechange', procura)
+      removeEventListener('pointerdown', acorda)
+      removeEventListener('keydown', acorda)
+    }
+  }, [])
   // Depois da escolha do aparelho: a guitarra precisa abrir já na pedaleira, não no microfone padrão.
   useRetorno()
   if (!started) return <main className="bare"><Onboarding /></main>
@@ -106,9 +132,10 @@ export function App() {
             <Icon name={n.icon} size={52} /><span>{n.nome}</span>
           </a>
         ))}
+        <BotaoTelaCheia className="round nav-tela" />
       </nav>
       <div className="content">
-        <header><Status /></header>
+        <header className="topo"><InputButton listening={false} /><Status /></header>
         <main><Page route={route} /></main>
       </div>
       <Notices />

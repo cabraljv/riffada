@@ -22,7 +22,7 @@ export const stringY = (i: number, x: number) => {
 }
 const boardHalf = (x: number) => (NUT_SPAN + (BRIDGE_SPAN - NUT_SPAN) * (x / SCALE)) / 2 + MARGIN
 
-export type StringMesh = { uniforms: { uAmp: { value: number }; uTime: { value: number }; uFrom: { value: number }; uGlow: { value: number } } }
+export type StringMesh = { uniforms: { uAmp: { value: number }; uTime: { value: number }; uFrom: { value: number }; uGlow: { value: number }; uErro: { value: number } } }
 
 const BODIES: Record<Guitar['corpo'], { shape: () => THREE.Shape; knobs: P[]; toggle: P; jack: P }> = {
   v: {
@@ -39,7 +39,7 @@ const BODIES: Record<Guitar['corpo'], { shape: () => THREE.Shape; knobs: P[]; to
   },
 }
 
-function woodTexture(base: string, streak: string, w = 1024, h = 128) {
+export function woodTexture(base: string, streak: string, w = 1024, h = 128) {
   const c = document.createElement('canvas')
   c.width = w
   c.height = h
@@ -180,7 +180,7 @@ export function buildGuitar(spec: Guitar): { group: THREE.Group; strings: String
   const radii = [0.0165, 0.0145, 0.012, 0.0095, 0.0075, 0.0065]
   for (let i = 0; i < 6; i++) {
     const mat = new THREE.MeshStandardMaterial({ color: i < 3 ? '#c9b48c' : '#dfe3ea', metalness: 0.9, roughness: 0.3 })
-    const uniforms = { uAmp: { value: 0 }, uTime: { value: 0 }, uFrom: { value: 0 }, uGlow: { value: 0 } }
+    const uniforms = { uAmp: { value: 0 }, uTime: { value: 0 }, uFrom: { value: 0 }, uGlow: { value: 0 }, uErro: { value: 0 } }
     const a = new THREE.Vector3(0, stringY(i, 0), STRING_Z - 0.012)
     const b = new THREE.Vector3(SCALE, stringY(i, SCALE), STRING_Z)
     const len = a.distanceTo(b)
@@ -194,8 +194,8 @@ export function buildGuitar(spec: Guitar): { group: THREE.Group; strings: String
           float w = uAmp * (sin(3.14159 * t) * sin(uTime * 62.0) + 0.35 * sin(6.28318 * t) * sin(uTime * 97.0));
           transformed.x += w; transformed.z += w * 0.35;`)
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uGlow;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.78, 0.35) * uGlow;')
+        .replace('#include <common>', '#include <common>\nuniform float uGlow; uniform float uErro;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.78, 0.35) * uGlow * (1.0 - uErro) + vec3(1.6, 0.06, 0.04) * uErro;')
     }
     const geo = new THREE.CylinderGeometry(radii[i], radii[i], len, 8, 48, true)
     const m = add(geo, mat, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)

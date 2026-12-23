@@ -1,4 +1,5 @@
 import type { ChartEvent } from './chart'
+import { lerAfinacao, PADRAO, type Afinacao } from './afinacao'
 import { parseChordName, type Chord } from './theory'
 
 export type ChordMark = { col: number; name: string }
@@ -10,7 +11,7 @@ export type SheetLine =
 export type TabBlock = { events: ChartEvent[]; beats: number }
 export type NamedTab = TabBlock & { nome: string }
 /** `tom` é o tom que soa na gravação, em semitons a partir de Dó, quando o texto informa. */
-export type Sheet = { lines: SheetLine[]; tabs: NamedTab[]; capo: number; chords: string[]; tom: Chord | null }
+export type Sheet = { lines: SheetLine[]; tabs: NamedTab[]; capo: number; chords: string[]; tom: Chord | null; afinacao: Afinacao }
 
 const NOISE = /^(\(?\d+x\)?|x\d+|\||\|\||\/|-|–|\(|\)|%|\.\.\.)$/i
 const strip = (t: string) => t.replace(/^[([|]+/, '').replace(/[|\]]+$/, '').replace(/^([^(]*)\)+$/, '$1')
@@ -141,6 +142,7 @@ export function parseSheet(input: string): Sheet {
   let title = ''
   let fresh = true
   let tom: Chord | null = null
+  let afinacao = PADRAO
   /** Trechos seguidos da mesma seção ("Parte 1 de 3") são uma tablatura só. */
   const addTab = (b: TabBlock) => {
     const prev = tabs[tabs.length - 1]
@@ -182,6 +184,12 @@ export function parseSheet(input: string): Sheet {
     }
     if (line.trim()) abafado = ''
     if (isTabLine(line)) continue
+    const afina = /^\s*\(?\s*(?:afinação|afinacao|tuning)\b\s*(?:em\b|:)?(.*)$/i.exec(line)
+    const cordas = afina && lerAfinacao(afina[1])
+    if (cordas) {
+      afinacao = cordas
+      continue
+    }
     const cap = /capo(?:traste)?\D{0,20}(\d{1,2})/i.exec(line)
     if (cap) {
       capo = Math.min(11, Number(cap[1]))
@@ -225,7 +233,7 @@ export function parseSheet(input: string): Sheet {
   const chords = [...new Set(lines.flatMap((l) => (l.kind === 'letra' ? l.chords.map((c) => c.name) : [])))]
   // Título que ficou sem nada embaixo não ajuda ninguém.
   const full = lines.filter((l, i) => l.kind !== 'secao' || (lines[i + 1] && lines[i + 1].kind !== 'secao'))
-  return { lines: full, tabs, capo, chords, tom }
+  return { lines: full, tabs, capo, chords, tom, afinacao }
 }
 
 export type Unit = { chord?: string; index?: number; text: string }

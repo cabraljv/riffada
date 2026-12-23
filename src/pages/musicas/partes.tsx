@@ -72,8 +72,10 @@ export function useArrangement(names: string[], sound: Chord | null, sheetCapo: 
       {tom !== null && (
         <button className="link" onClick={() => change({ tom: null })}>{versao === 'facil' && !useCapo ? 'Escolher o tom mais fácil para mim' : 'Voltar ao tom da gravação'}</button>
       )}
-      {versao === 'facil' && <label className="switch"><input type="checkbox" checked={useCapo} onChange={(e) => setPref({ capo: e.target.checked })} /> Tenho capotraste</label>}
+      {(versao === 'facil' || sheetCapo > 0) && <label className="switch"><input type="checkbox" checked={useCapo} onChange={(e) => setPref({ capo: e.target.checked })} /> Tenho capotraste</label>}
     </div>
   )
-  return { arr, versao, panel, known }
+  /** Sem capotraste em casa, a pessoa faz os mesmos desenhos e soa mais grave: é isso que o app precisa ouvir. */
+  const capo = useCapo ? arr.capo : 0
+  return { arr, versao, panel, known, capo }
 }

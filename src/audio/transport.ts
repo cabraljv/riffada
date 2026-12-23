@@ -19,13 +19,15 @@ export class Transport {
   private anchorBeat = 0
   private nextEvent = 0
   private nextStep = 0
+  /** De onde esta largada parte. Antes disso é contagem de entrada. */
+  from = 0
   playing = false
   constructor(public o: TransportOpts) {}
 
   private get spb() {
     return 60 / (this.o.chart.bpm * this.o.speed)
   }
-  /** Tempo atual; negativo durante a contagem de entrada. Não zera ao dar a volta no loop. */
+  /** Tempo atual; antes de `from` durante a contagem de entrada. Não zera ao dar a volta no loop. */
   get beat() {
     return this.playing ? this.anchorBeat + (engine.now - this.anchorTime) / this.spb : this.anchorBeat
   }
@@ -36,6 +38,7 @@ export class Transport {
   play(from = 0) {
     engine.start()
     engine.tone = this.o.chart.tone
+    this.from = from
     this.anchorBeat = from - this.o.chart.meter
     this.anchorTime = engine.now + 0.12
     this.nextStep = Math.round(this.anchorBeat * 4)
@@ -75,7 +78,7 @@ export class Transport {
       const inBar = ((this.nextStep % (chart.meter * 4)) + chart.meter * 4) % (chart.meter * 4)
       const over = !loop && beat >= chart.beats
       if (at >= engine.now - 0.05 && !over) {
-        if (beat < 0) {
+        if (beat < this.from) {
           if (inBar % 4 === 0) engine.click(at, inBar === 0)
         } else {
           if (drums) engine.drum(chart.drums, inBar, at)
@@ -91,7 +94,7 @@ export class Transport {
       const at = this.timeOf(lap * chart.beats + e.beat)
       if (at > horizon) break
       if (guide && at >= engine.now - 0.05) {
-        engine.strum(e.notes, { at, stroke: e.stroke, dur: e.dur * this.spb * 0.96, tech: e.tech, spread: e.stroke ? 0.011 : 0.002 })
+        engine.strum(chart.soa ? e.notes.map((n) => ({ ...n, fret: n.fret + chart.soa![n.string] })) : e.notes, { at, stroke: e.stroke, dur: e.dur * this.spb * 0.96, tech: e.tech, spread: e.stroke ? 0.011 : 0.002 })
       }
       this.nextEvent++
     }

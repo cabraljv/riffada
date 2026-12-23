@@ -18,6 +18,8 @@ App de navegador para aprender guitarra com cara de rock e metal. O roadmap é u
 
 - **Turnê**: 50 lições em 6 palcos. Na primeira visita você marca o que já sabe.
 - **Tocar**: as notas vêm na sua direção numa pista de seis cordas. O app ouve a guitarra pelo microfone ou por uma pedaleira ou placa USB e diz se cada nota saiu certa, fora do tempo ou trocada e, no acorde, qual corda falhou. No fim, oferece treinar só o trecho que falhou.
+- **Antes da música**: o afinador confere as seis cordas (vale 30 minutos, ou até a música pedir outra afinação) e vem uma carta para cada acorde. A música só abre depois que cada um soou duas vezes.
+- **Linha do tempo**: tocando, clique, arraste ou use as setas para voltar ou avançar a qualquer compasso.
 - **Músicas**: 58 prontas, por nível. Para uma nova, traga a cifra do Cifra Club: troca de tom, capotraste, metrônomo, rolagem, letra com os acordes, versão fácil com o que você já sabe e tablaturas tocáveis.
 - **Treino**: setlist do dia e 18 exercícios para repetir, cada um com histórico, recorde e próximo alvo. Volta limpa sobe 5 bpm na escada de velocidade; nas cartas de acorde, a carta vira quando o app reconhece o que você tocou. Também tem afinador e metrônomo.
 - **Teoria**: 30 lições sobre notas, escalas, tons, acordes, progressões, ritmo e ouvido, com a matemática por trás e exercícios gerados na hora (piano, relógio de doze notas, contas, montagem e escuta).
@@ -68,8 +70,13 @@ Todo push passa pelo `verificar.yml` (testes, build e as imagens, num runner do 
 | Guitarras, níveis e troféus | `src/data/rewards.ts` |
 | Acordes e posições | `src/music/chords.ts` |
 | Leitura de cifra e tablatura | `src/music/cifra.ts` |
+| Afinação e acordes antes da música | `src/pages/musicas/Preparo.tsx`, `src/pages/musicas/Aquecimento.tsx`, `src/music/afinacao.ts` |
+| Linha do tempo | `src/ui/hud/Linha.tsx` |
 | O que conta como certo ou errado | `src/audio/judge.ts`, `src/audio/detect.ts`, `src/audio/parcial.ts` |
 | Tela de tocar | `src/ui/hud/Estrada.tsx` |
+| Afinador | `src/audio/afinador.ts` (o que decide), `src/ui/Tuner.tsx`, `src/ui/afinador` |
+| Sons e animações da teoria | `src/audio/teoria-sons.ts`, `src/ui/teoria` |
+| Qual entrada é a guitarra | `src/audio/mic.ts` |
 | Guitarra e ícones 3D | `src/three/guitar-model.ts`, `src/three/icons.ts` |
 | O que é registrado do treino | `src/log/eventos.ts` |
 | Sincronização entre aparelhos | `src/conta` |

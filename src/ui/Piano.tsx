@@ -8,24 +8,32 @@ type Props = {
   /** Marca por nota (0 a 11). */
   marks?: Partial<Record<number, Mark>>
   labels?: Partial<Record<number, string>>
+  /** Notas soando agora (midi). Fora do teclado, acendem na oitava mais próxima. */
+  aceso?: number[]
   onKey?: (pitch: number, midi: number) => void
+  /** Som da tecla. Sem isso, piano elétrico. */
+  onSom?: (midi: number) => void
   disabled?: boolean
   label: string
 }
 
 /** Teclado de duas oitavas (uma no celular). Toda tecla soa. */
-export function Piano({ marks = {}, labels = {}, onKey, disabled, label }: Props) {
+export function Piano({ marks = {}, labels = {}, aceso = [], onKey, onSom, disabled, label }: Props) {
   const wide = useMedia('(min-width: 700px)')
   const count = wide ? 24 : 12
   const base = 60
   const whites = Array.from({ length: count + 1 }, (_, i) => i).filter((i) => !BLACK.includes(mod12(i)))
   const w = 100 / whites.length
+  const soando = new Set(aceso.map((m) => {
+    const i = Math.round(m) - base
+    return i < 0 ? mod12(i) : i > count ? mod12(i) + count - 12 : i
+  }))
   const key = (i: number, black: boolean) => {
     const p = mod12(i)
     const left = black ? whites.filter((x) => x < i).length * w - w * 0.31 : whites.indexOf(i) * w
     return (
-      <button key={i} type="button" disabled={disabled} className={`${black ? 'black' : 'white'} ${marks[p] ?? ''}`} style={{ left: `${left}%`, width: `${black ? w * 0.62 : w}%` }}
-        aria-label={spoken(SHARPS[p])} onClick={() => { engine.key(base + i); onKey?.(p, base + i) }}>
+      <button key={i} type="button" disabled={disabled} className={`${black ? 'black' : 'white'} ${marks[p] ?? ''} ${soando.has(i) ? 'soa' : ''}`} style={{ left: `${left}%`, width: `${black ? w * 0.62 : w}%` }}
+        aria-label={spoken(SHARPS[p])} onClick={() => { onSom ? onSom(base + i) : engine.key(base + i); onKey?.(p, base + i) }}>
         <span>{labels[p] ?? (black ? '' : SHARPS[p])}</span>
       </button>
     )

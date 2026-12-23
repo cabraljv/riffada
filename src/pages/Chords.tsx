@@ -9,6 +9,9 @@ import { ChordDiagram } from '../ui/ChordDiagram'
 import { Glyph } from '../ui/Glyph'
 import { fretRange, Guitar3D, type GuitarHandle } from '../ui/Guitar3D'
 import { Icon } from '../ui/Icon'
+import { Acerto, useAcerto } from '../ui/Acerto'
+import { OuveAcorde } from '../ui/OuveAcorde'
+import { engine } from '../audio/engine'
 
 export function Chords({ name = 'Em' }: { name?: string }) {
   const known = useStore((s) => s.chords)
@@ -16,6 +19,17 @@ export function Chords({ name = 'Em' }: { name?: string }) {
   const [shape, setShape] = useState(0)
   const [q, setQ] = useState('')
   const guitar = useRef<GuitarHandle>(null)
+  const cabo = useStore((s) => s.cabo)
+  /** Pelo microfone, o exemplo do app soaria como a pessoa tocando. */
+  const calado = useRef(0)
+  const { festa, acertou, quebrou } = useAcerto()
+  const soou = (limpo: boolean, _valeu: boolean, falhou?: number) => {
+    guitar.current?.strum(view!.notes)
+    if (falhou !== undefined) guitar.current?.erra(falhou, null)
+    if (!limpo) return quebrou()
+    calado.current = acertou(`${name}!`)
+    if (known[name]) practiced(name, true)
+  }
   const forms = useMemo(() => voicings(name), [name])
   const v = forms[Math.min(shape, forms.length - 1)]
   const view = useMemo(() => {
@@ -47,7 +61,7 @@ export function Chords({ name = 'Em' }: { name?: string }) {
       </header>
       {view && v ? (
         <section className="chord-view">
-          <div className="chord-stage"><Guitar3D ref={guitar} marks={view.marks} frets={view.frets} views hold label={`${spokenChord(name)} no braço`} /></div>
+          <div className="chord-stage"><Guitar3D ref={guitar} marks={view.marks} frets={view.frets} views hold label={`${spokenChord(name)} no braço`} /><Acerto festa={festa} /></div>
           <div className="chord-info">
             <h2>{name}</h2>
             <p className="muted">{spokenChord(name)}</p>
@@ -56,11 +70,12 @@ export function Chords({ name = 'Em' }: { name?: string }) {
                 {forms.map((f, i) => <button key={i} role="radio" aria-checked={shape === i} onClick={() => setShape(i)}>{i === 0 ? 'Mais fácil' : `Casa ${Math.min(...f.frets.filter((x) => x > 0))}`}</button>)}
               </div>
             )}
+            <OuveAcorde nome={name} notas={view.notes} calado={calado} onSoou={soou} />
             <ul className="fingers static">
               {fingerSteps(v).map((s) => <li key={s.finger} className="on"><span><i style={{ background: FINGER_COLORS[s.finger] }}>{s.finger}</i>{s.text}</span></li>)}
             </ul>
             <div className="row">
-              <button className="btn" onClick={() => guitar.current?.strum(view.notes, true)}><Glyph name="som" /> Ouvir</button>
+              <button className="btn" onClick={() => { guitar.current?.strum(view.notes, true); if (!cabo) calado.current = engine.now + 3 }}><Glyph name="som" /> Ouvir</button>
               {record && <button className="btn btn-line" onClick={() => practiced(name, true)}>{rust(record) >= 1 ? 'Toquei, tirar a ferrugem' : 'Toquei agora'}</button>}
             </div>
           </div>

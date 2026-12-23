@@ -1,4 +1,5 @@
 import { voicingFor } from './chords'
+import { semitons, sobra, type Afinacao } from './afinacao'
 import { TUNING } from './theory'
 
 export type Note = { string: number; fret: number; finger: number }
@@ -21,6 +22,8 @@ export type Chart = {
   bpm: number
   drums: Drums
   tone: Tone
+  /** Semitons que cada corda soa além da afinação padrão: outra afinação, capotraste. Sem isto, nenhum. */
+  soa?: number[]
   kind: 'acordes' | 'riff'
 }
 
@@ -96,6 +99,22 @@ export function riff(text: string, o: Opts & { pos?: number; meter?: number }): 
   return { events, beats, meter, bpm: o.bpm, drums: o.drums ?? 'rock', tone: o.tone ?? 'metal', kind: 'riff' }
 }
 
+/**
+ * Como avaliar uma guitarra que soa diferente da padrão: o que é igual em todas as cordas sai pela taxa de leitura
+ * (gravação lida mais devagar soa mais grave), e o que sobra numa corda entra na casa dela.
+ */
+export function ouvidoDe(chart: Pick<Chart, 'events' | 'soa'>): { events: ChartEvent[]; taxa: number } {
+  if (!chart.soa) return { events: chart.events, taxa: 1 }
+  const cordas = chart.soa.map((d, i) => TUNING[i] + d)
+  const fora = sobra(cordas)
+  return {
+    taxa: taxaDe(semitons(cordas)),
+    events: fora.some(Boolean) ? chart.events.map((e) => ({ ...e, notes: e.notes.map((n) => ({ ...n, fret: n.fret + fora[n.string] })) })) : chart.events,
+  }
+}
+/** Lendo o som nesta taxa, uma guitarra `s` semitons fora soa como se estivesse na afinação padrão. */
+export const taxaDe = (s: number) => 2 ** (-s / 12)
+
 export const noteMidi = (n: Pick<Note, 'string' | 'fret'>) => TUNING[n.string] + n.fret
 export const uniqueChordNames = (events: ChartEvent[]) => [...new Set(events.flatMap((e) => (e.chord ? [e.chord] : [])))]
 export const uniqueChords = (c: Chart) => uniqueChordNames(c.events)
@@ -116,6 +135,20 @@ export const comAcordes = (chart: Chart, map: Record<string, string>): Chart => 
   ...chart,
   events: chart.events.map((e) => (e.chord ? { ...e, chord: map[e.chord] ?? e.chord, notes: chordNotes(map[e.chord] ?? e.chord) } : e)),
 })
+
+/**
+ * O mesmo chart numa guitarra em outra afinação ou com capotraste. Os desenhos de acorde são da afinação padrão:
+ * a corda que saiu dela sozinha (a 6ª, em Drop D) fica fora do acorde.
+ */
+export function comAfinacao(chart: Chart, afinacao: Afinacao, capo = 0): Chart {
+  const soa = afinacao.map((m, i) => m - TUNING[i] + capo)
+  if (soa.every((x) => !x)) return chart
+  return { ...chart, soa, events: chart.events.map((e) => (e.chord ? { ...e, notes: semCordas(e.notes, afinacao) } : e)) }
+}
+export const semCordas = (notes: Note[], afinacao: Afinacao) => {
+  const fora = sobra(afinacao)
+  return fora.some(Boolean) ? notes.filter((n) => !fora[n.string]) : notes
+}
 
 /** O motor do blues: em cada par de cordas, a grave solta e a outra indo e voltando entre as casas 2 e 4. Um compasso por par. */
 export const motorBlues = (pares: [number, number][]) =>
