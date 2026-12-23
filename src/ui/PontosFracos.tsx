@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useConta } from '../conta/conta'
 import { theoryById } from '../data/teoria'
 import { destino, fracos, recente, type Habilidade } from '../log/eventos'
 import { log } from '../log/log'
@@ -55,6 +56,7 @@ export function PontosFracos({ titulo = 'Onde você mais erra', max = 6 }: { tit
 
 /** O que está guardado, com saída para análise. */
 export function DadosDeTreino() {
+  const nome = useConta((s) => s.nome)
   const [total, setTotal] = useState<number | null>(null)
   useEffect(() => void log.total().then(setTotal), [])
   const baixar = async () => {
@@ -67,7 +69,7 @@ export function DadosDeTreino() {
       <PontosFracos />
       <section className="settings">
         <h2>Dados de treino</h2>
-        <p>O app anota cada nota certa ou errada, o tempo, o acorde e a sessão para mostrar onde melhorar. Tudo fica neste navegador, nada é enviado.</p>
+        <p>O app anota cada nota certa ou errada, o tempo, o acorde e a sessão para mostrar onde melhorar. {nome ? 'Vai para a sua conta no servidor e fica aqui também.' : 'Sem conta, tudo fica só neste navegador.'}</p>
         {total !== null && <p className="muted">{total.toLocaleString('pt-BR')} {total === 1 ? 'registro guardado' : 'registros guardados'}.</p>}
         <button data-precisa="aparelho" className="btn btn-line" disabled={!total} onClick={() => void baixar()}>Baixar registros</button>
       </section>

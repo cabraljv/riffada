@@ -26,7 +26,7 @@ const PLAIN: Record<Quality, Quality> = {
 /** Leva qualquer distância para o caminho mais curto: -5 a 6. */
 export const nearest = (semis: number) => ((((semis + 5) % 12) + 12) % 12) - 5
 
-function build(names: string[], semis: number, plain: boolean): Record<string, string> {
+function build(names: string[], semis: number, plain: boolean, known: string[] = []): Record<string, string> {
   return Object.fromEntries(
     names.map((n) => {
       const c = parseChordName(n)
@@ -34,9 +34,10 @@ function build(names: string[], semis: number, plain: boolean): Record<string, s
       const t = transpose(c, semis)
       // No tom original mantém a grafia da cifra (Bb7(9) continua Bb7(9)).
       if (!plain) return [n, semis % 12 === 0 ? n : chordName(t)]
-      // Um acorde com sétima que já é aberto e fácil fica como está (E7, A7, Em7…).
       const own = chordName({ ...t, bass: null })
       const simple = chordName({ root: t.root, quality: PLAIN[t.quality], bass: null })
+      // O que a pessoa já sabe ganha; senão, um acorde com sétima aberto e fácil fica como está (E7, Em7…).
+      if (known.includes(own) || known.includes(simple)) return [n, known.includes(own) ? own : simple]
       return [n, isOpenShape(own) && chordDifficulty(own) <= chordDifficulty(simple) ? own : simple]
     }),
   )
@@ -64,7 +65,7 @@ export function arrange(names: string[], mode: Versao, o: ArrangeOpts): Arrangem
   let best: Arrangement | null = null
   let bestCost = Infinity
   const consider = (semis: number, capo: number, tom: number, penalty: number) => {
-    const map = build(names, semis, true)
+    const map = build(names, semis, true, o.known)
     const cost = penalty + [...new Set(Object.values(map))].reduce((sum, s) => sum + (o.known.includes(s) ? 0.3 : chordDifficulty(s) + 0.5), 0)
     if (cost < bestCost - 1e-9) {
       bestCost = cost
@@ -73,6 +74,6 @@ export function arrange(names: string[], mode: Versao, o: ArrangeOpts): Arrangem
   }
   if (o.useCapo) for (let capo = 0; capo <= 7; capo++) consider(base + (want ?? 0) - capo, capo, want ?? 0, capo * 0.12)
   else if (want !== null) consider(base + want, 0, want, 0)
-  else for (let tom = -5; tom <= 6; tom++) consider(base + tom, 0, tom, Math.abs(tom) * 0.12)
+  else for (let tom = -5; tom <= 6; tom++) consider(base + tom, 0, tom, tom ? 1.5 + Math.abs(tom) * 0.12 : 0)
   return best!
 }

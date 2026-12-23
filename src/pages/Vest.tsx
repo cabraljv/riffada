@@ -7,6 +7,7 @@ import { dayKey, readBackup, shiftDay, streak, totalSeconds } from '../state/pro
 import { getSave, useStore } from '../state/store'
 import { Confirm, type Ask } from '../ui/Confirm'
 import { DadosDeTreino } from '../ui/PontosFracos'
+import { ContaPainel } from '../ui/ContaPainel'
 import { InputSheet } from '../ui/InputPicker'
 import { Guitar3D } from '../ui/Guitar3D'
 import { Icon } from '../ui/Icon'
@@ -128,6 +129,7 @@ export function Vest() {
         </ul>
       </section>
 
+      <ContaPainel />
       <DadosDeTreino />
 
       <section className="settings">
@@ -138,7 +140,7 @@ export function Vest() {
         <label>Meta por dia
           <select value={s.meta} onChange={(e) => s.set({ meta: +e.target.value })}>{[5, 10, 15, 20, 30, 45, 60].map((m) => <option key={m} value={m}>{m} minutos</option>)}</select>
         </label>
-        <p data-precisa="aparelho">Seu progresso fica guardado só neste navegador. Baixe um backup para levar para outro aparelho.</p>
+        <p data-precisa="aparelho">O backup é um arquivo com lições, recordes e músicas, para guardar ou levar para outro aparelho.</p>
         <div className="row">
           <button data-precisa="aparelho" className="btn btn-line" onClick={download}>Baixar backup</button>
           <button data-precisa="aparelho" className="btn btn-line" onClick={() => file.current?.click()}>Restaurar backup</button>

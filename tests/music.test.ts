@@ -186,6 +186,10 @@ describe('modo fácil', () => {
     expect(arrange(['F#m', 'Bb7'], 'power', { known: [], useCapo: false }).map).toEqual({ 'F#m': 'F#5', Bb7: 'Bb5' })
     expect(arrange(['G'], 'power', { known: [], useCapo: false, sheetCapo: 2 }).map).toEqual({ G: 'A5' })
   })
+  it('fica no tom da gravação quando a pessoa já sabe os acordes simples', () => {
+    const a = arrange(['Em', 'C7M', 'G6', 'D6(9)/F#', 'D9(11)/F#'], 'facil', { known: ['Em', 'C', 'G', 'D', 'Am'], useCapo: false })
+    expect(a).toMatchObject({ tom: 0, capo: 0, shapes: ['Em', 'C', 'G', 'D'] })
+  })
   it('troca de tom', () => {
     const o = { known: [], useCapo: false }
     expect(arrange(['G', 'D/F#', 'Em'], 'original', { ...o, tom: 2 })).toMatchObject({ map: { G: 'A', 'D/F#': 'E/G#', Em: 'F#m' }, tom: 2, capo: 0 })

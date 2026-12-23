@@ -439,6 +439,12 @@ input[type='range'] { width: 100%; accent-color: var(--enxofre); height: 2.4rem;
 .paste textarea { font: 450 1rem/1.4 ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace; white-space: pre; overflow: auto; resize: vertical; }
 .import-result { display: grid; gap: 0.7rem; width: 100%; grid-template-columns: minmax(0, 1fr); }
 
+/* Conta */
+.account { display: flex !important; align-items: center; gap: 1.4rem !important; padding: 1.4rem 1.6rem; border-radius: 1.3rem; background: var(--jeans-2); }
+.account > div { display: grid; gap: 0.7rem; }
+.account-form { display: grid; gap: 1rem; }
+.account-form label { display: grid; gap: 0.35rem; font-weight: 600; }
+
 /* Pontos fracos */
 .weak { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 0.6rem 1.4rem; }
 .weak a { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.1rem 1rem; padding: 0.7rem 0; border-bottom: 2px dashed var(--jeans-3); text-decoration: none; }
