@@ -15,5 +15,6 @@
   {"eid": "paridade-013", "tipo": "acorde", "versao": 1, "sid": "sessao-0001", "em": {"rota": "treino"}, "acorde": "F", "como": "autoavaliado", "ok": true, "ms": 900},
   {"eid": "paridade-014", "tipo": "braco", "versao": 1, "sid": "sessao-0001", "em": {"rota": "treino"}, "corda": 6, "nota": "G", "casa": 3, "como": "tela", "ok": false, "soou": "F", "ms": 900},
   {"eid": "paridade-015", "tipo": "braco", "versao": 1, "sid": "sessao-0001", "em": {"rota": "treino"}, "corda": 6, "nota": "G", "casa": 3, "como": "ouvido", "ok": true, "ms": 900},
-  {"eid": "paridade-016", "tipo": "exercicio", "versao": 1, "sid": "sessao-0001", "em": {"rota": "treino"}, "id": "aranha", "valor": 80, "unidade": "bpm", "juiz": "mic"}
+  {"eid": "paridade-016", "tipo": "exercicio", "versao": 1, "sid": "sessao-0001", "em": {"rota": "treino"}, "id": "aranha", "valor": 80, "unidade": "bpm", "juiz": "mic"},
+  {"eid": "paridade-900", "tipo": "nota", "versao": 1, "sid": "sessao-0001", "em": {"rota": "treino"}, "tid": "tentativa-01", "i": 20, "tempo": 0, "compasso": 0, "alvo": {"notas": [{"corda": 0, "casa": 1, "dedo": 1}, {"corda": 1, "casa": 3, "dedo": 1}, {"corda": 2, "casa": 3, "dedo": 1}], "acorde": "C"}, "v": "bom", "bpm": 80, "modo": "mic", "ouvindo": true, "desvio": 4, "motivo": "parcial", "deslize": {"corda": 3, "como": "muda"}}
 ]

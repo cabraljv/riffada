@@ -234,6 +234,8 @@ export function newborn(before: Float32Array, after: Float32Array, rate: number,
       midi = m
     }
   }
+  // Bater de novo na mesma corda às vezes só reforça o 3º ou o 6º harmônico, uma quinta acima em outra oitava.
+  if (repeated && [19, 31].includes(midi - expected) && near(after) > CLEAR) return { ok: true, midi: expected }
   return { ok: ((midi - expected) % 12 + 12) % 12 === 0, midi }
 }
 

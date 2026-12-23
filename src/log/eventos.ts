@@ -1,4 +1,5 @@
 import type { Reason, Verdict } from '../audio/judge'
+import type { Deslize } from '../audio/parcial'
 import type { Juiz } from '../music/evolucao'
 import type { Mode } from '../audio/modo'
 
@@ -21,7 +22,7 @@ export type Evento =
   | { tipo: 'tela'; rota: string[]; ms: number }
   /** Cada vez que alguém aperta Tocar. `tid` liga as notas à tentativa. */
   | { tipo: 'tentativa'; tid: string; estilo: 'riff' | 'acordes'; modo: Mode; bpm: number; velocidade: number; compassos: number; eventos: number; trecho?: [number, number]; repetir: boolean; guia: boolean; bateria: boolean; clique: boolean; entrada: string; cabo: boolean; latencia: number }
-  | { tipo: 'nota'; tid: string; i: number; tempo: number; compasso: number; alvo: Alvo; anterior?: string; v: Verdict; motivo?: Reason; soou?: string; desvio?: number; bpm: number; modo: Mode; ouvindo: boolean }
+  | { tipo: 'nota'; tid: string; i: number; tempo: number; compasso: number; alvo: Alvo; anterior?: string; v: Verdict; motivo?: Reason; soou?: string; desvio?: number; deslize?: Deslize; bpm: number; modo: Mode; ouvindo: boolean }
   | { tipo: 'fim'; tid: string; completa: boolean; nota: number | null; otimo: number; bom: number; erro: number; sequencia: number; ms: number }
   /** A pessoa se avaliou: nunca misturar com o que foi ouvido. */
   | { tipo: 'autoavaliacao'; tid?: string; alvo: string; nota: number }

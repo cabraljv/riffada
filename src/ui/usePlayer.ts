@@ -183,7 +183,7 @@ export function usePlayer(chart: Chart, { onEvent, trecho, onPlay }: Opcoes = {}
           outcome.emit(i, o)
           const e = chart.events[i]
           log.ev({
-            tipo: 'nota', tid, i, tempo: e.beat, compasso: Math.floor(e.beat / chart.meter) + (trecho?.[0] ?? 0), v: o.v, motivo: o.motivo, soou: o.soou, desvio: o.ms,
+            tipo: 'nota', tid, i, tempo: e.beat, compasso: Math.floor(e.beat / chart.meter) + (trecho?.[0] ?? 0), v: o.v, motivo: o.motivo, soou: o.soou, desvio: o.ms, deslize: o.deslize,
             alvo: { acorde: e.chord, notas: e.notes.map((n) => ({ corda: n.string, casa: n.fret, dedo: n.finger })), tecnica: e.tech, palhetada: e.stroke },
             anterior: chart.events[i - 1]?.chord, bpm: Math.round(chart.bpm * t.o.speed), modo: using, ouvindo: judge.current!.awake,
           })

@@ -1,14 +1,16 @@
 [
  {
   "k": "acorde:C",
-  "n": 1,
-  "certas": 1,
-  "quase": 0,
-  "motivos": {},
+  "n": 2,
+  "certas": 2,
+  "quase": 1,
+  "motivos": {
+   "parcial": 1
+  },
   "soou": {},
-  "desvio": 10,
-  "medidos": 1,
-  "ultimas": "1"
+  "desvio": 7,
+  "medidos": 2,
+  "ultimas": "11"
  },
  {
   "k": "acorde:F",
@@ -69,21 +71,22 @@
  },
  {
   "k": "ritmo:guitarra",
-  "n": 7,
-  "certas": 4,
-  "quase": 1,
+  "n": 8,
+  "certas": 5,
+  "quase": 2,
   "motivos": {
    "nota": 2,
    "atrasado": 1,
-   "silencio": 1
+   "silencio": 1,
+   "parcial": 1
   },
   "soou": {
    "Fm": 1,
    "A": 1
   },
-  "desvio": 20,
-  "medidos": 4,
-  "ultimas": "1010101"
+  "desvio": 16.8,
+  "medidos": 5,
+  "ultimas": "10101011"
  },
  {
   "k": "ritmo:toque",
