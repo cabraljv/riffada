@@ -165,3 +165,19 @@
   .ask-note strong { font-size: 3.6rem; }
   .rodada-notas { gap: 0.5rem; }
 }
+
+/* No computador a carta usa a altura que sobra: é lida de longe, com a guitarra no colo. Letra e desenho crescem com ela. */
+@media (min-width: 900px) and (min-height: 700px) {
+  .shell:has(.mesa) .topo { display: none; }
+  .content:has(.mesa) { padding-bottom: 0.8rem; }
+  .page:has(.mesa) { padding-top: 0.9rem; gap: 1rem; }
+  .mesa { container-type: size; height: clamp(20rem, calc(100dvh - 26.5rem), 50rem); width: auto; aspect-ratio: 17 / 23; }
+  .mesa .carta { gap: 2.4cqh; border-radius: 4cqh; }
+  .mesa .carta > strong { font-size: 23cqh; }
+  .mesa .carta-nome { font-size: 5cqh; }
+  .mesa .carta .diagram { width: auto; height: 52cqh; }
+  .mesa .carta-costas { width: 51cqh; height: 52cqh; font-size: 4.4cqh; }
+  .mesa .carimbo { width: 21cqh; height: 21cqh; }
+  .round-next { font-size: 1.2rem; }
+  .round-next strong { font-size: 2.2rem; }
+}

@@ -15,7 +15,7 @@ export function posicaoProvavel(midi: number, pedida: Posicao, exata = false): P
       if (exata && solta + fret !== midi) continue
       const casas = Math.abs(fret - pedida.fret)
       // Corda solta é o engano mais fácil: basta a palheta escapar.
-      const custo = Math.abs(string - pedida.string) + (fret === 0 ? Math.min(casas, 1.2) : casas)
+      const custo = Math.abs(string - pedida.string) + (fret === 0 ? Math.min(casas, 0.4) : casas)
       if (custo < menor) {
         menor = custo
         melhor = { string, fret }
