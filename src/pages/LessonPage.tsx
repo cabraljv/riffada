@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { engine } from '../audio/engine'
 import { lessonById, nextLessonAfter, stageOf } from '../data/curriculum'
 import type { Lesson, Spot, Step } from '../data/types'
 import { stringNumber } from '../music/theory'
+import { log } from '../log/log'
 import { go, href } from '../router'
 import { useStore, type Reward } from '../state/store'
 import { ChangeDrill } from '../ui/ChangeDrill'
@@ -183,18 +184,36 @@ export function LessonPage({ id }: { id: string }) {
   const [reward, setReward] = useState<Reward | null>(null)
   const scores = useRef<number[]>([])
   usePracticeClock()
+  const t0 = useRef(Date.now())
+  const at = useRef(0)
+  useEffect(() => {
+    if (!lesson) return
+    log.ev({ tipo: 'licao', id, etapa: 'comecou' })
+    return () => {
+      if (at.current < lesson.steps.length) log.ev({ tipo: 'licao', id, etapa: 'saiu', passo: at.current, ms: Date.now() - t0.current })
+      log.contexto({})
+    }
+  }, [id, lesson])
+  useEffect(() => {
+    if (lesson) log.contexto({ licao: id, passo: i, tipoPasso: lesson.steps[i]?.t ?? '' })
+    at.current = i
+  }, [id, i, lesson])
   if (!lesson) return <div className="lesson-single"><h2>Essa lição não existe</h2><a className="btn" href={href('')}>Voltar para a turnê</a></div>
   if (reward) return <Finish lesson={lesson} reward={reward} />
   const done: Done = (score) => {
     engine.silence()
     if (score !== undefined) scores.current.push(score)
+    log.ev({ tipo: 'licao', id, etapa: 'passo', passo: i, nota: score })
     if (i + 1 < lesson.steps.length) return setI(i + 1)
     const s = scores.current
+    at.current = lesson.steps.length
+    log.ev({ tipo: 'licao', id, etapa: 'terminou', nota: s.length ? s.reduce((a, b) => a + b, 0) / s.length : 1, ms: Date.now() - t0.current })
     setReward(finish(id, s.length ? s.reduce((a, b) => a + b, 0) / s.length : 1))
     engine.jingle('vitoria')
   }
   return (
     <div className="lesson">
+      <h1 className="sr">{lesson.titulo}</h1>
       <header className="lesson-bar">
         <button className="round" onClick={() => (i > 0 ? setI(i - 1) : go(''))} aria-label={i > 0 ? 'Passo anterior' : 'Voltar para a turnê'}><Glyph name="voltar" /></button>
         <div className="stitches" role="progressbar" aria-valuemin={0} aria-valuemax={lesson.steps.length} aria-valuenow={i} aria-label={`Passo ${i + 1} de ${lesson.steps.length}`}>

@@ -147,10 +147,13 @@ function Compasso({ q, verdict, answer }: Part<'compasso'>) {
 }
 
 /** Uma pergunta de qualquer tipo, com correção na hora e o porquê. */
-export function Exercise({ q, onNext, last }: { q: Question; onNext: (ok: boolean) => void; last: boolean }) {
+export function Exercise({ q, onNext, last }: { q: Question; onNext: (ok: boolean, ms: number) => void; last: boolean }) {
   const [verdict, setVerdict] = useState<Verdict>(null)
   const next = useRef<HTMLButtonElement>(null)
+  const [t0] = useState(() => Date.now())
+  const took = useRef(0)
   const answer = (ok: boolean) => {
+    took.current = Date.now() - t0
     setVerdict(ok ? 'certo' : 'errado')
     if (ok && !(q.t === 'escolha' && q.ouvir)) engine.clip([[76], [83]], 0.09)
   }
@@ -176,7 +179,7 @@ export function Exercise({ q, onNext, last }: { q: Question; onNext: (ok: boolea
         {verdict && (
           <>
             <p><strong>{verdict === 'certo' ? 'Isso.' : 'Não foi dessa vez.'}</strong> {q.explica}</p>
-            <button ref={next} className="btn" onClick={() => onNext(verdict === 'certo')}>{last ? 'Ver resultado' : 'Próxima'}</button>
+            <button ref={next} className="btn" onClick={() => onNext(verdict === 'certo', took.current)}>{last ? 'Ver resultado' : 'Próxima'}</button>
           </>
         )}
       </div>

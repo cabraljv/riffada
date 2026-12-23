@@ -74,7 +74,7 @@ export function SheetMusic({ sheet, map, scale, chords, onTab }: { sheet: Parsed
   return (
     <article className="cifra" style={{ fontSize: `${scale}em` }}>
       {sheet.lines.map((l, i) =>
-        l.kind === 'secao' ? <h3 key={i}>{l.text}</h3>
+        l.kind === 'secao' ? <h2 key={i}>{l.text}</h2>
         : l.kind === 'tab' ? (
           <div key={i} className="cifra-tab">
             {first[i] && <button className="btn btn-line" onClick={() => onTab(l.tab)}><Glyph name="tocar" size={18} /> Tocar esta tablatura</button>}

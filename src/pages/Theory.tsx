@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { engine } from '../audio/engine'
 import { FIGURAS, rng, round, theoryById, THEMES, THEORY, themeOf, type Card, type Demo } from '../data/teoria'
 import { DEGREES, FLATS, frequency, harmonicField, MAJOR_KEYS, mod12, pitch, SCALES, scalePitches, spellScale, type ScaleId } from '../music/escalas'
+import { log } from '../log/log'
 import { go, href } from '../router'
 import { useStore, type Reward } from '../state/store'
 import { Clock } from '../ui/Clock'
@@ -106,6 +107,7 @@ export function TheoryLessonPage({ id }: { id: string }) {
   const q = questions[i - cards.length]
   return (
     <div className="lesson">
+      <h1 className="sr">{lesson?.titulo ?? 'Treino misto'}</h1>
       <header className="lesson-bar">
         <button className="round" onClick={() => (i > 0 && i <= cards.length ? setI(i - 1) : go('teoria'))} aria-label={i > 0 && i <= cards.length ? 'Passo anterior' : 'Voltar para a teoria'}><Glyph name="voltar" /></button>
         <div className="stitches" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={i} aria-label={`Passo ${i + 1} de ${total}`}>
@@ -115,7 +117,8 @@ export function TheoryLessonPage({ id }: { id: string }) {
       </header>
       {i < cards.length
         ? <CardView key={i} c={cards[i]} last={i === cards.length - 1} onNext={() => setI(i + 1)} />
-        : <Exercise key={`${seed}-${i}`} q={q} last={i === total - 1} onNext={(ok) => {
+        : <Exercise key={`${seed}-${i}`} q={q} last={i === total - 1} onNext={(ok, ms) => {
+            log.ev({ tipo: 'teoria', licao: q.skill.split('#')[0], habilidade: q.skill, formato: q.t, pergunta: q.pergunta, certa: ok, ms })
             const n = right + (ok ? 1 : 0)
             setRight(n)
             if (i + 1 < total) return setI(i + 1)

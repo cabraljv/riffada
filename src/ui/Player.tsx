@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { sliceChart, type Chart } from '../music/chart'
+import { log } from '../log/log'
 import { useStore } from '../state/store'
 import { Glyph } from './Glyph'
 import { Estrada } from './hud/Estrada'
@@ -21,7 +22,7 @@ export function Player({ chart: full, onDone, onEvent, children }: Props) {
   const part = piece?.of === full ? piece : null
   const chart = useMemo(() => (part ? sliceChart(full, part.from, part.to) : full), [full, part])
   const cable = useStore((s) => s.cabo)
-  const { hud, result, error, tap, start, setMode, setSpeed, stop } = usePlayer(chart, part ? undefined : onEvent)
+  const { hud, last, result, error, tap, start, setMode, setSpeed, stop } = usePlayer(chart, part ? undefined : onEvent, useMemo(() => (part ? [part.from, part.to] : undefined), [part]))
   const { tally, playing, c } = hud
   const input = c.mode === 'mic' ? <InputButton listening={playing} /> : null
   const again = <button className="link" onClick={() => void start()}><Glyph name="repetir" size={18} /> Tocar outra vez</button>
@@ -39,12 +40,18 @@ export function Player({ chart: full, onDone, onEvent, children }: Props) {
       {playing && c.mode === 'toque' && <button className="tap-pad" onPointerDown={tap}>Bata aqui no ritmo<span className="only-mouse">, ou use a barra de espaço</span></button>}
       {result && (
         <div className="player-result" role="status">
-          {result.score === null ? (
+          {result.mudo ? (
+            <>
+              <h3>Não ouvi nada</h3>
+              <p>{c.mode === 'mic' ? 'Nenhum som da guitarra chegou, então esta vez não conta. Confira o cabo, o volume e a entrada escolhida.' : 'Nenhuma batida chegou, então esta vez não conta.'}</p>
+              <div className="row">{c.mode === 'mic' && <InputButton listening={false} />}<button className="btn" onClick={() => void start()}>Tentar de novo</button></div>
+            </>
+          ) : result.score === null ? (
             <>
               <h3>Como foi?</h3>
               <p>Seja honesto. Isso decide o que volta para a revisão.</p>
               <div className="row">
-                {FEEL.map((f) => <button key={f.nome} className="btn btn-line" onClick={() => onDone(f.nota)}>{f.nome}</button>)}
+                {FEEL.map((f) => <button key={f.nome} className="btn btn-line" onClick={() => { log.ev({ tipo: 'autoavaliacao', tid: last.current, alvo: 'tocar', nota: f.nota }); onDone(f.nota) }}>{f.nome}</button>)}
               </div>
               {again}
             </>
