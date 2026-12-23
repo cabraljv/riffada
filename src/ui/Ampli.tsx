@@ -4,6 +4,7 @@ import type { Tone } from '../music/chart'
 import { useStore } from '../state/store'
 import { Glyph } from './Glyph'
 import { Sheet } from './Sheet'
+import { podeRetornar } from './useRetorno'
 
 const NOME: Record<Tone | 'direto', string> = { limpo: 'Limpo', crunch: 'Crunch', metal: 'Metal', direto: 'Sem efeito' }
 const TIMBRES: [Timbre, string][] = [['auto', 'Da música'], ['limpo', NOME.limpo], ['crunch', NOME.crunch], ['metal', NOME.metal], ['direto', NOME.direto]]
@@ -32,14 +33,14 @@ function useAgora() {
 /** O som da guitarra no fone do computador: liga, escolhe o timbre e o volume. */
 export function Ampli() {
   const { ligado, timbre, volume } = useStore((s) => s.retorno)
-  const cabo = useStore((s) => s.cabo)
+  const pode = useStore(podeRetornar)
   const set = useStore((s) => s.set)
   const agora = useAgora()
   const muda = (p: Partial<{ ligado: boolean; timbre: Timbre; volume: number }>) => set({ retorno: { ligado, timbre, volume, ...p } })
   return (
     <div className="ampli">
-      <label className="switch"><input type="checkbox" checked={ligado && cabo} disabled={!cabo} onChange={(e) => muda({ ligado: e.target.checked })} /> Ouvir minha guitarra no fone do computador</label>
-      {!cabo ? <p className="muted">Precisa da guitarra ligada por cabo ou USB. No microfone daria microfonia.</p> : ligado && (
+      <label className="switch"><input type="checkbox" checked={ligado && pode} disabled={!pode} onChange={(e) => muda({ ligado: e.target.checked })} /> Ouvir minha guitarra no fone do computador</label>
+      {!pode ? <p className="muted">Escolha a pedaleira ou a placa na entrada e marque que a guitarra chega por cabo. No microfone daria microfonia.</p> : ligado && (
         <>
           <div className="segmented" role="radiogroup" aria-label="Som da guitarra">
             {TIMBRES.map(([t, nome]) => <button key={t} role="radio" aria-checked={timbre === t} onClick={() => muda({ timbre: t })}>{nome}</button>)}
@@ -57,10 +58,10 @@ export function Ampli() {
 /** Mostra o som que está valendo e abre os ajustes. */
 export function BotaoAmpli() {
   const ligado = useStore((s) => s.retorno.ligado)
-  const cabo = useStore((s) => s.cabo)
+  const pode = useStore(podeRetornar)
   const { timbre } = useAgora()
   const [open, setOpen] = useState(false)
-  if (!cabo) return null
+  if (!pode) return null
   return (
     <>
       <button className="input-button" onClick={() => setOpen(true)} aria-label={ligado ? `Som no fone: ${NOME[timbre]}. Trocar` : 'Ouvir a guitarra no fone'}>

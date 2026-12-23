@@ -2,13 +2,17 @@ import { useEffect } from 'react'
 import { engine } from '../audio/engine'
 import { mic, micError } from '../audio/mic'
 import { retorno } from '../audio/retorno'
+import type { Save } from '../state/progress'
 import { useStore } from '../state/store'
+
+/** Só com um aparelho escolhido pelo nome: o "padrão do sistema" pode virar o microfone do notebook quando o cabo sai. */
+export const podeRetornar = (s: Pick<Save, 'cabo' | 'entrada'>) => s.cabo && !!s.entrada.id
 
 /** Mantém a guitarra soando no fone em qualquer tela, enquanto a pessoa quiser. Só com cabo: no microfone daria microfonia. */
 export function useRetorno() {
   const ajuste = useStore((s) => s.retorno)
-  const cabo = useStore((s) => s.cabo)
-  const ligado = ajuste.ligado && cabo
+  const pode = useStore(podeRetornar)
+  const ligado = ajuste.ligado && pode
   useEffect(() => retorno.ajustar({ ...ajuste, ligado }), [ajuste, ligado])
   useEffect(() => {
     engine.aoVivo = ligado

@@ -76,6 +76,8 @@ export function InputSheet({ onClose }: { onClose: () => void }) {
   }, [chosen])
 
   const named = list.filter((d) => d.nome)
+  // O id muda de um endereço para outro; o nome, não.
+  const atual = named.find((d) => d.id === chosen.id) ?? named.find((d) => chosen.id && d.nome === chosen.nome)
   return (
     <Sheet onClose={onClose} label="Entrada da guitarra">
       <div className="input-sheet">
@@ -83,12 +85,13 @@ export function InputSheet({ onClose }: { onClose: () => void }) {
         <h2>De onde vem o som?</h2>
         <p>Ligue a pedaleira ou a placa no USB e escolha ela aqui. Sem cabo, o microfone também serve.</p>
         <label>Entrada
-          <select value={named.some((d) => d.id === chosen.id) ? chosen.id : ''} onChange={(e) => {
+          <select value={atual?.id ?? chosen.id} onChange={(e) => {
             const d = named.find((x) => x.id === e.target.value)
             // O som no fone precisa ser religado de propósito: um microfone tomado por cabo daria microfonia.
             set({ entrada: d ?? { id: '', nome: '' }, ...(d ? { cabo: !/micro|mic\b|webcam|camera|headset|airpods/i.test(d.nome) } : { cabo: false }), retorno: { ...retorno, ligado: false } })
           }}>
             <option value="">Padrão do sistema</option>
+            {chosen.id && !atual && <option value={chosen.id}>{chosen.nome} (desligada)</option>}
             {named.map((d) => <option key={d.id} value={d.id}>{d.nome}</option>)}
           </select>
         </label>

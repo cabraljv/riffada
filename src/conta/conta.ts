@@ -170,6 +170,9 @@ export function donoDiferente(nome: string): string | null {
   return v && v.nome !== nome.trim().toLowerCase() ? v.nome : null
 }
 
+/** Conta que já esteve neste navegador e agora está fora. */
+export const contaAnterior = () => lerVinculo()?.nome ?? null
+
 async function vincular({ id, nome }: Dono, nova: boolean) {
   await sozinha(async () => {
     const v = lerVinculo()
