@@ -1,6 +1,7 @@
 import type { AudioInput } from '../tipos/som'
 import { OnsetDetector, rms } from './detect'
 import { engine } from './engine'
+import { PEDAIS } from './pedais'
 import { PORTA, retorno } from './retorno'
 
 export type MicFrame = { samples: Float32Array; rate: number; level: number; onset: boolean; at: number }
@@ -36,7 +37,7 @@ const TAP = `registerProcessor('escuta', class extends AudioWorkletProcessor {
 })`
 let tapReady: Promise<void> | null = null
 const loadTap = (ctx: AudioContext) =>
-  (tapReady ??= ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([TAP, '\n', PORTA], { type: 'text/javascript' }))).catch((e: unknown) => {
+  (tapReady ??= ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([TAP, '\n', PORTA, '\n', PEDAIS], { type: 'text/javascript' }))).catch((e: unknown) => {
     // Falhou uma vez: a próxima tentativa carrega de novo.
     tapReady = null
     throw e
