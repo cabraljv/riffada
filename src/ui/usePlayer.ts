@@ -72,6 +72,9 @@ export function usePlayer(chart: Chart, { onEvent, trecho, onPlay, gravacao }: O
     document.addEventListener('visibilitychange', hide)
     return () => document.removeEventListener('visibilitychange', hide)
   }, [sessao])
+  const volumes = useStore((x) => x.volumes)
+  useEffect(() => engine.mistura(playing ? volumes : undefined), [playing, volumes])
+  useEffect(() => () => engine.mistura(), [])
   useWakeLock(playing)
   const ajustes: Ajustes = { modo: mode, cabo: cable, velocidade: speed, repetir: loop, guia: guide, bateria: drums, clique: click }
   useEffect(() => sessao.ajusta(ajustes), [sessao, mode, cable, speed, loop, guide, drums, click]) // eslint-disable-line react-hooks/exhaustive-deps

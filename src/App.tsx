@@ -25,6 +25,7 @@ import { Icon } from './ui/Icon'
 import { InputButton } from './ui/InputPicker'
 import { BotaoTelaCheia, useTeclaTelaCheia } from './ui/telaCheia'
 import { useRetorno } from './ui/useRetorno'
+import { VERSAO } from './ui/versao'
 
 const NAV: { rota: string; nome: string; icon: IconName }[] = [
   { rota: '', nome: 'Turnê', icon: 'van' },
@@ -134,6 +135,7 @@ export function App() {
           </a>
         ))}
         <BotaoTelaCheia className="round nav-tela" />
+        <small className="nav-versao" title="Versão do Riffada">{VERSAO}</small>
       </nav>
       <div className="content">
         <header className="topo"><InputButton listening={false} /><Status /></header>

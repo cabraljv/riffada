@@ -1,7 +1,7 @@
 import type { IconName } from './icone'
 import type { Juiz, Mode } from './modo'
 import type { Pista } from './pista'
-import type { Ajuste, AudioInput } from './som'
+import type { Ajuste, AudioInput, Volumes } from './som'
 
 /*
  * O que fica guardado no navegador e na conta. Mudar um campo daqui mexe no treino de quem já usa: o valor inicial
@@ -61,4 +61,6 @@ export type Save = {
   avaliar: Mode
   /** Como as notas aparecem na tela de tocar. */
   pista: Pista
+  /** Volume de cada som na tela de tocar. */
+  volumes: Volumes
 }
