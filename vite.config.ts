@@ -6,6 +6,10 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   // Em desenvolvimento, a API roda ao lado: cd api && DATABASE_URL=... PORTA=8088 go run .
-  server: { proxy: { '/api': 'http://127.0.0.1:8088' } },
+  server: {
+    proxy: { '/api': 'http://127.0.0.1:8088' },
+    // Cópias de trabalho de outros ramos: mexer nelas não recarrega esta página
+    watch: { ignored: ['**/.claude/**'] },
+  },
   build: { chunkSizeWarningLimit: 1100 },
 })
