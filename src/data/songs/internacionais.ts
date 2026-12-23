@@ -16,7 +16,7 @@ export const INTERNACIONAIS: Song[] = [
   {
     id: 'self-esteem', titulo: 'Self Esteem', artista: 'The Offspring', tipo: 'acordes', nivel: 2, dominio: 'comercial', loop: true,
     sobre: 'Power chords pesados. A mesma forma andando pelo braço.',
-    chart: chordChart('A5 | F5 | C5 | G5', 'baixo8', { bpm: 104, repeat: 6, tone: 'metal' }),
+    chart: chordChart('A5 F5 | C5 G5', 'baixo8', { bpm: 104, repeat: 12, tone: 'metal' }),
   },
   {
     id: 'about-a-girl', titulo: 'About a Girl', artista: 'Nirvana', tipo: 'acordes', nivel: 1, dominio: 'comercial', loop: true,

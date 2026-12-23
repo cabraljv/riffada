@@ -6,7 +6,7 @@ export const NACIONAIS: Song[] = [
   {
     id: 'que-pais', titulo: 'Que País É Este', artista: 'Legião Urbana', tipo: 'acordes', nivel: 1, dominio: 'comercial', loop: true,
     sobre: 'Os mesmos três acordes do começo ao fim. Só para baixo.',
-    chart: chordChart('Em | Em | C | D', 'baixo8', { bpm: 132, repeat: 6, drums: 'punk' }),
+    chart: chordChart('Em | Em | C | D', 'baixo8', { bpm: 145, repeat: 6, drums: 'punk' }),
   },
   {
     id: 'pais-e-filhos', titulo: 'Pais e Filhos', artista: 'Legião Urbana', tipo: 'acordes', nivel: 1, dominio: 'comercial', loop: true,
