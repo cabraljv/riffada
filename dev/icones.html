@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Folha de ícones</title>
+<style>body{background:#262d45;color:#efe7d2;font:14px sans-serif;display:grid;grid-template-columns:repeat(8,150px);gap:8px;margin:16px}div{text-align:center}canvas{width:140px;height:140px;display:block}</style>
+<script type="module">
+import { ICONS } from '/src/three/icons.ts'
+import { icons } from '/src/three/icon-renderer.ts'
+const loop = new URLSearchParams(location.search).has('loop')
+for (const n of Object.keys(ICONS)) {
+  const d = document.createElement('div'), c = document.createElement('canvas')
+  d.append(c, n); document.body.append(d)
+  const h = icons.mount(c, n, 140)
+  if (loop) h.setLoop(true)
+  d.onpointerenter = h.play
+}
+</script>
