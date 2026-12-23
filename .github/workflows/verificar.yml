@@ -44,6 +44,9 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+        env:
+          # Aparece na barra lateral. Vazio fora do deploy
+          VITE_VERSAO: ${{ inputs.ref }}
 
       - uses: actions/setup-go@v5
         with:

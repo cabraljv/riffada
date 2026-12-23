@@ -8,7 +8,8 @@
 .topo .status { flex: 1; }
 .topo:has(+ main .ouve) > .input-button { display: none; }
 .nav-tela { margin: 0.6rem auto 0; }
-@media (max-width: 719px) { .nav-tela, .topo > .input-button { display: none; } }
+.nav-versao { text-align: center; color: var(--giz); font-weight: 620; font-size: 0.95rem; }
+@media (max-width: 719px) { .nav-tela, .nav-versao, .topo > .input-button { display: none; } }
 
 @media (min-width: 900px) {
   .chord-stage { height: min(34rem, 62dvh); }

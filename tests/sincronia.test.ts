@@ -57,14 +57,14 @@ describe('sincronia com a conta', () => {
     for (let i = 0; i < 4; i++) await sincronizar()
     expect(puts).toBe(1)
   })
-  it('entrada de áudio, jeito da pista e plano do dia ficam no aparelho', async () => {
-    poe({ cabo: true, avaliar: 'mic', entrada: { id: 'c', nome: 'Cube Baby' }, pista: { sentido: 'horizontal', acorde: 'nome', efeitos: false }, setlist: { ...getSave().setlist, plano: [] } })
+  it('entrada de áudio, jeito da pista, volumes e plano do dia ficam no aparelho', async () => {
+    poe({ cabo: true, avaliar: 'mic', entrada: { id: 'c', nome: 'Cube Baby' }, pista: { sentido: 'horizontal', acorde: 'nome', efeitos: false }, volumes: { gravacao: 1.5, guia: 0.2, bateria: 1, clique: 1 }, setlist: { ...getSave().setlist, plano: [] } })
     await sincronizar()
     expect(puts).toBe(0)
-    expect(JSON.stringify(conta.dados)).not.toMatch(/Cube Baby|plano|pista/)
+    expect(JSON.stringify(conta.dados)).not.toMatch(/Cube Baby|plano|pista|volumes/)
     outroAparelho({ fas: 10 })
     await sincronizar()
-    expect(getSave()).toMatchObject({ fas: 10, cabo: true, avaliar: 'mic', entrada: { nome: 'Cube Baby' }, pista: { sentido: 'horizontal', acorde: 'nome' } })
+    expect(getSave()).toMatchObject({ fas: 10, cabo: true, avaliar: 'mic', entrada: { nome: 'Cube Baby' }, pista: { sentido: 'horizontal', acorde: 'nome' }, volumes: { gravacao: 1.5, guia: 0.2 } })
   })
   it('o que foi apagado não volta quando outro aparelho sincronizou no meio', async () => {
     poe({ musicas: [musica('m1'), musica('m2')], lessons: { a: { ...licao, status: 'sabia' } } })

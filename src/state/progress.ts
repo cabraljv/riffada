@@ -6,6 +6,7 @@ export const EMPTY: Save = {
   v: 1, comecou: false, lessons: {}, chords: {}, trocas: {}, fas: 0, dias: {}, metas: {}, trofeus: {},
   musicas: [], teoria: {}, setlist: { dia: '', feitos: [] }, treinos: {}, ritmos: {}, guitarra: 'sangria', canhoto: false, capo: false, meta: 15, entrada: { id: '', nome: '' }, cabo: false, retorno: { ligado: false, timbre: 'auto', volume: 0.8 }, avaliar: 'mic',
   pista: { sentido: 'vertical', acorde: 'casas', efeitos: true },
+  volumes: { gravacao: 1, guia: 1, bateria: 1, clique: 1 },
 }
 
 /** Confere o básico de um backup antes de aceitar. */

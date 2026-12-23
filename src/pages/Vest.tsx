@@ -14,6 +14,7 @@ import { AjustesPista } from '../ui/hud/AjustesPista'
 import { Icon } from '../ui/Icon'
 import { Patch } from '../ui/Patch'
 import { dayKey, shiftDay, streak, totalSeconds } from '../regras/dias'
+import { VERSAO } from '../ui/versao'
 
 const WEEKS = 16
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
@@ -152,6 +153,7 @@ export function Vest() {
         </div>
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { void load(e.target.files?.[0]); e.target.value = '' }} />
         {msg && <p role="status">{msg}</p>}
+        <p className="muted">Riffada {VERSAO}</p>
         {ask && <Confirm ask={ask} onClose={() => setAsk(null)} />}
         {audio && <InputSheet onClose={() => setAudio(false)} />}
       </section>
