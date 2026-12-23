@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { oQueSoou } from '../audio/afinador'
-import { NoteEar } from '../audio/detect'
+import { OuvidoDeCorda } from '../audio/corda'
 import { engine } from '../audio/engine'
 import { chaveDoPasso, lessonById, nextLessonAfter, stageOf } from '../data/curriculum'
 import type { Lesson, Spot, Step } from '../data/types'
-import { posicaoProvavel } from '../music/braco'
 import { noteName, stringNumber, TUNING } from '../music/theory'
 import { log } from '../log/log'
 import { tempoVisivel } from '../log/tempo'
@@ -22,7 +20,7 @@ import { Patch, Picks } from '../ui/Patch'
 import { Player } from '../ui/Player'
 import { Acerto, useAcerto } from '../ui/Acerto'
 import { InputButton } from '../ui/InputPicker'
-import { useEscuta, useOuvir } from '../ui/treino/rodada'
+import { useEscuta, useOuvir } from '../ui/useEscuta'
 import { Tuner } from '../ui/Tuner'
 
 type Done = (score?: number) => void
@@ -127,24 +125,17 @@ function Find({ step, onDone }: { step: Extract<Step, { t: 'ache' }>; onDone: Do
   }
   const [ouvir] = useOuvir()
   const cabo = useStore((s) => s.cabo)
-  const [ear] = useState(() => new NoteEar())
+  const [ear] = useState(() => new OuvidoDeCorda())
   /** Pelo microfone, a corda tocada na tela soaria como a guitarra da pessoa. */
   const calado = useRef(0)
   const [surdo, setSurdo] = useState('')
   const ouvindo = useEscuta(ouvir && !over && !surdo, (f) => {
     if (over || f.at < calado.current) return
-    const midi = TUNING[target.string] + target.fret
-    const r = ear.feed(f, midi)
+    const r = ear.ouve(f, target)
     if (!r) return
-    const som = oQueSoou(f, r.midi)
-    // O nome da nota não basta: a 3ª solta também é G, e aqui a lição é justamente achar a corda.
-    if (som.exata ? som.midi === midi : r.ok) achou()
-    else {
-      if (!som.exata && (som.midi - midi) % 12 === 0) return
-      setMsg(ondeFoi(som.midi, target))
-      const onde = posicaoProvavel(som.midi, target, som.exata) ?? posicaoProvavel(som.midi, target)
-      if (onde) guitar.current?.erra(onde.string, onde.fret)
-    }
+    if (r.ok) return achou()
+    setMsg(ondeFoi(r.midi, target))
+    if (r.onde) guitar.current?.erra(r.onde.string, r.onde.fret)
   }, setSurdo)
   const tap = (string: number, fret: number) => {
     if (over) return

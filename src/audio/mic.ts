@@ -48,13 +48,12 @@ class Mic {
   private node: AudioWorkletNode | null = null
   private source: MediaStreamAudioSourceNode | null = null
   private closing = 0
-  private listeners = new Set<(f: MicFrame) => void>()
+  /** Quem está ouvindo e, se quiser saber, como avisar que o aparelho saiu no meio. */
+  private listeners = new Map<(f: MicFrame) => void, (() => void) | undefined>()
   private opening: Promise<void> | null = null
   private wanted: AudioInput | null = null
   /** Aparelho que o navegador abriu, com o nome que ele diz ter. */
   onAberto: (a: AudioInput) => void = () => {}
-  /** Avisa quando o aparelho é desconectado no meio do uso. */
-  onLost: () => void = () => {}
 
   get aberto() {
     return !!this.stream
@@ -73,9 +72,10 @@ class Mic {
     if (this.listeners.size) await this.ensure()
   }
 
-  async listen(fn: (f: MicFrame) => void): Promise<() => void> {
+  /** Componentes usam useEscuta, que já cuida de fechar e dos erros. */
+  async listen(fn: (f: MicFrame) => void, onPerda?: () => void): Promise<() => void> {
     clearTimeout(this.closing)
-    this.listeners.add(fn)
+    this.listeners.set(fn, onPerda)
     try {
       await this.ensure()
     } catch (e) {
@@ -120,7 +120,8 @@ class Mic {
     }
     this.stream.getAudioTracks()[0]?.addEventListener('ended', () => {
       this.close()
-      this.onLost()
+      // Cópia: quem é avisado pode parar de ouvir, ou voltar a ouvir, na mesma hora.
+      Array.from(this.listeners.values()).forEach((avisa) => avisa?.())
     })
     const ctx = engine.start()
     await loadTap(ctx)
@@ -137,7 +138,7 @@ class Mic {
       buf.copyWithin(0, HOP)
       buf.set(b, KEEP - HOP)
       const frame = { samples: buf, rate: ctx.sampleRate, level: rms(b), onset: ear.feed(b, at), at }
-      for (const l of this.listeners) l(frame)
+      for (const l of this.listeners.keys()) l(frame)
     }
   }
 
@@ -187,6 +188,8 @@ const CUBE = /cube.?baby|301a:5555/i
 export const guitarraEm = (lista: AudioInput[]) => lista.find((d) => CUBE.test(d.nome)) ?? lista.find((d) => comCertezaCabo(d.nome))
 /** Só o que a pessoa reconhece do nome do aparelho. */
 export const nomeCurto = (nome: string) => (CUBE.test(nome) ? 'Cube Baby' : nome.replace(/(\s*\([^)]*\))+\s*$/, '') || nome)
+
+export const DESCONECTADA = 'A entrada de áudio foi desconectada. Ligue o cabo e tente de novo.'
 
 export function micError(e: unknown): string {
   const name = e instanceof DOMException ? e.name : ''

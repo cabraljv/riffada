@@ -1,39 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { mic, micError, type MicFrame } from '../../audio/mic'
 import { sorteia, type Ritmos } from '../../music/cartas'
 import { chaveDe, type Exercicio } from '../../data/exercicios'
 import { log } from '../../log/log'
 import type { Tentativa } from '../../music/evolucao'
 import { useStore } from '../../state/store'
-import { touchActivity, useLatest, useWakeLock } from '../hooks'
-
-/** Abre a entrada de áudio enquanto `on` e devolve se já está ouvindo. */
-export function useEscuta(on: boolean, onFrame: (f: MicFrame) => void, onErro: (msg: string) => void): boolean {
-  const [ready, setReady] = useState(false)
-  const live = useLatest({ onFrame, onErro })
-  useEffect(() => {
-    if (!on) return
-    let stop: (() => void) | null = null
-    let gone = false
-    mic.onLost = () => {
-      if (!gone) live.current.onErro('A entrada de áudio foi desconectada. Ligue o cabo e comece de novo.')
-    }
-    mic.listen((f) => {
-      if (f.onset) touchActivity()
-      if (!gone) live.current.onFrame(f)
-    }).then((s) => {
-      if (gone) return s()
-      stop = s
-      setReady(true)
-    }, (e) => !gone && live.current.onErro(micError(e)))
-    return () => {
-      gone = true
-      stop?.()
-      setReady(false)
-    }
-  }, [on, live])
-  return on && ready
-}
+import { useLatest, useWakeLock } from '../hooks'
 
 /** Relógio da rodada. Só anda com `on`; se a pessoa sai da aba, a rodada é cancelada. */
 export function useRelogio(on: boolean, segundos: number, fim: () => void, saiu: () => void): number {
@@ -83,13 +54,6 @@ export function useGuardar(e: Exercicio, variante?: string) {
     })
     return logAttempt(chaveDe(e.id, variante), t, premio)
   }
-}
-
-/** Preferência de ouvir a guitarra, a mesma do resto do app. */
-export function useOuvir(): [boolean, (v: boolean) => void] {
-  const mode = useStore((s) => s.avaliar)
-  const set = useStore((s) => s.set)
-  return [mode === 'mic', (v) => set({ avaliar: v ? 'mic' : 'livre' })]
 }
 
 /** Espaço vale como o botão grande, mesmo com o foco em outro lugar da página. */

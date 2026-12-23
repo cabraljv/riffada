@@ -12,7 +12,8 @@ import { FINGER_COLORS } from '../../ui/fingers'
 import { Glyph } from '../../ui/Glyph'
 import { useWakeLock } from '../../ui/hooks'
 import { OuveAcorde } from '../../ui/OuveAcorde'
-import { useEspaco, useOuvir } from '../../ui/treino/rodada'
+import { useEspaco } from '../../ui/treino/rodada'
+import { useOuvir } from '../../ui/useEscuta'
 
 /** Tempo para ver que valeu antes de a carta virar. */
 const VIRA = 900

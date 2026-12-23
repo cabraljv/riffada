@@ -6,7 +6,7 @@ import { LIBRARY } from '../music/chords'
 import { log } from '../log/log'
 import { Glyph } from './Glyph'
 import { InputButton } from './InputPicker'
-import { useEscuta, useOuvir } from './treino/rodada'
+import { useEscuta, useOuvir } from './useEscuta'
 
 const TODOS = LIBRARY.flatMap((g) => g.acordes)
 type Dito = { n: number; v: 'otimo' | 'bom' | 'erro'; titulo: string; texto: string }
