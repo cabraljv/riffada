@@ -93,7 +93,7 @@ export function Tuner({ onAllTuned }: { onAllTuned?: () => void }) {
           </button>
         ))}
       </div>
-      <button className={`btn ${on ? 'btn-line' : ''}`} onClick={() => { setError(''); setOn(!on) }}>
+      <button data-precisa="aparelho" className={`btn ${on ? 'btn-line' : ''}`} onClick={() => { setError(''); setOn(!on) }}>
         <Glyph name={on ? 'parar' : 'mic'} /> {on ? 'Desligar microfone' : 'Ligar microfone'}
       </button>
       {error && <p className="error" role="alert">{error}</p>}
