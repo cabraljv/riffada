@@ -153,7 +153,8 @@ export class OnsetDetector {
     const rel = total > 1 ? flux / total : 0
     const loud = level > 0.006
     const rise = level > this.slow * 1.55
-    const burst = rel > Math.max(0.16, this.mean + 3.2 * this.dev)
+    // Acorde longo morrendo faz as cordas baterem entre si e parece palhetada nova: sem o volume subir, exige mais.
+    const burst = rel > Math.max(level > this.slow * 1.02 ? 0.16 : 0.2, this.mean + 3.2 * this.dev)
     const hit = loud && this.armed && at - this.last > 0.085 && (burst || (rise && rel > 0.1))
     if (hit) {
       this.last = at
