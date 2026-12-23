@@ -7,15 +7,26 @@ export type Ajuste = { ligado: boolean; timbre: Timbre; volume: number }
 
 /**
  * Cala o chiado entre as notas e nivela a entrada, porque cada pedaleira manda um volume e a distorção
- * depende dele. Roda na thread de áudio, sem guardar som: não acrescenta atraso.
+ * depende dele. Com `nivela` em 0 o som passa intocado. Roda na thread de áudio, sem guardar som: não acrescenta atraso.
  */
 export const PORTA = `registerProcessor('porta', class extends AudioWorkletProcessor {
-  static get parameterDescriptors() { return [{ name: 'limiar', defaultValue: 0.004, minValue: 0, maxValue: 1, automationRate: 'k-rate' }] }
-  constructor() { super(); this.nivel = 0; this.pico = 0.15; this.abre = 0; this.ganho = 1; this.segura = 0 }
+  static get parameterDescriptors() {
+    return [{ name: 'limiar', defaultValue: 0.004, automationRate: 'k-rate' }, { name: 'nivela', defaultValue: 1, automationRate: 'k-rate' }]
+  }
+  constructor() {
+    super()
+    this.nivel = 0; this.pico = 0.15; this.abre = 0; this.ganho = 1; this.segura = 0; this.vivo = true
+    this.port.onmessage = () => { this.vivo = false }
+  }
   process(inputs, outputs, p) {
+    if (!this.vivo) return false
     const out = outputs[0][0]
     const ch = inputs[0]
     if (!ch[0]) { out.fill(0); return true }
+    if (!p.nivela[0]) {
+      for (let i = 0; i < out.length; i++) { out[i] = 0; for (let c = 0; c < ch.length; c++) out[i] += ch[c][i] }
+      return true
+    }
     const limiar = p.limiar[0]
     const cai = Math.exp(-1 / (0.02 * sampleRate))
     const abre = 1 - Math.exp(-1 / (0.001 * sampleRate))
@@ -31,16 +42,17 @@ export const PORTA = `registerProcessor('porta', class extends AudioWorkletProce
       const alvo = this.segura > 0 ? 1 : 0
       this.abre += (alvo - this.abre) * (alvo ? abre : fecha)
       if (alvo) this.pico = Math.max(a, 0.02, this.pico * lento)
-      this.ganho += (Math.min(12, 0.6 / this.pico) - this.ganho) * 0.0005
-      // O ganho demora um instante para baixar: a palhetada mais forte que as anteriores não pode estourar no fone.
-      out[i] = Math.max(-1, Math.min(1, x * this.ganho * this.abre))
+      // Sobe devagar e desce na hora: depois de uma nota morrendo, a palhetada forte não pode entrar com o ganho lá em cima.
+      const g = Math.min(12, 0.6 / Math.max(a, this.pico))
+      this.ganho = g < this.ganho ? g : this.ganho + (g - this.ganho) * 0.0005
+      out[i] = x * this.ganho * this.abre
     }
     return true
   }
 })`
 
 /** Com muita distorção o chiado cresce junto: a porta fecha mais cedo. */
-const LIMIAR: Record<Exclude<Timbre, 'auto'>, number> = { limpo: 0.003, crunch: 0.004, metal: 0.007, direto: 0 }
+const LIMIAR: Record<Tone, number> = { limpo: 0.003, crunch: 0.004, metal: 0.007 }
 
 /** O som da própria guitarra, de volta para o fone de quem toca. */
 class Retorno {
@@ -51,6 +63,8 @@ class Retorno {
   private canal: { timbre: Exclude<Timbre, 'auto'>; entrada: GainNode; mistura: GainNode } | null = null
   private musica: Tone = 'crunch'
   private ajuste: Ajuste = { ligado: false, timbre: 'auto', volume: 0.8 }
+  /** Por que a guitarra não está saindo, para mostrar nos ajustes. */
+  erro = ''
   /** Atraso que a entrada diz ter, em segundos. */
   private entrada = 0
 
@@ -83,23 +97,24 @@ class Retorno {
     this.aplicar()
   }
   soltar() {
+    this.calar()
+    this.saida?.disconnect()
+    this.ctx = this.fonte = this.saida = null
+  }
+
+  /** Desmonta o caminho do som. O processador só morre quando avisado. */
+  private calar() {
     if (this.porta) this.fonte?.disconnect(this.porta)
+    this.porta?.port.postMessage('fim')
     this.porta?.disconnect()
     this.canal?.mistura.disconnect()
-    this.saida?.disconnect()
-    this.ctx = this.fonte = this.porta = this.saida = this.canal = null
+    this.porta = this.canal = null
   }
 
   private aplicar() {
     const { ctx, fonte } = this
     if (!ctx || !fonte) return
-    if (!this.ajuste.ligado) {
-      if (this.porta) fonte.disconnect(this.porta)
-      this.porta?.disconnect()
-      this.canal?.mistura.disconnect()
-      this.porta = this.canal = null
-      return
-    }
+    if (!this.ajuste.ligado) return this.calar()
     if (!this.porta) {
       this.porta = new AudioWorkletNode(ctx, 'porta', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] })
       fonte.connect(this.porta)
@@ -118,15 +133,17 @@ class Retorno {
     mistura.connect(this.saida!)
     const entrada = timbre === 'direto' ? mistura : ampli(ctx, timbre, mistura, true)
     porta.connect(entrada)
-    porta.parameters.get('limiar')!.value = LIMIAR[timbre]
+    porta.parameters.get('nivela')!.value = timbre === 'direto' ? 0 : 1
+    if (timbre !== 'direto') porta.parameters.get('limiar')!.value = LIMIAR[timbre]
     mistura.gain.setTargetAtTime(timbre === 'direto' ? 0.7 : 1, ctx.currentTime, 0.01)
     this.canal = { timbre, entrada, mistura }
     if (!velho) return
     // Some devagar para não estalar; depois a porta deixa de alimentar o canal velho.
     velho.mistura.gain.setTargetAtTime(0, ctx.currentTime, 0.01)
     setTimeout(() => {
-      porta.disconnect(velho.entrada)
       velho.mistura.disconnect()
+      // Se nesse meio tempo o som foi desligado, a porta já soltou tudo.
+      if (this.porta === porta) porta.disconnect(velho.entrada)
     }, 120)
   }
 }

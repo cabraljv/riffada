@@ -90,10 +90,11 @@ export function App() {
   const route = useRoute()
   useTela()
   useEffect(ligar, [])
-  useRetorno()
   const started = useStore((s) => s.comecou)
   const input = useStore((s) => s.entrada)
   useEffect(() => void mic.select(input.id ? input : null).catch(() => {}), [input])
+  // Depois da escolha do aparelho: a guitarra precisa abrir já na pedaleira, não no microfone padrão.
+  useRetorno()
   if (!started) return <main className="bare"><Onboarding /></main>
   if (route[0] === 'teoria' && route[1] && route[1] !== 'laboratorio') return <><main className="bare"><TheoryLessonPage key={route[1]} id={route[1]} /></main><Notices /></>
   if (route[0] === 'licao') return <><main className="bare"><LessonPage key={route[1]} id={route[1]} /></main><Notices /></>

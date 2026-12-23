@@ -30,6 +30,7 @@ export function LevelBars({ active }: { active: boolean }) {
 export function InputSheet({ onClose }: { onClose: () => void }) {
   const chosen = useStore((s) => s.entrada)
   const cable = useStore((s) => s.cabo)
+  const retorno = useStore((s) => s.retorno)
   const set = useStore((s) => s.set)
   const [list, setList] = useState<AudioInput[]>([])
   const [error, setError] = useState('')
@@ -84,7 +85,8 @@ export function InputSheet({ onClose }: { onClose: () => void }) {
         <label>Entrada
           <select value={named.some((d) => d.id === chosen.id) ? chosen.id : ''} onChange={(e) => {
             const d = named.find((x) => x.id === e.target.value)
-            set({ entrada: d ?? { id: '', nome: '' }, ...(d ? { cabo: !/micro|mic\b|webcam|camera|headset|airpods/i.test(d.nome) } : { cabo: false }) })
+            // O som no fone precisa ser religado de propósito: um microfone tomado por cabo daria microfonia.
+            set({ entrada: d ?? { id: '', nome: '' }, ...(d ? { cabo: !/micro|mic\b|webcam|camera|headset|airpods/i.test(d.nome) } : { cabo: false }), retorno: { ...retorno, ligado: false } })
           }}>
             <option value="">Padrão do sistema</option>
             {named.map((d) => <option key={d.id} value={d.id}>{d.nome}</option>)}
