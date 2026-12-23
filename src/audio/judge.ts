@@ -162,7 +162,12 @@ export class Judge {
 
   private many(i: number, e: ChartEvent, h: Heard, since: number, samples: Float32Array, rate: number) {
     if (since < 0.07) return
-    if (matches(e, samples, rate)) return this.settle(i, this.timed(h.off))
+    if (e.chord) {
+      // Só o som desta palhetada: com a janela inteira, a batida certa de antes perdoava a errada de agora.
+      if (since < 0.1) return
+      const own = snapshot(samples.subarray(samples.length - Math.min(samples.length, Math.round(since * rate))))
+      if (chordMatch(chromaOf(own, rate / SNAP), e.chord) >= CHORD_OK * 0.7) return this.settle(i, this.timed(h.off))
+    } else if (matches(e, samples, rate)) return this.settle(i, this.timed(h.off))
     // Corda solta do acorde anterior ainda vibrando suja o som: olha só o que entrou agora.
     if (e.chord && since > 0.1) {
       const span = Math.min(samples.length, Math.round(since * rate))
