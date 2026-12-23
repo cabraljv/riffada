@@ -65,6 +65,18 @@ const chords = chordChart('Em | G | D | C | Am | E', 'baixo4', { bpm: 90 })
 describe('juiz: tocar certo', () => {
   it('riff limpo', () => expect(perform(melody).good).toBe(1))
   it('riff com distorção pesada', () => expect(perform(melody, { drive: 14 }).good).toBeGreaterThanOrEqual(0.9))
+  it('cordas graves repetidas logo no começo, com chiado antes da primeira nota', () => {
+    const grave = riff('6:0 6:1 5:2 6:0 6:0 6:3 5:0 5:0 6:0 6:0 6:0 5:2', { bpm: 90, repeat: 2 })
+    expect(perform(grave).good).toBe(1)
+    expect(perform(grave, { noise: 0.003 }).good).toBeGreaterThanOrEqual(0.95)
+  })
+  it('duas cordas juntas depois de um bordão solto', () => {
+    const duplas = riff('6:0. 6:0. 5:2+4:4 6:0. 6:0. 5:3+4:5 6:0. 6:0. 5:5+4:7 5:2+4:4 5:2+4:4 5:2+4:4', { bpm: 90, repeat: 2, pos: 2 })
+    expect(perform(duplas).good).toBe(1)
+    // A errada não pega carona na certa que vem logo depois.
+    const r = perform(duplas, { fault: (_, i) => (i % 3 === 1 ? { fret: 1 } : {}) })
+    expect(r.outcomes.map((x) => x.v === 'erro')).toEqual(duplas.events.map((_, i) => i % 3 === 1))
+  })
   it('riff em colcheias', () => expect(perform(mountain).good).toBeGreaterThanOrEqual(0.95))
   it('acordes batidos', () => expect(perform(chords).good).toBeGreaterThanOrEqual(0.9))
   it('mesma nota repetida conta palhetada por palhetada', () => {

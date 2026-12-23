@@ -136,6 +136,21 @@ E|-----------------|
       [0, 1, 7], [0.5, 1, 9], [1, 2, 7], [1.5, 2, 9], [2, 3, 9], [2.5, 3, 7], [3, 2, 9], [3.5, 2, 7],
     ])
   })
+  const vazias = ['e', 'B', 'G', 'D'].map((c) => `${c}|---------------------|`)
+  const tab = (baixo: string, pm = '') => parseSheet([pm, ...vazias, 'A|---------------------|', `E|${baixo}|`].join('\n'))
+  it('casa de dois algarismos não atrasa a nota seguinte', () => {
+    expect(tab('-0-0-12-0-0-11-0-0---').tabs[0].events.map((e) => e.beat)).toEqual([0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5])
+    // Quem já compensou com menos traços também sai certo.
+    expect(tab('-9--9--12-9--9--12---').tabs[0].events.map((e) => e.beat)).toEqual([0, 0.5, 1, 1.5, 2, 2.5])
+  })
+  it('P.M. abafa as notas que estão embaixo, e não vira letra', () => {
+    const s = tab('-0-0-3-0-0-5---------', '  P.M.   . .')
+    expect(s.tabs[0].events.map((e) => e.tech === 'pm')).toEqual([true, true, false, true, true, false])
+    expect(s.lines).toMatchObject([{ kind: 'tab', pm: '  P.M.   . .' }])
+    expect(tab('-0-0-3-0-0-5---------', '  P.M.-----|').tabs[0].events.map((e) => e.tech === 'pm')).toEqual([true, true, true, true, true, false])
+    // Uma marca perdida longe da tablatura não vale.
+    expect(parseSheet('P.M. . .\numa frase\n' + [...vazias, 'A|---------------------|', 'E|-0-0-3---------------|'].join('\n')).tabs[0].events.some((e) => e.tech)).toBe(false)
+  })
   it('escolhe os dedos pela posição da mão', () => {
     expect(s.tabs[0].events.map((e) => e.notes[0].finger)).toEqual([1, 3, 1, 3, 3, 1, 3, 1])
     const move = parseSheet('e|-0-3-5-8-3-|\nB|-----------|\nG|-----------|\nD|-----------|\nA|-----------|\nE|-----------|')
