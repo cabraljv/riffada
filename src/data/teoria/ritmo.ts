@@ -49,8 +49,8 @@ export const ritmo: Theme = {
     {
       id: 't-sincope', titulo: 'Síncope', resumo: 'Acentuar onde ninguém espera', icon: 'raio', patch: 'losango',
       cartoes: [
-        { titulo: 'Tempos fortes e fracos', texto: ['Num compasso de 4, o 1 é o mais forte e o 3 vem logo atrás. O 2 e o 4 são fracos, e os "e" do meio são mais fracos ainda.', 'Síncope é atacar num ponto fraco e segurar por cima do forte. O corpo espera a batida, ela chega antes, e a cabeça balança sozinha.'], demo: { t: 'pulsos', linhas: [{ nome: 'No tempo', grupos: [2, 2, 2, 2], tempos: 4 }, { nome: 'Com síncope', grupos: [3, 3, 2], tempos: 4 }] } },
-        { titulo: '3 + 3 + 2', texto: ['Um compasso tem oito colcheias: 1 e 2 e 3 e 4 e. Agrupe em 4 + 4 e o acento cai certinho, no 1 e no 3. Agrupe em 3 + 3 + 2 e ele cai no 1, no "e" do 2 e no 4.', 'A soma continua 8, então a banda termina junto. Muito riff de rock e muita música latina vivem dessa conta.'] },
+        { titulo: 'Tempos fortes e fracos', texto: ['Num compasso de 4, o 1 é o mais forte e o 3 vem logo atrás. O 2 e o 4 são fracos, e os "e" do meio são mais fracos ainda.', 'Síncope é atacar num ponto fraco e segurar por cima do forte. O corpo espera a batida, ela chega antes, e a cabeça balança sozinha.'], demo: { t: 'pulsos', linhas: [{ nome: 'Tudo no tempo', grupos: [2, 2, 2, 2], tempos: 4 }, { nome: 'O segundo ataque chega antes', grupos: [3, 5], tempos: 4 }] } },
+        { titulo: '3 + 3 + 2', texto: ['Um compasso tem oito colcheias: 1 e 2 e 3 e 4 e. Agrupe em 4 + 4 e o acento cai certinho, no 1 e no 3. Agrupe em 3 + 3 + 2 e ele cai no 1, no "e" do 2 e no 4.', 'A soma continua 8, então a banda termina junto. Muito riff de rock e muita música latina vivem dessa conta.'], demo: { t: 'pulsos', linhas: [{ nome: '4 + 4', grupos: [4, 4], tempos: 4 }, { nome: '3 + 3 + 2', grupos: [3, 3, 2], tempos: 4 }] } },
         { titulo: 'O contra-acento do rock', texto: ['No rock a caixa da bateria bate no 2 e no 4, justo nos tempos fracos. O nome disso é backbeat.', 'Quando for bater palmas num show, bata no 2 e no 4.'] },
       ],
       perguntas: {
