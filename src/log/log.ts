@@ -59,11 +59,12 @@ class Log {
 
   ev(e: Evento) {
     const t = Date.now()
-    if (t - this.visto > PAUSA) {
+    const parado = t - this.visto > PAUSA
+    this.visto = t
+    if (parado) {
       this.sid = id()
       this.sessao()
     }
-    this.visto = t
     this.fila.push({ ...e, eid: id(), versao: VERSAO, t, sid: this.sid, em: { rota: telaDe(location.hash.replace(/^#\/?/, '').split('/')), ...this.extra } })
     if (!this.timer) this.timer = window.setTimeout(() => void this.gravar(), 2000)
   }

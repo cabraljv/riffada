@@ -43,7 +43,7 @@ func preparar(t *testing.T) (*API, *pgxpool.Pool, func(ip string) cliente) {
 			t.Fatal(err)
 		}
 	}
-	a := novaAPI(db, "https://guitar.cabraljv.dev")
+	a := novaAPI(db, "https://guitar.cabraljv.dev", 1<<30)
 	s := httptest.NewServer(a.rotas())
 	t.Cleanup(func() { s.Close(); db.Close() })
 	return a, db, func(ip string) cliente {
@@ -146,7 +146,8 @@ func TestConta(t *testing.T) {
 }
 
 func TestDefesas(t *testing.T) {
-	_, _, novo := preparar(t)
+	api, _, novo := preparar(t)
+	api.porNome.max = 10
 	a := novo("3.3.3.3")
 	cred := map[string]string{"nome": "alguem", "senha": "segredo123"}
 	a.pedir("POST", "/api/conta", cred, 403, "Origin", "https://site-malvado.com")
@@ -214,7 +215,7 @@ func TestEventos(t *testing.T) {
 	if f := k["acorde:F"]; f.N != 5 || f.Certas != 4 || f.Ultimas != "11011" {
 		t.Fatal(f)
 	}
-	if c := k["acorde:C"]; c.N != 5 || c.Certas != 4 || c.Ultimas != "11110" || c.Soou == nil || *c.Soou != "Fm" {
+	if c := k["acorde:C"]; c.N != 5 || c.Certas != 4 || c.Ultimas != "11110" || c.Soou["Fm"] == 0 {
 		t.Fatal(c)
 	}
 	if k["troca:C>F"].N != 5 || k["ritmo:guitarra"].N != 10 || k["teoria:t-maior#0"].Certas != 1 {
@@ -311,4 +312,150 @@ func TestProgresso(t *testing.T) {
 	}
 	a.pedir("PUT", "/api/progresso", map[string]any{"versao": 1, "dados": map[string]any{"fas": 11}}, 409)
 	a.pedir("PUT", "/api/progresso", map[string]any{"versao": 2, "dados": []int{1}}, 400)
+}
+
+func (c cliente) lista(rota string) []map[string]any {
+	c.t.Helper()
+	r, err := c.http.Get(c.base + rota)
+	if err != nil {
+		c.t.Fatal(err)
+	}
+	defer r.Body.Close()
+	var l []map[string]any
+	if err := json.NewDecoder(r.Body).Decode(&l); err != nil {
+		c.t.Fatal(err)
+	}
+	return l
+}
+
+// A regra do que cada evento exercita existe no app (golpes, em src/log/eventos.ts) e na view do banco. Os dois
+// testes leem os mesmos arquivos: se um lado mudar sozinho, este ou tests/log.test.ts falha.
+func TestHabilidadesIguaisAsDoApp(t *testing.T) {
+	_, _, novo := preparar(t)
+	a := novo("6.6.6.6")
+	a.pedir("POST", "/api/conta", map[string]string{"nome": "paridade", "senha": "segredo123"}, 201)
+	var eventos, quer []map[string]any
+	for arquivo, v := range map[string]any{"testdata/golpes.json": &eventos, "testdata/habilidades.json": &quer} {
+		b, err := os.ReadFile(arquivo)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal(b, v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t0 := time.Now().Add(-time.Minute).UnixMilli()
+	for i, e := range eventos {
+		e["t"] = t0 + int64(i)
+	}
+	if n := a.pedir("POST", "/api/eventos", map[string]any{"agora": time.Now().UnixMilli(), "eventos": eventos}, 200)["recebidos"]; n != float64(len(eventos)) {
+		t.Fatal("recebidos:", n)
+	}
+	tem := a.lista("/api/habilidades")
+	for _, h := range tem {
+		delete(h, "primeira")
+		delete(h, "ultima")
+	}
+	x, _ := json.MarshalIndent(tem, "", " ")
+	y, _ := json.MarshalIndent(quer, "", " ")
+	if !bytes.Equal(x, y) {
+		t.Fatalf("banco:\n%s\napp:\n%s", x, y)
+	}
+}
+
+func TestLimites(t *testing.T) {
+	api, db, novo := preparar(t)
+	api.cadastros.max = 12
+	conta := func(i int) map[string]string {
+		return map[string]string{"nome": fmt.Sprintf("conta%d", i), "senha": "segredo123"}
+	}
+	// Um /64 inteiro é a mesma casa
+	for i := range 10 {
+		novo(fmt.Sprintf("2001:db8:1:1::%x", i+1)).pedir("POST", "/api/conta", conta(i), 201)
+	}
+	novo("2001:db8:1:1:ffff::1").pedir("POST", "/api/conta", conta(10), 429)
+	// Trocar de rede não abre contas sem fim
+	novo("2001:db8:1:2::1").pedir("POST", "/api/conta", conta(11), 201)
+	novo("2001:db8:1:3::1").pedir("POST", "/api/conta", conta(12), 201)
+	novo("2001:db8:1:4::1").pedir("POST", "/api/conta", conta(13), 429)
+	// Senhas erradas de um lugar não trancam o dono em outro
+	chato := novo("3.3.3.3")
+	for range 10 {
+		chato.pedir("POST", "/api/entrar", map[string]string{"nome": "conta1", "senha": "errada12345"}, 401)
+	}
+	chato.pedir("POST", "/api/entrar", map[string]string{"nome": "conta1", "senha": "errada12345"}, 429)
+	dono := novo("4.4.4.4")
+	dono.pedir("POST", "/api/entrar", conta(1), 200)
+
+	// A cota é da conta inteira, não do dia
+	lote := func(n int) map[string]any {
+		return map[string]any{"eventos": []any{evento(fmt.Sprintf("evento-cota-%d", n), "tela", map[string]any{"x": strings.Repeat("a", 3000)})}}
+	}
+	api.cota = 7000
+	dono.pedir("POST", "/api/eventos", lote(1), 200)
+	dono.pedir("POST", "/api/eventos", lote(2), 200)
+	if e := dono.pedir("POST", "/api/eventos", lote(3), 507); e["erro"] != "cheio" {
+		t.Fatal(e)
+	}
+	// Evento gigante fica de fora sem derrubar o lote
+	api.cota = 1 << 30
+	r := dono.pedir("POST", "/api/eventos", map[string]any{"eventos": []any{evento("evento-gigante", "tela", map[string]any{"x": strings.Repeat("a", 30_000)}), evento("evento-normal", "tela", nil)}}, 200)
+	if r["recebidos"] != 1.0 {
+		t.Fatal(r)
+	}
+	var n int
+	_ = db.QueryRow(context.Background(), "SELECT count(*) FROM eventos").Scan(&n)
+	if n != 3 {
+		t.Fatal("eventos guardados:", n)
+	}
+}
+
+func TestDocumento(t *testing.T) {
+	for entra, sai := range map[string]string{
+		`{}`: `{}`,
+		` {"a" : [1, 2.50, {"b":null}, [], {}, true], "c":{"d":"x"} } `: `{"a":[1,2.50,{"b":null},[],{},true],"c":{"d":"x"}}`,
+		`{"a\u0000b":"c\u0000d","e":"\ud800"}`:                          `{"ab":"cd","e":"\ufffd"}`,
+		`[]`:                                                            "", `null`: "", `5`: "", ``: "", `{"a":1}{}`: "", `{"a":`: "",
+		`{"a":` + strings.Repeat("[", 20) + strings.Repeat("]", 20) + `}`: "",
+		`{"a":[` + strings.Repeat("{},", itensMax/2) + `{}]}`:             "",
+	} {
+		tem, err := limparDocumento([]byte(entra))
+		if string(tem) != sai && strings.ReplaceAll(string(tem), "\ufffd", `\ufffd`) != sai || (err != nil) != (sai == "") {
+			t.Errorf("%.60s: %s %v", entra, tem, err)
+		}
+	}
+}
+
+func TestExportarEmPaginas(t *testing.T) {
+	_, db, novo := preparar(t)
+	a := novo("5.5.5.5")
+	a.pedir("POST", "/api/conta", map[string]string{"nome": "expo", "senha": "segredo123"}, 201)
+	a.pedir("GET", "/api/exportar", nil, 204)
+	// Cifra longa não pode ser cortada
+	texto := strings.Repeat("Am C D F\n", 2000)
+	a.pedir("PUT", "/api/progresso", map[string]any{"versao": 0, "dados": map[string]any{"musicas": []any{map[string]any{"texto": texto}}}}, 200)
+	ctx := context.Background()
+	for _, sql := range []string{
+		`INSERT INTO eventos (conta_id, id, tipo, versao, t, sessao, rota, dados) SELECT id, 'evento-' || g, 'tela', 1, now(), 'sessao-0001', 'a', '{}' FROM contas, generate_series(1, 1203) g`,
+		`INSERT INTO notas (conta_id, tid, i, t, compasso, tempo, bpm, versao, ouvindo, cordas, casas, dedos, veredito, modo) SELECT id, 'tentativa-' || g % 7, g, now(), 0, 0, 80, 1, true, '{1}', '{1}', '{1}', 'otimo', 'mic' FROM contas, generate_series(1, 1001) g`,
+	} {
+		if _, err := db.Exec(ctx, sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	linhas := strings.Split(strings.TrimSpace(a.pedir("GET", "/api/exportar", nil, 200)["texto"].(string)), "\n")
+	vistas := map[string]bool{}
+	for _, l := range linhas {
+		vistas[l] = true
+	}
+	if len(linhas) != 1203+1001+1 || len(vistas) != len(linhas) {
+		t.Fatal(len(linhas), len(vistas))
+	}
+	var fim struct {
+		Tabela string
+		Dados  struct{ Musicas []struct{ Texto string } }
+	}
+	if err := json.Unmarshal([]byte(linhas[len(linhas)-1]), &fim); err != nil || fim.Tabela != "progresso" || fim.Dados.Musicas[0].Texto != texto {
+		t.Fatal("progresso no fim do arquivo:", err)
+	}
 }

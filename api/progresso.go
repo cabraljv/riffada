@@ -8,7 +8,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-const progressoMax = 4 << 20
+// Umas trezentas cifras guardadas, além de anos de treino.
+const progressoMax = 2 << 20
 
 type progresso struct {
 	Versao int64           `json:"versao"`
@@ -32,17 +33,18 @@ func (a *API) lerProgresso(w http.ResponseWriter, r *http.Request, c Conta) erro
 // gravarProgresso só aceita quem leu a última versão. Quem perdeu a vez recebe 409 com o que está
 // guardado, junta com o seu e tenta de novo: dois aparelhos nunca apagam o treino um do outro.
 func (a *API) gravarProgresso(w http.ResponseWriter, r *http.Request, c Conta) error {
+	sair, err := a.escritas.entrar(r.Context())
+	if err != nil {
+		return err
+	}
+	defer sair()
 	var p progresso
 	if err := ler(w, r, progressoMax, &p); err != nil {
 		return err
 	}
-	var doc map[string]any
-	if json.Unmarshal(p.Dados, &doc) != nil || doc == nil {
-		return falha{http.StatusBadRequest, "formato", "O servidor não entendeu o progresso."}
-	}
-	limpo, err := json.Marshal(semNulo(doc))
+	limpo, err := limparDocumento(p.Dados)
 	if err != nil {
-		return err
+		return falha{http.StatusBadRequest, "formato", "O servidor não entendeu o progresso."}
 	}
 	var nova int64
 	if p.Versao == 0 {
@@ -60,6 +62,9 @@ func (a *API) gravarProgresso(w http.ResponseWriter, r *http.Request, c Conta) e
 		}
 		responder(w, http.StatusConflict, atual)
 		return nil
+	}
+	if dadoInvalido(err) {
+		return falha{http.StatusBadRequest, "formato", "O servidor não entendeu o progresso."}
 	}
 	if err != nil {
 		return err

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { engine } from '../audio/engine'
-import { lessonById, nextLessonAfter, stageOf } from '../data/curriculum'
+import { chaveDoPasso, lessonById, nextLessonAfter, stageOf } from '../data/curriculum'
 import type { Lesson, Spot, Step } from '../data/types'
 import { stringNumber } from '../music/theory'
 import { log } from '../log/log'
+import { tempoVisivel } from '../log/tempo'
 import { go, href } from '../router'
 import { useStore, type Reward } from '../state/store'
 import { ChangeDrill } from '../ui/ChangeDrill'
@@ -184,18 +185,18 @@ export function LessonPage({ id }: { id: string }) {
   const [reward, setReward] = useState<Reward | null>(null)
   const scores = useRef<number[]>([])
   usePracticeClock()
-  const t0 = useRef(Date.now())
+  const t0 = useRef(tempoVisivel())
   const at = useRef(0)
   useEffect(() => {
     if (!lesson) return
     log.ev({ tipo: 'licao', id, etapa: 'comecou' })
     return () => {
-      if (at.current < lesson.steps.length) log.ev({ tipo: 'licao', id, etapa: 'saiu', passo: at.current, ms: Date.now() - t0.current })
+      if (at.current < lesson.steps.length) log.ev({ tipo: 'licao', id, etapa: 'saiu', passo: at.current, chave: chaveDoPasso(lesson.steps[at.current]), ms: tempoVisivel() - t0.current })
       log.contexto({})
     }
   }, [id, lesson])
   useEffect(() => {
-    if (lesson) log.contexto({ licao: id, passo: i, tipoPasso: lesson.steps[i]?.t ?? '' })
+    if (lesson) log.contexto({ licao: id, passo: i, chave: lesson.steps[i] ? chaveDoPasso(lesson.steps[i]) : '' })
     at.current = i
   }, [id, i, lesson])
   if (!lesson) return <div className="lesson-single"><h2>Essa lição não existe</h2><a className="btn" href={href('')}>Voltar para a turnê</a></div>
@@ -203,11 +204,11 @@ export function LessonPage({ id }: { id: string }) {
   const done: Done = (score) => {
     engine.silence()
     if (score !== undefined) scores.current.push(score)
-    log.ev({ tipo: 'licao', id, etapa: 'passo', passo: i, nota: score })
+    log.ev({ tipo: 'licao', id, etapa: 'passo', passo: i, chave: chaveDoPasso(lesson.steps[i]), nota: score })
     if (i + 1 < lesson.steps.length) return setI(i + 1)
     const s = scores.current
     at.current = lesson.steps.length
-    log.ev({ tipo: 'licao', id, etapa: 'terminou', nota: s.length ? s.reduce((a, b) => a + b, 0) / s.length : 1, ms: Date.now() - t0.current })
+    log.ev({ tipo: 'licao', id, etapa: 'terminou', nota: s.length ? s.reduce((a, b) => a + b, 0) / s.length : 1, ms: tempoVisivel() - t0.current })
     setReward(finish(id, s.length ? s.reduce((a, b) => a + b, 0) / s.length : 1))
     engine.jingle('vitoria')
   }

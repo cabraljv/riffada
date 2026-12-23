@@ -1,4 +1,4 @@
-import type { Mode } from '../ui/hud/types'
+import type { Mode } from '../audio/modo'
 
 /** Quem disse que saiu certo: a guitarra ouvida, a batida no ritmo, a tela tocada ou a própria pessoa. */
 export type Juiz = Mode | 'tela'

@@ -1,6 +1,14 @@
 import { useSyncExternalStore } from 'react'
 
-const read = () => location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent)
+/** Endereço digitado pela metade ("#/100%") não pode derrubar o app. */
+const decode = (s: string) => {
+  try {
+    return decodeURIComponent(s)
+  } catch {
+    return s
+  }
+}
+const read = () => location.hash.replace(/^#\/?/, '').split('/').map(decode)
 let current = read()
 const subs = new Set<() => void>()
 addEventListener('hashchange', () => {

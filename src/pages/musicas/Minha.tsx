@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useConta } from '../../conta/conta'
 import { log } from '../../log/log'
 import { chordChart, type Chart, type StrumId } from '../../music/chart'
 import { parseSheet } from '../../music/cifra'
@@ -23,6 +24,7 @@ export function MySong({ id }: { id: string }) {
 function Mine({ song }: { song: ImportedSong }) {
   usePracticeClock()
   const { id } = song
+  const conta = useConta((s) => s.nome)
   const remove = useStore((s) => s.removeSong)
   const edit = useStore((s) => s.editSong)
   const check = useStore((s) => s.checkSetlist)
@@ -93,7 +95,7 @@ function Mine({ song }: { song: ImportedSong }) {
           )}
         </Player>
       )}
-      {ask && <Confirm ask={{ titulo: 'Excluir música?', texto: `"${song.titulo}" sai deste navegador.`, sim: 'Excluir', faz: () => { log.ev({ tipo: 'musica', acao: 'excluiu', id, titulo: song.titulo }); remove(id); go('musicas') } }} onClose={() => setAsk(false)} />}
+      {ask && <Confirm ask={{ titulo: 'Excluir música?', texto: `"${song.titulo}" sai ${conta ? 'de todos os seus aparelhos' : 'deste navegador'}.`, sim: 'Excluir', faz: () => { log.ev({ tipo: 'musica', acao: 'excluiu', id, titulo: song.titulo }); remove(id); go('musicas') } }} onClose={() => setAsk(false)} />}
     </div>
   )
 }

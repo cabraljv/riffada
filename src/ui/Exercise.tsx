@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { engine } from '../audio/engine'
+import { tempoVisivel } from '../log/tempo'
 import { FIGURAS, type Clip, type Question } from '../data/teoria'
 import { SHARPS } from '../music/escalas'
 import { Clock } from './Clock'
@@ -150,10 +151,10 @@ function Compasso({ q, verdict, answer }: Part<'compasso'>) {
 export function Exercise({ q, onNext, last }: { q: Question; onNext: (ok: boolean, ms: number) => void; last: boolean }) {
   const [verdict, setVerdict] = useState<Verdict>(null)
   const next = useRef<HTMLButtonElement>(null)
-  const [t0] = useState(() => Date.now())
+  const [t0] = useState(tempoVisivel)
   const took = useRef(0)
   const answer = (ok: boolean) => {
-    took.current = Date.now() - t0
+    took.current = tempoVisivel() - t0
     setVerdict(ok ? 'certo' : 'errado')
     if (ok && !(q.t === 'escolha' && q.ouvir)) engine.clip([[76], [83]], 0.09)
   }

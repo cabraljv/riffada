@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { setlist } from '../src/music/setlist'
+import { LIBRARY } from '../src/music/chords'
+import { setlist, songForToday } from '../src/music/setlist'
 import { dayKey, EMPTY } from '../src/state/progress'
 import { useStore } from '../src/state/store'
 
@@ -43,4 +44,10 @@ describe('treino no store', () => {
     const musica = (h: number) => setlist({ ...EMPTY }, undefined, new Date(2026, 11, 23, h).getTime()).at(-1)!.rota
     expect(musica(23)).toEqual(musica(8))
   })
+})
+
+it('a música do dia roda por tudo que já dá para tocar', () => {
+  const ano = (known: string[]) => new Set(Array.from({ length: 365 }, (_, d) => songForToday(known, d).id)).size
+  expect(ano([])).toBeGreaterThanOrEqual(3)
+  expect(ano(LIBRARY.flatMap((g) => g.acordes))).toBeGreaterThan(6)
 })

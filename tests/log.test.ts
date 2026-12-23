@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { destino, fracos, golpes, recente, somar, type Evento, type Habilidade } from '../src/log/eventos'
 
@@ -11,6 +12,11 @@ const junta = (es: Evento[]) => {
 }
 
 describe('registro de treino', () => {
+  it('conta igual ao banco (api/testdata, o mesmo arquivo do teste em Go)', async () => {
+    const eventos = JSON.parse(readFileSync('api/testdata/golpes.json', 'utf8')) as Evento[]
+    const daqui = [...junta(eventos).values()].map(({ primeira: _p, ultima: _u, ...h }) => h).sort((a, b) => (a.k < b.k ? -1 : 1))
+    await expect(JSON.stringify(daqui, null, 1) + '\n').toMatchFileSnapshot('../api/testdata/habilidades.json')
+  })
   it('nota achada no braço conta, na tela ou ouvida', () => {
     const e: Evento = { tipo: 'braco', corda: 6, nota: 'G', casa: 3, como: 'tela', ok: false, soou: 'F', ms: 900 }
     expect(junta([e, { ...e, ok: true, soou: undefined }]).get('nota:6/G')).toMatchObject({ n: 2, certas: 1, soou: { F: 1 } })
@@ -45,7 +51,7 @@ describe('registro de treino', () => {
   it('sabe para onde mandar treinar', () => {
     expect(destino('acorde:D/F#')).toEqual(['treino', 'cartas', 'foco', 'D/F#'])
     expect(destino('troca:C>F')).toEqual(['treino', 'trocas', 'C', 'F'])
-    expect(destino('teoria:t-maior#0')).toEqual(['teoria', 't-maior'])
+    expect(destino('teoria:t-maior#receita')).toEqual(['teoria', 't-maior'])
     expect(destino('ritmo:toque')).toBeNull()
   })
 })

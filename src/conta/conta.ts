@@ -1,14 +1,25 @@
 import { create } from 'zustand'
+import type { Habilidade } from '../log/eventos'
 import { log } from '../log/log'
-import { getSave, useStore } from '../state/store'
-import type { Save } from '../state/progress'
-import { completar, juntar } from './juntar'
+import { igual } from '../state/igual'
+import { adotar, getSave, reler, SALVO, useStore } from '../state/store'
+import { completar, documento, juntar, type Documento } from './juntar'
 
-type Estado = 'fora' | 'sincronizando' | 'ok' | 'esperando'
+type Estado = 'fora' | 'sincronizando' | 'ok' | 'esperando' | 'cheio'
 export const useConta = create<{ nome: string | null; estado: Estado; faltam: number }>(() => ({ nome: null, estado: 'fora', faltam: 0 }))
+const FORA = { nome: null, estado: 'fora', faltam: 0 } as const
 
 /** Guardado por navegador: de quem é o treino daqui, até onde já foi enviado e a última junção. */
-type Vinculo = { nome: string; dentro: boolean; enviado: number; versao: number; base: Save | null }
+type Vinculo = {
+  id: string
+  nome: string
+  dentro: boolean
+  enviado: number
+  versao: number
+  base: Documento | null
+  /** Mandado, mas sem resposta. Se o servidor tiver exatamente isto, a gravação deu certo. */
+  pendente: Documento | null
+}
 const CHAVE = 'guitar-pratice-tracker-conta'
 const lerVinculo = (): Vinculo | null => {
   try {
@@ -21,9 +32,13 @@ const guardar = (v: Vinculo) => {
   try {
     localStorage.setItem(CHAVE, JSON.stringify(v))
   } catch {
-    // Sem espaço: a próxima sincronização refaz a junção do zero.
+    // Sem espaço: sem a base a próxima junção fica com o maior de cada lado, em vez de somar de novo.
+    localStorage.setItem(CHAVE, JSON.stringify({ ...v, versao: 0, base: null, pendente: null }))
   }
 }
+
+/** Uma aba por vez mexe no vínculo. Fora de https o navegador não tem a trava, e aí só vale para esta aba. */
+const sozinha = <T,>(f: () => Promise<T>): Promise<T> => (navigator.locks ? (navigator.locks.request(CHAVE, f) as Promise<T>) : f())
 
 export class ErroDaApi extends Error {
   constructor(public status: number, public codigo: string, texto: string, public corpo: unknown) {
@@ -59,7 +74,7 @@ export function sincronizar(): Promise<void> {
     denovo = true
     return rodando
   }
-  rodando = rodada().finally(() => {
+  rodando = sozinha(rodada).finally(() => {
     rodando = null
     if (denovo) {
       denovo = false
@@ -74,43 +89,49 @@ const agendar = (ms: number) => {
 }
 
 async function rodada() {
+  // Com a aba dormindo, o aviso de que outra treinou pode não ter chegado.
+  reler()
   const v = lerVinculo()
-  if (!v?.dentro) return
+  if (!v?.dentro) return useConta.setState(FORA)
   useConta.setState({ nome: v.nome, estado: 'sincronizando' })
   try {
     await progresso(v)
     await eventos(v)
     useConta.setState({ estado: 'ok', faltam: 0 })
   } catch (e) {
-    if (e instanceof ErroDaApi && e.status === 401) {
+    const status = e instanceof ErroDaApi ? e.status : 0
+    if (status === 401) {
       guardar({ ...v, dentro: false })
-      useConta.setState({ nome: null, estado: 'fora' })
-      return
+      return useConta.setState(FORA)
     }
-    useConta.setState({ estado: 'esperando' })
-    agendar(e instanceof ErroDaApi && e.status === 429 ? 120_000 : 30_000)
+    const cheio = status === 413 || status === 507
+    useConta.setState({ estado: cheio ? 'cheio' : 'esperando' })
+    agendar(cheio ? 30 * 60_000 : status === 429 ? 120_000 : 30_000)
   }
 }
 
-type Documento = { versao: number; dados: Record<string, unknown> | null }
+type Guardado = { versao: number; dados: Record<string, unknown> | null }
 async function progresso(v: Vinculo) {
-  let remoto = await api<Documento>('GET', 'progresso')
+  const junta = (versao: number, base: Documento) => guardar(Object.assign(v, { versao, base, pendente: null }))
+  let remoto = await api<Guardado>('GET', 'progresso')
   for (let i = 0; i < 4; i++) {
+    const deLa = remoto.dados && completar(remoto.dados)
+    // A última gravação chegou lá e só a resposta se perdeu: ela é a base, senão o treino contaria em dobro.
+    if (deLa && v.pendente && igual(deLa, v.pendente)) junta(remoto.versao, v.pendente)
     const local = getSave()
-    const junto = remoto.dados && remoto.versao !== v.versao ? juntar(v.base, local, completar(remoto.dados)) : local
+    const junto = deLa && remoto.versao !== v.versao ? juntar(v.base, local, deLa) : local
     // O que a pessoa fez enquanto a rede respondia não pode ser pisado: aplica já, de uma vez.
-    if (junto !== local && JSON.stringify(junto) !== JSON.stringify(local)) useStore.getState().restore(junto)
-    if (remoto.dados && JSON.stringify(junto) === JSON.stringify(completar(remoto.dados))) {
-      Object.assign(v, { versao: remoto.versao, base: junto })
-      return guardar(v)
-    }
+    adotar(junto)
+    const daqui = documento(junto)
+    if (deLa && igual(daqui, deLa)) return junta(remoto.versao, daqui)
+    guardar(Object.assign(v, { pendente: daqui }))
     try {
-      const r = await api<{ versao: number }>('PUT', 'progresso', { versao: remoto.versao, dados: junto })
-      Object.assign(v, { versao: r.versao, base: junto })
-      return guardar(v)
+      const r = await api<{ versao: number }>('PUT', 'progresso', { versao: remoto.versao, dados: daqui })
+      return junta(r.versao, daqui)
     } catch (e) {
       if (!(e instanceof ErroDaApi) || e.status !== 409) throw e
-      remoto = e.corpo as Documento
+      v.pendente = null
+      remoto = e.corpo as Guardado
     }
   }
 }
@@ -127,8 +148,13 @@ async function eventos(v: Vinculo) {
   }
 }
 
+/** Acertos por habilidade somando todos os aparelhos. null sem conta ou sem rede. */
+export const habilidadesDaConta = (): Promise<Habilidade[] | null> =>
+  useConta.getState().nome ? api<Habilidade[]>('GET', 'habilidades').catch(() => null) : Promise.resolve(null)
+
 const aparelho = () => navigator.userAgent.slice(0, 120)
 export type Entrada = { nome: string; senha: string }
+type Dono = { id: string; nome: string }
 
 /** De quem é o treino que já está neste navegador, se for de outra conta. */
 export function donoDiferente(nome: string): string | null {
@@ -136,58 +162,85 @@ export function donoDiferente(nome: string): string | null {
   return v && v.nome !== nome.trim().toLowerCase() ? v.nome : null
 }
 
-async function vincular(nome: string, novo: boolean) {
-  const v = lerVinculo()
-  if (v && v.nome !== nome && !novo) {
-    // Entrar em outra conta: o treino da anterior já está no servidor e não se mistura com o desta.
-    // Conta nova é diferente: nasce vazia, então leva o que está aqui em vez de jogar fora.
-    await log.apagar()
-    useStore.getState().reset()
-  }
-  guardar(v && v.nome === nome && !novo ? { ...v, dentro: true } : { nome, dentro: true, enviado: 0, versao: 0, base: null })
+async function vincular({ id, nome }: Dono, nova: boolean) {
+  await sozinha(async () => {
+    const v = lerVinculo()
+    if (v && v.nome !== nome && !nova) {
+      // Entrar em outra conta: o treino da anterior já está no servidor e não se mistura com o desta.
+      // Conta nova é diferente: nasce vazia, então leva o que está aqui em vez de jogar fora.
+      await log.apagar()
+      useStore.getState().reset()
+    }
+    // Mesmo nome com outro id é uma conta apagada e refeita: começa a sincronia do zero.
+    guardar(v?.id === id ? { ...v, nome, dentro: true } : { id, nome, dentro: true, enviado: 0, versao: 0, base: null, pendente: null })
+  })
   useConta.setState({ nome })
   await sincronizar()
 }
 
 export async function criarConta(c: Entrada) {
-  const { nome } = await api<{ nome: string }>('POST', 'conta', { ...c, aparelho: aparelho() })
-  await vincular(nome, true)
+  await vincular(await api<Dono>('POST', 'conta', { ...c, aparelho: aparelho() }), true)
 }
 export async function entrar(c: Entrada) {
-  const { nome } = await api<{ nome: string }>('POST', 'entrar', { ...c, aparelho: aparelho() })
-  await vincular(nome, false)
+  await vincular(await api<Dono>('POST', 'entrar', { ...c, aparelho: aparelho() }), false)
 }
 export async function sair() {
   await sincronizar()
-  await api('POST', 'sair', {})
-  const v = lerVinculo()
-  if (v) guardar({ ...v, dentro: false })
-  useConta.setState({ nome: null, estado: 'fora' })
+  clearTimeout(timer)
+  await sozinha(async () => {
+    await api('POST', 'sair', {})
+    const v = lerVinculo()
+    if (v) guardar({ ...v, dentro: false })
+  })
+  useConta.setState(FORA)
 }
 export async function apagarConta(senha: string) {
-  await api('POST', 'conta/apagar', { senha })
-  localStorage.removeItem(CHAVE)
-  useConta.setState({ nome: null, estado: 'fora' })
+  await sozinha(async () => {
+    await api('POST', 'conta/apagar', { senha })
+    localStorage.removeItem(CHAVE)
+  })
+  useConta.setState(FORA)
 }
 
-/** Liga a sincronização: ao abrir, ao mudar algo, ao voltar a rede e ao sair da aba. */
+/** Apaga o treino deste navegador. Quem tem conta sai dela antes: zerar aqui não pode zerar o servidor. */
+export async function limparAqui() {
+  if (useConta.getState().nome) await sair().catch(() => {})
+  clearTimeout(timer)
+  await sozinha(async () => {
+    localStorage.removeItem(CHAVE)
+    await log.apagar()
+    useStore.getState().reset()
+  })
+  useConta.setState(FORA)
+}
+
+/** Liga a sincronização: ao abrir, ao mudar algo, ao voltar a rede, ao sair da aba e entre abas. */
 export function ligar() {
   const v = lerVinculo()
   if (v?.dentro) {
     useConta.setState({ nome: v.nome, estado: 'sincronizando' })
     agendar(800)
   }
-  let antes = JSON.stringify(getSave())
+  let antes = documento(getSave())
   const solta = useStore.subscribe(() => {
     if (!useConta.getState().nome) return
-    const agora = JSON.stringify(getSave())
-    if (agora === antes) return
+    const agora = documento(getSave())
+    if (igual(agora, antes)) return
     antes = agora
     agendar(8000)
   })
   const logo = () => useConta.getState().nome && agendar(500)
   const oculta = () => document.hidden && logo()
+  const outraAba = (e: StorageEvent) => {
+    if (e.key === SALVO) reler()
+    if (e.key === CHAVE) {
+      const w = lerVinculo()
+      if (!w?.dentro) useConta.setState(FORA)
+      else if (useConta.getState().nome !== w.nome) useConta.setState({ nome: w.nome, estado: 'ok' })
+    }
+  }
   addEventListener('online', logo)
+  addEventListener('storage', outraAba)
   document.addEventListener('visibilitychange', oculta)
   // Notas gravadas não mexem no progresso; uma volta por minuto leva elas também.
   const id = setInterval(() => useConta.getState().estado === 'ok' && void sincronizar(), 60_000)
@@ -196,6 +249,7 @@ export function ligar() {
     clearInterval(id)
     clearTimeout(timer)
     removeEventListener('online', logo)
+    removeEventListener('storage', outraAba)
     document.removeEventListener('visibilitychange', oculta)
   }
 }

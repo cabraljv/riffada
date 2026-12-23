@@ -6,7 +6,11 @@ import { GUITARS, rankFor, TROPHIES, type Trophy } from '../data/rewards'
 import { anota } from '../music/cartas'
 import { feito, guarda, type Feito, type Tentativa } from '../music/evolucao'
 import { setlist as planToday } from '../music/setlist'
+import { igual } from './igual'
 import { dayKey, EMPTY, picksFor, streak, totalSeconds, type ImportedSong, type Save } from './progress'
+
+/** Onde o progresso fica no navegador. */
+export const SALVO = 'guitar-pratice-tracker'
 
 export type Notice = { id: number; tipo: 'trofeu'; trofeu: Trophy } | { id: number; tipo: 'nivel'; nome: string } | { id: number; tipo: 'guitarra'; nome: string } | { id: number; tipo: 'meta'; fas: number }
 export type Reward = { fas: number; palhetas: number; primeira: boolean }
@@ -203,7 +207,7 @@ export const useStore = create<State>()(
       }
     },
     {
-      name: 'guitar-pratice-tracker',
+      name: SALVO,
       version: 1,
       partialize: (s) => Object.fromEntries(Object.keys(EMPTY).map((k) => [k, s[k as keyof Save]])) as unknown as Save,
     },
@@ -212,3 +216,20 @@ export const useStore = create<State>()(
 
 export const getSave = (): Save =>
   Object.fromEntries(Object.keys(EMPTY).map((k) => [k, useStore.getState()[k as keyof Save]])) as unknown as Save
+
+/** Troca só o que mudou de verdade: refazer uma lista igual reiniciaria a música que está tocando. */
+export function adotar(s: Partial<Save>) {
+  const daqui = getSave()
+  const novo = Object.entries(s).filter(([k, v]) => k in EMPTY && !igual(v, daqui[k as keyof Save]))
+  if (novo.length) useStore.setState(Object.fromEntries(novo))
+}
+
+/** Outra aba pode ter treinado: o que está gravado vale mais que a memória desta. */
+export function reler() {
+  try {
+    const { state } = JSON.parse(localStorage.getItem(SALVO) ?? '{}') as { state?: Partial<Save> }
+    if (state) adotar(state)
+  } catch {
+    // Gravação estragada: fica o que está na memória.
+  }
+}

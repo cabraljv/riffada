@@ -1,10 +1,10 @@
+import type { Mode } from '../../audio/modo'
 import type { Ref } from 'react'
 import type { Outcome, Tally } from '../../audio/judge'
 import type { Chart } from '../../music/chart'
 import type { Marks } from '../fingers'
 import type { GuitarHandle } from '../Guitar3D'
 
-export type Mode = 'livre' | 'toque' | 'mic'
 
 /** Aviso leve para o que muda a cada quadro, sem passar pelo React. */
 export class Signal<T extends unknown[]> {

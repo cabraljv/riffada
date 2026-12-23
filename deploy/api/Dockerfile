@@ -1,4 +1,4 @@
-# API em Go. O binário já vem compilado e testado do job "build" do .github/workflows/deploy.yml.
+# API em Go. O binário já vem compilado e testado do .github/workflows/verificar.yml.
 # Contexto: raiz do repositório.
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY dist-api/guitar-api /guitar-api

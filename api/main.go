@@ -6,10 +6,12 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 )
@@ -54,7 +56,11 @@ func run() error {
 	if err := migrar(ctx, db); err != nil {
 		return err
 	}
-	api := novaAPI(db, env("ORIGENS", "https://guitar.cabraljv.dev"))
+	cota, err := strconv.ParseInt(env("COTA_MB", "2048"), 10, 64)
+	if err != nil {
+		return fmt.Errorf("COTA_MB: %w", err)
+	}
+	api := novaAPI(db, env("ORIGENS", "https://guitar.cabraljv.dev"), cota<<20)
 	go api.faxina(ctx)
 	srv := &http.Server{
 		Addr:              ":" + env("PORTA", "8080"),
@@ -65,7 +71,10 @@ func run() error {
 		IdleTimeout:       120 * time.Second,
 		MaxHeaderBytes:    16 << 10,
 	}
+	// O processo só termina depois de responder quem já estava sendo atendido.
+	pronto := make(chan struct{})
 	go func() {
+		defer close(pronto)
 		<-ctx.Done()
 		fim, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
@@ -75,5 +84,6 @@ func run() error {
 	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
+	<-pronto
 	return nil
 }

@@ -9,7 +9,8 @@ import type { Chart } from '../music/chart'
 import type { Marks } from './fingers'
 import { chordMarks, fretRange, type GuitarHandle } from './Guitar3D'
 import { touchActivity, useLatest, useWakeLock } from './hooks'
-import { Signal, type HudState, type Mode } from './hud/types'
+import { Signal, type HudState } from './hud/types'
+import type { Mode } from '../audio/modo'
 
 const SPEEDS = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.25]
 const MOOD: Record<Verdict, number> = { otimo: 0.05, bom: 0.02, erro: -0.08 }
@@ -42,11 +43,11 @@ type Opcoes = {
   onEvent?: (index: number) => void
   /** Compassos [de, até) da música, quando o chart é só um pedaço. */
   trecho?: [number, number]
-  /** Troca o que a barra de espaço faz fora do ritmo, para quem controla as voltas por conta própria. */
-  onToggle?: () => void
+  /** Troca o que a barra de espaço faz com a música parada, para quem controla as voltas por conta própria. */
+  onPlay?: () => void
 }
 
-export function usePlayer(chart: Chart, { onEvent, trecho, onToggle }: Opcoes = {}) {
+export function usePlayer(chart: Chart, { onEvent, trecho, onPlay }: Opcoes = {}) {
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(0.8)
   const [loop, setLoop] = useState(false)
@@ -128,6 +129,8 @@ export function usePlayer(chart: Chart, { onEvent, trecho, onToggle }: Opcoes = 
   }, [guide, drums, click, mode, cable, playing])
 
   const start = async () => {
+    // Nunca duas bandas ao mesmo tempo: o que estiver tocando ou abrindo para aqui.
+    halt()
     const id = ++run.current
     setError('')
     fresh()
@@ -248,7 +251,7 @@ export function usePlayer(chart: Chart, { onEvent, trecho, onToggle }: Opcoes = 
     setSpeed(s)
     transport.current?.setSpeed(s)
   }
-  const keys = useLatest({ toggle: onToggle ?? toggle, tap, playing, mode })
+  const keys = useLatest({ toggle: playing ? toggle : (onPlay ?? toggle), tap, playing, mode })
   useEffect(() => {
     // Batendo no ritmo, o espaço é sempre batida, mesmo com o foco ainda no botão de tocar.
     const beating = () => keys.current.playing && keys.current.mode === 'toque'

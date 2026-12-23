@@ -4,6 +4,7 @@ import { engine } from '../audio/engine'
 import { mic, micError } from '../audio/mic'
 import { freqToMidi, STRING_NAMES, STRING_SPOKEN, stringNumber, TUNING } from '../music/theory'
 import { log } from '../log/log'
+import { tempoVisivel } from '../log/tempo'
 import { Glyph } from './Glyph'
 
 /** Afinador: ouve pelo microfone ou toca a nota de referência. */
@@ -19,7 +20,7 @@ export function Tuner({ onAllTuned }: { onAllTuned?: () => void }) {
     if (!on) return
     let stop: (() => void) | null = null
     let gone = false
-    const t0 = Date.now()
+    const t0 = tempoVisivel()
     let silent = 0
     let last = 0
     mic.listen((f) => {
@@ -54,7 +55,7 @@ export function Tuner({ onAllTuned }: { onAllTuned?: () => void }) {
     return () => {
       gone = true
       stop?.()
-      log.ev({ tipo: 'ferramenta', nome: 'afinador', ms: Date.now() - t0 })
+      log.ev({ tipo: 'ferramenta', nome: 'afinador', ms: tempoVisivel() - t0 })
     }
   }, [on])
 

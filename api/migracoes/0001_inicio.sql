@@ -14,6 +14,8 @@ CREATE TABLE contas (
     nome        text        NOT NULL UNIQUE,
     senha_hash  text        NOT NULL,
     criada_em   timestamptz NOT NULL DEFAULT now(),
+    -- Quanto já mandou de eventos, em bytes de JSON: a API recusa a partir da cota
+    enviado     bigint      NOT NULL DEFAULT 0,
     CONSTRAINT contas_nome_formato CHECK (nome ~ '^[a-z0-9][a-z0-9._-]{2,31}$')
 );
 

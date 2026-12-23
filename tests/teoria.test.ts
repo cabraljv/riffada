@@ -38,7 +38,7 @@ describe('escalas', () => {
 describe('exercícios gerados', () => {
   it('cada pergunta tem resposta possível e única', () => {
     const r = rng(7)
-    for (const l of THEORY) for (const [k, make] of l.perguntas.entries()) for (let n = 0; n < 150; n++) {
+    for (const l of THEORY) for (const [k, make] of Object.entries(l.perguntas)) for (let n = 0; n < 150; n++) {
       const q = make(r)
       const where = `${l.id}#${k}: ${JSON.stringify(q)}`
       expect(q.pergunta.length, where).toBeGreaterThan(5)
@@ -70,7 +70,7 @@ describe('exercícios gerados', () => {
     expect(new Set(THEORY.map((l) => l.id)).size).toBe(THEORY.length)
   })
   it('em "que tom é este", só a resposta certa serve', () => {
-    const make = THEORY.find((l) => l.id === 't-campo')!.perguntas[1]
+    const make = THEORY.find((l) => l.id === 't-campo')!.perguntas['qual-tom']
     const r = rng(11)
     for (let n = 0; n < 200; n++) {
       const q = make(r)
