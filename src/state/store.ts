@@ -138,9 +138,15 @@ export const useStore = create<State>()(
       name: SALVO,
       // Sem localStorage (navegador que bloqueia, testes) o acesso já falha aqui e o progresso vive só na memória.
       storage: createJSONStorage(() => localStorage && cofre),
-      version: 2,
-      // Até a versão 1 ouvir a guitarra vinha desligado, e quase ninguém tinha escolhido isso.
-      migrate: (s, v) => (v < 2 ? { ...(s as Save), avaliar: 'mic' } : s) as State,
+      version: 3,
+      migrate: (salvo, v) => {
+        let s = salvo as Partial<Save>
+        // Até a versão 1 ouvir a guitarra vinha desligado, e quase ninguém tinha escolhido isso.
+        if (v < 2) s = { ...s, avaliar: 'mic' }
+        // Até a versão 2 a pista vinha em pé, com o número das casas, e isso ficava gravado mesmo sem ninguém escolher.
+        if (v < 3) s = { ...s, pista: EMPTY.pista }
+        return s as State
+      },
       partialize: (s) => Object.fromEntries(Object.keys(EMPTY).map((k) => [k, s[k as keyof Save]])) as unknown as Save,
     },
   ),

@@ -5,8 +5,8 @@ import { Glyph } from '../Glyph'
 import { Sheet } from '../Sheet'
 import { FOGO } from './types'
 
-const SENTIDOS: [Sentido, string][] = [['vertical', 'Vertical'], ['horizontal', 'Horizontal']]
-const ROTULOS: [RotuloAcorde, string][] = [['casas', 'Número das casas'], ['nome', 'Nome do acorde']]
+const SENTIDOS: [Sentido, string][] = [['horizontal', 'Horizontal'], ['vertical', 'Vertical']]
+const ROTULOS: [RotuloAcorde, string][] = [['nome', 'Nome do acorde'], ['casas', 'Número das casas']]
 
 function Escolha<T extends string>({ titulo, opcoes, valor, muda }: { titulo: string; opcoes: [T, string][]; valor: T; muda: (v: T) => void }) {
   return (
