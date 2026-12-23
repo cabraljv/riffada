@@ -71,6 +71,17 @@ describe('antes da música', () => {
     expect(botao('Ir para a música')!.disabled).toBe(true)
     const ordem = await aquece()
     expect(ordem).toEqual(uniqueChords(musica.chart).flatMap((c) => [c, c]))
+    // Um instante para comemorar, e a música abre sem ninguém clicar.
+    expect([tem('PALCO'), tem('A música já vai abrir')]).toEqual([false, true])
+    await espera(700)
+    expect(tem('PALCO')).toBe(true)
+  })
+  it('escolher um acorde na lista segura a música até clicar', async () => {
+    afinada()
+    await abre(<SongPage id={musica.id} />)
+    await aquece()
+    await act(async () => caixa.querySelector<HTMLButtonElement>('.aquece-lista button')!.click())
+    await espera(3000)
     expect(tem('PALCO')).toBe(false)
     await clica('Ir para a música')
     expect(tem('PALCO')).toBe(true)

@@ -1,7 +1,7 @@
-import { useMemo, useRef, useState } from 'react'
-import { fingerSteps, LIBRARY, voicings } from '../music/chords'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { fingerSteps, LIBRARY, proximoAcorde, voicings } from '../music/chords'
 import { parseChordName, spokenChord } from '../music/theory'
-import { go, href } from '../router'
+import { go, href, troca } from '../router'
 import { rust } from '../state/progress'
 import { useStore } from '../state/store'
 import { FINGER_COLORS, type Marks } from '../ui/fingers'
@@ -11,7 +11,11 @@ import { fretRange, Guitar3D, type GuitarHandle } from '../ui/Guitar3D'
 import { Icon } from '../ui/Icon'
 import { Acerto, useAcerto } from '../ui/Acerto'
 import { OuveAcorde } from '../ui/OuveAcorde'
+import { useOuvir } from '../ui/treino/rodada'
 import { engine } from '../audio/engine'
+
+/** Tempo para ver que acertou antes de vir o próximo acorde. */
+const PASSA = 1200
 
 export function Chords({ name = 'Em' }: { name?: string }) {
   const known = useStore((s) => s.chords)
@@ -23,12 +27,23 @@ export function Chords({ name = 'Em' }: { name?: string }) {
   /** Pelo microfone, o exemplo do app soaria como a pessoa tocando. */
   const calado = useRef(0)
   const { festa, acertou, quebrou } = useAcerto()
+  const [ouvir] = useOuvir()
+  /** Acertou, vem o próximo. Desligado, dá para repetir o mesmo acorde. */
+  const [seguir, setSeguir] = useState(true)
+  const passa = useRef(0)
+  useEffect(() => () => clearTimeout(passa.current), [name, seguir])
   const soou = (limpo: boolean, _valeu: boolean, falhou?: number) => {
     guitar.current?.strum(view!.notes)
     if (falhou !== undefined) guitar.current?.erra(falhou, null)
     if (!limpo) return quebrou()
     calado.current = acertou(`${name}!`)
     if (known[name]) practiced(name, true)
+    if (!seguir) return
+    clearTimeout(passa.current)
+    passa.current = window.setTimeout(() => {
+      setShape(0)
+      troca('acordes', proximoAcorde(name))
+    }, PASSA)
   }
   const forms = useMemo(() => voicings(name), [name])
   const v = forms[Math.min(shape, forms.length - 1)]
@@ -71,6 +86,7 @@ export function Chords({ name = 'Em' }: { name?: string }) {
               </div>
             )}
             <OuveAcorde nome={name} notas={view.notes} calado={calado} onSoou={soou} />
+            {ouvir && <label className="switch"><input type="checkbox" checked={seguir} onChange={(e) => setSeguir(e.target.checked)} /> Acertou, vem o próximo: {proximoAcorde(name)}</label>}
             <ul className="fingers static">
               {fingerSteps(v).map((s) => <li key={s.finger} className="on"><span><i style={{ background: FINGER_COLORS[s.finger] }}>{s.finger}</i>{s.text}</span></li>)}
             </ul>
