@@ -7,7 +7,7 @@ Começou em 23 de dezembro de 2026. A base é boa (sem ciclos, regras testadas),
 | 0 | Documentação, lint e teste de camadas | feita |
 | 1 | Um caminho só para escutar a guitarra | feita, falta conferir com guitarra |
 | 2 | Regras fora do store e camadas sem dívida | feita |
-| 3 | Sessão de tocar separada do React | a fazer |
+| 3 | Sessão de tocar separada do React | feita, falta conferir com guitarra |
 | 4 | Telas grandes divididas, pastas por funcionalidade | a fazer |
 | 5 | Testes num navegador de verdade | a fazer |
 
@@ -19,9 +19,9 @@ Começou em 23 de dezembro de 2026. A base é boa (sem ciclos, regras testadas),
 
 ## 3. Tocar
 
-`ui/usePlayer.ts` cuida de microfone, juiz, transporte, registro, teclado, tela cheia e câmera. A sequência começar, ouvir, avaliar e terminar vira uma classe sem React, que recebe relógio, entrada e registro de fora. Sobra um hook que a liga à tela, e o teclado vira outro.
+`ui/usePlayer.ts` cuidava de microfone, juiz, transporte, registro, teclado, tela cheia e câmera. Começar, ouvir, avaliar e terminar viraram a classe `Sessao`, em `src/tocar`, que recebe o som, a entrada e o registro de fora. `usePlayer` só a liga à tela, a barra de espaço é `useTeclaTocar`, e a câmera é `useVista`. O porquê está no [ADR 10](adr/0010-sessao-sem-react.md).
 
-Pronto quando der para testar uma volta inteira sem happy-dom e sem `vi.mock`.
+`tests/sessao.test.ts` toca uma volta inteira sem happy-dom e sem `vi.mock`. `tests/player.test.tsx` foi escrito antes da mudança e confere a ligação com a tela.
 
 ## 4. Telas
 
@@ -35,6 +35,7 @@ src/
   conteudo/         o que hoje é data
   regras/           fica: precisa do conteúdo, então não cabe em dominio
   plataforma/       audio, log, conta, armazenamento
+  tocar/            fica: a sessão não é tela
   ui/  three/       peças usadas por mais de uma funcionalidade
 ```
 

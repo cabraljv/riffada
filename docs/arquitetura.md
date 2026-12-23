@@ -12,6 +12,7 @@ main.tsx, App.tsx        abre o app, escolhe a tela, adota a guitarra ligada no 
     ui/                  componentes e hooks
       three/             guitarra e ícones 3D
       conta/             login e sincronização
+      tocar/             uma volta, do começar ao resultado, sem React
         log/             registro de treino (IndexedDB)
           state/         guarda o progresso (Zustand + localStorage)
             regras/      fãs, troféus, memória dos acordes, treino do dia
@@ -30,6 +31,7 @@ O que cada uma pode importar está em `tests/arquitetura.test.ts`, que falha se 
 | `data` | conteúdo escrito à mão e buscas nele | guardar estado |
 | `regras` | decidir o que o treino rende e o que treinar hoje, com a hora recebida por parâmetro | olhar o relógio, guardar |
 | `audio` | Web Audio, detecção e avaliação | saber que tela está aberta |
+| `tocar` | conduzir uma volta, do começar ao resultado | conhecer React ou navegador |
 | `state` | guardar e ler o progresso | desenhar, decidir quanto algo vale |
 | `ui` | desenhar e reagir | conter regra que daria para testar sem tela |
 | `pages` | montar a tela da rota | ser importada por `ui` |
@@ -47,13 +49,14 @@ Chart ─► Transport ─► engine (banda e guia) ─────┘
 1. `audio/mic.ts` abre a entrada uma vez e a divide entre quem estiver ouvindo. Um AudioWorklet entrega blocos seguidos de 1024 amostras, cada um com o horário exato.
 2. `audio/transport.ts` agenda a banda e diz em que tempo da música estamos, sempre pelo relógio do áudio ([ADR 2](adr/0002-relogio-do-audio.md)).
 3. `audio/judge.ts` compara o que soou com o `Chart` e aprende o atraso do aparelho. Não sabe de onde vem o som: nos testes, vem de uma fita sintetizada.
-4. `ui/usePlayer.ts` liga tudo à tela.
+4. `tocar/sessao.ts` junta tudo: abre a entrada, liga a banda, avalia, registra e chega ao resultado. Recebe o som, a entrada e o registro de fora, e não conhece a tela ([ADR 10](adr/0010-sessao-sem-react.md)).
+5. `ui/usePlayer.ts` liga a sessão à tela.
 
 O que muda a cada quadro (posição da música, medidor) passa por `Signal` ou direto no DOM, sem renderizar o React.
 
 ### Escutar a guitarra
 
-Componentes usam `useEscuta(on, onFrame, onErro)`, que abre a entrada, fecha ao sair e avisa por `onErro` se ela não abrir ou se o cabo sair no meio. Dois lugares falam direto com `mic`: `usePlayer`, até a fase 3 do plano, e `useRetorno`, que só mantém a entrada aberta para o som no fone. Ver [ADR 8](adr/0008-um-caminho-para-o-microfone.md).
+Componentes usam `useEscuta(on, onFrame, onErro)`, que abre a entrada, fecha ao sair e avisa por `onErro` se ela não abrir ou se o cabo sair no meio. Para tocar uma música inteira, quem abre a entrada é a `Sessao`. Só `useRetorno` fala direto com `mic`, porque apenas mantém a entrada aberta para o som no fone. Ver [ADR 8](adr/0008-um-caminho-para-o-microfone.md).
 
 ## Do treino ao troféu
 

@@ -14,9 +14,10 @@ const CAMADAS: Record<string, string[]> = {
   regras: ['tipos', 'music', 'data'],
   state: ['tipos', 'music', 'data', 'regras'],
   log: ['tipos', 'music', 'audio', 'state'],
+  tocar: ['tipos', 'music', 'audio', 'log'],
   conta: ['tipos', 'music', 'state', 'log'],
   three: ['tipos', 'music', 'data'],
-  ui: ['tipos', 'music', 'data', 'audio', 'regras', 'state', 'log', 'conta', 'three', 'router.ts'],
+  ui: ['tipos', 'music', 'data', 'audio', 'regras', 'state', 'log', 'conta', 'three', 'tocar', 'router.ts'],
   pages: ['tipos', 'music', 'data', 'audio', 'regras', 'state', 'log', 'conta', 'three', 'ui', 'router.ts'],
 }
 
@@ -48,19 +49,19 @@ describe('arquitetura', () => {
     expect(arquivos.filter((f) => f.includes('/')).map(camada).filter((c) => !CAMADAS[c])).toEqual([])
   })
   it('tela só ouve a guitarra por useEscuta', () => {
-    // As duas exceções estão explicadas em docs/adr/0008-um-caminho-para-o-microfone.md.
-    const PODE = ['ui/useEscuta.ts', 'ui/usePlayer.ts', 'ui/useRetorno.ts']
+    // A exceção está explicada em docs/adr/0008-um-caminho-para-o-microfone.md.
+    const PODE = ['ui/useEscuta.ts', 'ui/useRetorno.ts']
     expect(arquivos.filter((f) => texto(f).includes('mic.listen(') && !PODE.includes(f))).toEqual([])
   })
   it('tipos só tem tipos', () => {
     expect(arquivos.filter((f) => camada(f) === 'tipos' && /^export (?!type )|^import (?!type )/m.test(texto(f)))).toEqual([])
   })
-  it('regra não conhece React, navegador nem Zustand', () => {
+  it('regra e sessão de tocar não conhecem React, navegador nem Zustand', () => {
     // cifraclub.ts escreve o código de um favorito, que roda no site do Cifra Club e não aqui.
     const PROIBIDO = /from '(react|zustand|three)|\b(document|localStorage|navigator|indexedDB)\./
-    expect(arquivos.filter((f) => ['music', 'regras'].includes(camada(f)) && f !== 'music/cifraclub.ts' && PROIBIDO.test(texto(f)))).toEqual([])
+    expect(arquivos.filter((f) => ['music', 'regras', 'tocar'].includes(camada(f)) && f !== 'music/cifraclub.ts' && PROIBIDO.test(texto(f)))).toEqual([])
   })
-  it('regra de progresso recebe a hora, não olha o relógio', () => {
-    expect(arquivos.filter((f) => camada(f) === 'regras' && /Date\.now|new Date\(\)/.test(texto(f)))).toEqual([])
+  it('regra de progresso e sessão de tocar recebem a hora, não olham o relógio', () => {
+    expect(arquivos.filter((f) => ['regras', 'tocar'].includes(camada(f)) && /Date\.now|new Date\(\)/.test(texto(f)))).toEqual([])
   })
 })
