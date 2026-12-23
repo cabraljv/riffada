@@ -3,7 +3,7 @@ import { chordNotes, noteMidi } from '../src/music/chart'
 import { LIBRARY, OPEN, voicingFor, voicingMidi, voicings } from '../src/music/chords'
 import { layoutLine, parseSheet } from '../src/music/cifra'
 import { arrange, nearest } from '../src/music/simplify'
-import { chordName, chordTones, guessKey, parseChordName } from '../src/music/theory'
+import { chordName, chordTones, guessKey, parseChordName, transposeName } from '../src/music/theory'
 import { LESSONS } from '../src/data/curriculum'
 import { SONGS } from '../src/data/songs'
 
@@ -40,7 +40,7 @@ describe('acordes', () => {
   })
   it('toda forma móvel soa como o acorde do nome', () => {
     const roots = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B']
-    for (const r of roots) for (const q of ['', 'm', '7', 'm7', '7M', '5', '4', '2', '6', '°', 'm7(b5)', '+'])
+    for (const r of roots) for (const q of ['', 'm', '7', 'm7', '7M', '5', '4', '2', '6', '°', 'm7(b5)', '+', 'm6', 'm7M'])
       for (const x of voicings(r + q)) check(r + q, x.frets)
   })
   it('dedos e casas combinam', () => {
@@ -51,6 +51,13 @@ describe('acordes', () => {
       const press = x.frets.map((f, i) => [x.fingers[i], f]).filter(([g]) => g > 0).sort((a, b) => a[0] - b[0])
       for (let i = 1; i < press.length; i++) expect(press[i][1], `${name}: dedo maior não fica atrás`).toBeGreaterThanOrEqual(press[i - 1][1])
     }
+  })
+  it('menor com sétima maior ou com sexta não vira outro acorde', () => {
+    expect(['Am7M', 'Am(maj7)', 'Am7+', 'Am6', 'Am7', 'Am7(9)'].map((n) => parseChordName(n)?.quality)).toEqual(['mM7', 'mM7', 'mM7', 'm6', 'm7', 'm7'])
+  })
+  it('mudar o tom guarda tudo que a cifra dizia', () => {
+    expect(['Am7M', 'C9(11+)', 'D/F#', 'Bb7(13)', 'G6/B', 'C#°', 'E4/7'].map((n) => transposeName(n, 2))).toEqual(['Bm7M', 'D9(11+)', 'E/G#', 'C7(13)', 'A6/C#', 'Eb°', 'F#4/7'])
+    expect(transposeName('A#m7', 0)).toBe('A#m7')
   })
   it('nome e leitura são inversos', () => {
     for (const n of ['C', 'F#m', 'Bb7', 'Eb7M', 'G5', 'D/F#', 'A4']) expect(chordName(parseChordName(n)!)).toBe(n)

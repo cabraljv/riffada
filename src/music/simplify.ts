@@ -1,6 +1,6 @@
 import type { Versao } from '../state/progress'
 import { chordDifficulty, isOpenShape } from './chords'
-import { chordName, parseChordName, transpose, type Quality } from './theory'
+import { chordName, parseChordName, transpose, transposeName, type Quality } from './theory'
 
 export type Arrangement = {
   /** Nome na cifra → acorde que a pessoa faz com a mão. */
@@ -20,7 +20,7 @@ export type ArrangeOpts = {
 
 const PLAIN: Record<Quality, Quality> = {
   maj: 'maj', m: 'm', '7': 'maj', m7: 'm', maj7: 'maj', '5': '5', sus4: 'maj', sus2: 'maj',
-  add9: 'maj', '6': 'maj', dim7: 'm', m7b5: 'm', aug: 'maj',
+  add9: 'maj', '6': 'maj', m6: 'm', mM7: 'm', dim7: 'm', m7b5: 'm', aug: 'maj',
 }
 
 /** Leva qualquer distância para o caminho mais curto: -5 a 6. */
@@ -33,7 +33,7 @@ function build(names: string[], semis: number, plain: boolean, known: string[] =
       if (!c) return [n, n]
       const t = transpose(c, semis)
       // No tom original mantém a grafia da cifra (Bb7(9) continua Bb7(9)).
-      if (!plain) return [n, semis % 12 === 0 ? n : chordName(t)]
+      if (!plain) return [n, transposeName(n, semis)]
       const own = chordName({ ...t, bass: null })
       const simple = chordName({ root: t.root, quality: PLAIN[t.quality], bass: null })
       // O que a pessoa já sabe ganha; senão, um acorde com sétima aberto e fácil fica como está (E7, Em7…).

@@ -12,7 +12,7 @@ export const noteName = (midi: number) => NOTES[((Math.round(midi) % 12) + 12) %
 export const stringNumber = (index: number) => 6 - index
 
 export type Quality =
-  | 'maj' | 'm' | '7' | 'm7' | 'maj7' | '5' | 'sus4' | 'sus2' | 'add9' | '6' | 'dim7' | 'm7b5' | 'aug'
+  | 'maj' | 'm' | '7' | 'm7' | 'maj7' | '5' | 'sus4' | 'sus2' | 'add9' | '6' | 'm6' | 'mM7' | 'dim7' | 'm7b5' | 'aug'
 
 export const INTERVALS: Record<Quality, number[]> = {
   maj: [0, 4, 7],
@@ -25,6 +25,8 @@ export const INTERVALS: Record<Quality, number[]> = {
   sus2: [0, 2, 7],
   add9: [0, 2, 4, 7],
   '6': [0, 4, 7, 9],
+  m6: [0, 3, 7, 9],
+  mM7: [0, 3, 7, 11],
   dim7: [0, 3, 6, 9],
   m7b5: [0, 3, 6, 10],
   aug: [0, 4, 8],
@@ -32,7 +34,7 @@ export const INTERVALS: Record<Quality, number[]> = {
 
 const SUFFIX: Record<Quality, string> = {
   maj: '', m: 'm', '7': '7', m7: 'm7', maj7: '7M', '5': '5', sus4: '4', sus2: '2',
-  add9: '9', '6': '6', dim7: '°', m7b5: 'm7(b5)', aug: '+',
+  add9: '9', '6': '6', m6: 'm6', mM7: 'm7M', dim7: '°', m7b5: 'm7(b5)', aug: '+',
 }
 
 export type Chord = { root: number; quality: Quality; bass: number | null }
@@ -51,6 +53,8 @@ function quality(raw: string): Quality {
   if (/^(aug|\+|\(?#5\)?|5\+)/.test(s)) return 'aug'
   if (/^(5)$/.test(s)) return '5'
   if (/^(7M|maj7|M7|7\+|Δ|maj9|9M|7\(?M)/.test(s)) return 'maj7'
+  if (/^(m|min|-)\(?(7M|maj7|M7|7\+|Δ)/.test(s)) return 'mM7'
+  if (/^(m|min)6(?!.*7)/.test(s)) return 'm6'
   if (/^(m|min|-)(?!aj)/.test(s)) return /7|9|11/.test(s) && !/add/.test(s) ? 'm7' : 'm'
   if (/(sus4|^4|sus$|7\(?4\)?|11)/.test(s)) return 'sus4'
   if (/(sus2|^2)/.test(s)) return 'sus2'
@@ -83,6 +87,15 @@ export function chordName(c: Chord): string {
   return c.bass === null || c.bass === c.root ? base : `${base}/${ROOTS[c.bass]}`
 }
 
+/** Muda o tom só no nome: "C9(11+)" sobe para "D9(11+)", com tudo que a cifra dizia. */
+export function transposeName(name: string, semis: number): string {
+  const c = parseChordName(name)
+  if (!c || semis % 12 === 0) return name
+  const t = transpose(c, semis)
+  const corpo = name.trim().replace(/\/[A-G][#b♯♭]?$/, '').replace(/^[A-G][#b♯♭]?/, '')
+  return `${ROOTS[t.root]}${corpo}${t.bass === null ? '' : `/${ROOTS[t.bass]}`}`
+}
+
 export const transpose = (c: Chord, semis: number): Chord => ({
   ...c,
   root: (c.root + semis + 120) % 12,
@@ -94,7 +107,7 @@ export const chordTones = (c: Chord) => INTERVALS[c.quality].map((i) => (c.root 
 const SPOKEN_ROOT = ['Dó', 'Dó sustenido', 'Ré', 'Mi bemol', 'Mi', 'Fá', 'Fá sustenido', 'Sol', 'Sol sustenido', 'Lá', 'Si bemol', 'Si']
 const SPOKEN_QUALITY: Record<Quality, string> = {
   maj: 'maior', m: 'menor', '7': 'com sétima', m7: 'menor com sétima', maj7: 'com sétima maior',
-  '5': 'power chord', sus4: 'com quarta', sus2: 'com segunda', add9: 'com nona', '6': 'com sexta',
+  '5': 'power chord', sus4: 'com quarta', sus2: 'com segunda', add9: 'com nona', '6': 'com sexta', m6: 'menor com sexta', mM7: 'menor com sétima maior',
   dim7: 'diminuto', m7b5: 'meio-diminuto', aug: 'aumentado',
 }
 export function spokenChord(name: string): string {
@@ -108,7 +121,7 @@ export function spokenChord(name: string): string {
 export function guessKey(names: string[]): Chord | null {
   const chords = names.map(parseChordName).filter((c): c is Chord => !!c)
   if (!chords.length) return null
-  const minorish = (q: Quality) => q === 'm' || q === 'm7' || q === 'm7b5'
+  const minorish = (q: Quality) => q === 'm' || q === 'm7' || q === 'm6' || q === 'mM7' || q === 'm7b5'
   let best: Chord | null = null
   let top = -Infinity
   for (let root = 0; root < 12; root++) {
