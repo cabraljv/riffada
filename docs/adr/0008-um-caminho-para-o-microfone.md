@@ -15,7 +15,7 @@ O aviso de cabo desconectado era um campo único, `mic.onLost`. Quem escrevesse 
 - Componentes escutam por `useEscuta`, que repassa por `onErro` tanto a falha ao abrir quanto a desconexão.
 - Interpretar uma nota numa corda pedida (acertou? o que soou? onde fica no braço?) é `OuvidoDeCorda`, em `audio/corda.ts`, e não código de componente.
 
-`usePlayer` continua chamando `mic.listen` até virar uma sessão sem React (fase 3 do [plano](../plano-refactoring.md)). `useRetorno` também, porque só mantém a entrada aberta e tenta de novo a cada clique.
+`useRetorno` continua chamando `mic.listen`, porque só mantém a entrada aberta e tenta de novo a cada clique. `usePlayer` também chamava, até tocar virar uma sessão sem React ([ADR 10](0010-sessao-sem-react.md)), que recebe a entrada de fora.
 
 ## Consequências
 

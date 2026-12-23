@@ -97,7 +97,7 @@ export function Escada({ e, variante, onSair }: { e: ExercicioEscada; variante?:
     setQueue(true)
   }
   const marca = (limpa: boolean) => {
-    log.ev({ tipo: 'autoavaliacao', tid: tentativa.current, alvo: 'volta', nota: limpa ? 1 : 0 })
+    log.ev({ tipo: 'autoavaliacao', tid: tentativa, alvo: 'volta', nota: limpa ? 1 : 0 })
     lap(limpa, 'livre')
   }
   const quit = () => {

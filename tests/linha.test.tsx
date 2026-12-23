@@ -16,6 +16,7 @@ vi.mock('../src/audio/engine', async (real) => ({
 vi.mock('../src/ui/Guitar3D', async (real) => ({ ...(await real<object>()), Guitar3D: () => null }))
 vi.mock('../src/ui/Icon', () => ({ Icon: () => null }))
 
+import { engine } from '../src/audio/engine'
 import { Judge } from '../src/audio/judge'
 import { Transport } from '../src/audio/transport'
 import { chordChart, comAfinacao } from '../src/music/chart'
@@ -60,7 +61,7 @@ describe('juiz depois de um pulo', () => {
 
 describe('largar do meio', () => {
   beforeEach(() => void Object.assign(audio, { now: 0, cliques: 0, bateria: 0, guia: [] }))
-  const novo = (c = chart) => new Transport({ chart: c, speed: 1, loop: false, guide: true, drums: true, click: false, onEnd: () => {} })
+  const novo = (c = chart) => new Transport({ chart: c, speed: 1, loop: false, guide: true, drums: true, click: false, onEnd: () => {} }, engine)
   it('conta um compasso inteiro, sem bateria nem guia, e só então entra', () => {
     const t = novo()
     t.play(8)
