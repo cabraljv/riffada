@@ -42,7 +42,7 @@ function monta() {
     agora: Date.now,
     nomeDaEntrada: () => 'Linha',
     avisos: {
-      comecou: () => void x.avisos.push('comecou'), atividade() {}, modo: (m) => void x.avisos.push(`modo:${m}`),
+      comecou: () => void x.avisos.push('comecou'), atividade() {},
       evento: (i) => void x.avisos.push(`evento:${i}`), toca() {}, erra: (corda, casa) => void x.avisos.push(`erra:${corda}/${casa}`),
     },
   }
@@ -134,17 +134,18 @@ describe('entrada de áudio', () => {
     antiga()
     expect(m.s.le()).toMatchObject({ tocando: true, erro: '' })
   })
-  it('entrada que não abre: sem cabo segue sem avaliar, com cabo não começa', async () => {
+  it('entrada que não abre: explica e não começa, com ou sem cabo', async () => {
     const m = monta()
     m.x.recusa = new DOMException('', 'NotFoundError')
+    for (const cabo of [false, true]) {
+      await m.s.comeca({ ...AJUSTES, cabo })
+      expect(m.s.le()).toMatchObject({ tocando: false, falta: 'entrada' })
+      expect(m.s.le().erro).toContain('Não achei')
+    }
+    expect([m.avisos, m.eventos]).toEqual([[], []])
+    m.x.recusa = null
     await m.s.comeca(AJUSTES)
-    expect([m.s.le().tocando, m.avisos]).toEqual([true, ['modo:livre', 'comecou']])
-    passa(m.s, 22)
-    expect(m.s.le().resultado).toMatchObject({ score: null })
-    await m.s.comeca({ ...AJUSTES, cabo: true })
-    expect(m.s.le().tocando).toBe(false)
-    expect(m.s.le().erro).toContain('Não achei')
-    expect(m.eventos.filter((e) => e.tipo === 'tentativa')).toHaveLength(1)
+    expect(m.s.le()).toMatchObject({ tocando: true, erro: '' })
   })
   it('dois começos seguidos deixam uma banda e uma entrada só', async () => {
     const m = monta()
@@ -260,7 +261,7 @@ describe('com a gravação', () => {
     await resolve()
     f.quebra(new Error('404'))
     await resolve()
-    expect(s.le().erro).toContain('Gravação')
+    expect(s.le()).toMatchObject({ falta: 'gravacao', erro: expect.stringContaining('banda do app') as string })
     expect([s.le().tocando, x.abertas]).toEqual([false, 0])
   })
 })

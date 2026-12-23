@@ -4,7 +4,7 @@ A review made on 23 December 2026 by using the whole app in a browser, at 1920x1
 
 ## Bugs
 
-Reproduced in the browser. "Read" means the cause was also confirmed in the code.
+Reproduced in the browser. "Read" means the cause was also confirmed in the code. Numbers 1, 4 and 5 were fixed on 23 December 2026, on the `fix-play-bugs` branch; number 4 also affected the speed ladder.
 
 | # | What happens | Where | Read |
 | --- | --- | --- | --- |

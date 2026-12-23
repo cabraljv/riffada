@@ -5,12 +5,12 @@ import { retorno } from '../audio/retorno'
 import { log } from '../log/log'
 import type { Chart } from '../music/chart'
 import { useStore } from '../state/store'
-import type { Mode } from '../tipos/modo'
 import { Sessao, type Ajustes, type Gravada } from '../tocar/sessao'
 import type { GuitarHandle } from './Guitar3D'
 import { touchActivity, useLatest, useWakeLock } from './hooks'
 import type { HudState } from './hud/types'
 import { entraTelaCheia } from './telaCheia'
+import { useAvaliar } from './useAvaliar'
 import { useTeclaTocar } from './useTeclaTocar'
 import { useVista } from './useVista'
 
@@ -24,26 +24,26 @@ type Opcoes = {
   onPlay?: () => void
   /** Toca junto com ela. O chart precisa trazer as `marcas` da mesma gravação. */
   gravacao?: Gravada
+  /** É um exercício, com a escolha de quem avalia separada da das músicas. */
+  treino?: boolean
 }
 
 /** Liga uma Sessao à tela: guarda os ajustes, conta os quadros e repassa os avisos. O que acontece ao tocar está nela. */
-export function usePlayer(chart: Chart, { onEvent, trecho, onPlay, gravacao }: Opcoes = {}) {
+export function usePlayer(chart: Chart, { onEvent, trecho, onPlay, gravacao, treino }: Opcoes = {}) {
   const [speed, setSpeed] = useState(0.8)
   const [loop, setLoop] = useState(false)
   const [guide, setGuide] = useState(true)
   const [drums, setDrums] = useState(true)
   const [click, setClick] = useState(chart.drums === 'nenhuma')
-  const mode = useStore((x) => x.avaliar)
+  const [mode, setMode] = useAvaliar(treino ? 'treino' : 'musica')
   const cable = useStore((x) => x.cabo)
-  const setPref = useStore((x) => x.set)
-  const setMode = useCallback((avaliar: Mode) => setPref({ avaliar }), [setPref])
   const guitar = useRef<GuitarHandle>(null)
   const evento = useLatest(onEvent)
   const [sessao] = useState(() => new Sessao({
     som: engine, entrada: mic, registro: log, agora: Date.now,
     nomeDaEntrada: () => useStore.getState().entrada.nome,
     avisos: {
-      comecou: entraTelaCheia, atividade: touchActivity, modo: setMode,
+      comecou: entraTelaCheia, atividade: touchActivity,
       evento: (i) => evento.current?.(i),
       toca: (notas) => guitar.current?.strum(notas),
       erra: (corda, casa) => guitar.current?.erra(corda, casa),
@@ -90,7 +90,7 @@ export function usePlayer(chart: Chart, { onEvent, trecho, onPlay, gravacao }: O
   }, [playing, sessao])
 
   // Com os ajustes desta tela, e não os que o efeito já entregou: quem muda a velocidade e larga em seguida espera a nova.
-  const start = () => sessao.comeca(ajustes, trecho)
+  const start = (modo = mode) => sessao.comeca({ ...ajustes, modo }, trecho)
   const tap = useCallback(() => sessao.bate(), [sessao])
   const vai = useCallback((tempo: number) => sessao.vai(tempo), [sessao])
   const toggle = () => (playing ? sessao.rebobina() : void start())
@@ -107,5 +107,5 @@ export function usePlayer(chart: Chart, { onEvent, trecho, onPlay, gravacao }: O
     chart, playing, preparando: painel.preparando, count: painel.contagem, tally: painel.placar, crowd: painel.publico, marks, frets, guitar, frame: sessao.posicao, outcome: sessao.resposta, respostas: painel.respostas, vai,
     c: { toggle, speed, step, slowest: at === 0, fastest: at === SPEEDS.length - 1, mode, loop, setLoop, guide, setGuide, drums, setDrums, click, setClick },
   }
-  return { hud, last: painel.tentativa, result: painel.resultado, error: painel.erro, tap, start, setMode, setSpeed: (x: number) => setSpeed(x), stop: () => sessao.termina() }
+  return { hud, last: painel.tentativa, result: painel.resultado, error: painel.erro, falta: painel.falta, tap, start, setMode, setSpeed: (x: number) => setSpeed(x), stop: () => sessao.termina() }
 }
