@@ -21,7 +21,9 @@ type API struct {
 	entrada *freio // cadastro e login, por endereço
 	uso     *freio // o resto, por conta
 	volume  *freio // eventos por dia, por conta
+	peso    *freio // bytes de eventos por dia, por conta
 	hashes  chan struct{}
+	resumos chan struct{}
 }
 
 func novaAPI(db *pgxpool.Pool, origens string) *API {
@@ -30,8 +32,10 @@ func novaAPI(db *pgxpool.Pool, origens string) *API {
 		entrada: novoFreio(10, 10*time.Minute),
 		uso:     novoFreio(240, time.Minute),
 		volume:  novoFreio(eventosDia, 24*time.Hour),
+		peso:    novoFreio(bytesDia, 24*time.Hour),
 		// Cada senha conferida usa 19 MB por um instante: duas por vez cabem no container.
-		hashes: make(chan struct{}, 2),
+		hashes:  make(chan struct{}, 2),
+		resumos: make(chan struct{}, 1),
 	}
 	for _, o := range strings.Split(origens, ",") {
 		a.origens[strings.TrimSpace(o)] = true
@@ -193,6 +197,7 @@ func (a *API) faxina(ctx context.Context) {
 		a.entrada.limpar()
 		a.uso.limpar()
 		a.volume.limpar()
+		a.peso.limpar()
 		if _, err := a.db.Exec(ctx, "DELETE FROM logins WHERE expira_em < now()"); err != nil && ctx.Err() == nil {
 			slog.Error("faxina", "erro", err)
 		}

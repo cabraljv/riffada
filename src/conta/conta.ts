@@ -119,7 +119,8 @@ async function eventos(v: Vinculo) {
   for (;;) {
     const { ate, lista } = await log.proximos(v.enviado, LOTE)
     if (!lista.length) return
-    await api('POST', 'eventos', { eventos: lista })
+    const { recusados } = await api<{ recusados: string[] }>('POST', 'eventos', { agora: Date.now(), eventos: lista })
+    if (recusados.length) console.warn('O servidor recusou registros de treino:', recusados)
     v.enviado = ate
     guardar(v)
     useConta.setState({ faltam: Math.max(0, (await log.total()) - ate) })

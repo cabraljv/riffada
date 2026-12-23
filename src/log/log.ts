@@ -6,6 +6,9 @@ const DIA = 86_400_000
 const GUARDAR_NOTAS = 400 * DIA
 const PAUSA = 30 * 60_000
 
+/** Nome da tela para o registro. O atalho do Cifra Club põe a cifra inteira no endereço: ela não entra. */
+export const telaDe = (rota: string[]) => rota.slice(0, rota[1] === 'nova' ? 2 : 3).join('/')
+
 const id = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
 
 /**
@@ -61,7 +64,7 @@ class Log {
       this.sessao()
     }
     this.visto = t
-    this.fila.push({ ...e, eid: id(), versao: VERSAO, t, sid: this.sid, em: { rota: location.hash.replace(/^#\/?/, '').split('/').slice(0, 3).join('/'), ...this.extra } })
+    this.fila.push({ ...e, eid: id(), versao: VERSAO, t, sid: this.sid, em: { rota: telaDe(location.hash.replace(/^#\/?/, '').split('/')), ...this.extra } })
     if (!this.timer) this.timer = window.setTimeout(() => void this.gravar(), 2000)
   }
 

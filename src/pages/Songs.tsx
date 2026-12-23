@@ -113,6 +113,11 @@ function useArrangement(names: string[], sound: Chord | null, sheetCapo: number,
   const known = Object.keys(useStore((s) => s.chords))
   const list = known.join()
   const arr = useMemo(() => arrange(names, versao, { known: list.split(',').filter(Boolean), useCapo, sheetCapo, tom }), [names, versao, useCapo, sheetCapo, tom, list])
+  // Tom e versão mudam a dificuldade: a evolução de uma música só faz sentido separando os dois.
+  useEffect(() => {
+    log.contexto({ versao, tom: arr.tom, capo: arr.capo })
+    return () => log.contexto({})
+  }, [versao, arr])
   const change = (p: { versao?: Versao; tom?: number | null }) => {
     const next = { versao: p.versao ?? versao, tom: p.tom === undefined ? tom : p.tom }
     setVersao(next.versao)

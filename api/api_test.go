@@ -202,10 +202,10 @@ func TestEventos(t *testing.T) {
 	for _, h := range hs {
 		k[h.K] = h
 	}
-	if f := k["acorde:F"]; f.N != 5 || f.Certas != 4 || f.Ultimas != "11110" && f.Ultimas != "11101" && len(f.Ultimas) != 5 {
+	if f := k["acorde:F"]; f.N != 5 || f.Certas != 4 || f.Ultimas != "11011" {
 		t.Fatal(f)
 	}
-	if c := k["acorde:C"]; c.N != 5 || c.Certas != 4 || c.Soou == nil || *c.Soou != "Fm" {
+	if c := k["acorde:C"]; c.N != 5 || c.Certas != 4 || c.Ultimas != "11110" || c.Soou == nil || *c.Soou != "Fm" {
 		t.Fatal(c)
 	}
 	if k["troca:C>F"].N != 5 || k["ritmo:guitarra"].N != 10 || k["teoria:t-maior#0"].Certas != 1 {
@@ -220,6 +220,66 @@ func TestEventos(t *testing.T) {
 		muitos[i] = inicio
 	}
 	a.pedir("POST", "/api/eventos", map[string]any{"eventos": muitos}, 400)
+}
+
+// Casos achados na revisão do banco: cada um já derrubou a API ou estragou dado.
+func TestEventosTortos(t *testing.T) {
+	_, db, novo := preparar(t)
+	a := novo("8.8.8.8")
+	a.pedir("POST", "/api/conta", map[string]string{"nome": "torto", "senha": "segredo123"}, 201)
+	manda := func(extra map[string]any, es ...any) map[string]any {
+		corpo := map[string]any{"eventos": es}
+		for k, v := range extra {
+			corpo[k] = v
+		}
+		return a.pedir("POST", "/api/eventos", corpo, 200)
+	}
+	um := func(sql string, destino ...any) {
+		t.Helper()
+		if err := db.QueryRow(context.Background(), sql).Scan(destino...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// "fim" antes da "tentativa"
+	manda(nil, evento("fim-antes-1", "fim", map[string]any{"tid": "tentativa-xx", "completa": true, "nota": 0.5, "otimo": 1, "bom": 0, "erro": 1, "sequencia": 1, "ms": 10}))
+	manda(nil, evento("ini-depois1", "tentativa", map[string]any{"tid": "tentativa-xx", "estilo": "riff", "modo": "mic", "bpm": 100, "velocidade": 0.8, "compassos": 2}))
+	var completa bool
+	var andamento float64
+	um("SELECT completa, andamento FROM tentativas WHERE velocidade = 0.8", &completa, &andamento)
+	if !completa || andamento != 80 {
+		t.Fatal(completa, andamento)
+	}
+	// Tipo errado num campo não pode derrubar o resumo
+	manda(nil, evento("teoria-ruim", "teoria", map[string]any{"habilidade": "x#0", "certa": "talvez"}))
+	// Caractere nulo, número gigante e corda que não existe: só o culpado fica de fora
+	r := manda(nil, evento("nulo-no-em1", "tela", map[string]any{"em": map[string]any{"rota": "a", "li\x00cao": "b\x00"}}),
+		evento("fim-gigante", "fim", map[string]any{"tid": "tentativa-yy", "otimo": 3e9}),
+		evento("trecho-enorme", "tentativa", map[string]any{"tid": "tentativa-zz", "trecho": []float64{3e9, 3e9}}),
+		evento("corda-nove1", "nota", map[string]any{"tid": "tentativa-xx", "v": "otimo", "alvo": map[string]any{"notas": []any{map[string]any{"corda": 9, "casa": 1, "dedo": 1}}}}),
+		evento("nota-no-fim1", "tela", nil))
+	if r["recebidos"] != 3.0 {
+		t.Fatal(r)
+	}
+	// Relógio 2 h adiantado: 5 erros e depois 5 acertos precisam continuar nessa ordem, e no passado
+	var es []any
+	base := time.Now().Add(2 * time.Hour)
+	for i := range 10 {
+		v := "erro"
+		if i > 4 {
+			v = "otimo"
+		}
+		n := notaDe(fmt.Sprintf("relogio-%03d", i), i, "G", "", v, "")
+		n["t"], n["tid"] = base.Add(time.Duration(i-10)*time.Second).UnixMilli(), "tentativa-rr"
+		es = append(es, n)
+	}
+	manda(map[string]any{"agora": base.UnixMilli()}, es...)
+	var futuro int
+	var ordem string
+	um("SELECT count(*) FILTER (WHERE t > now()), string_agg(CASE WHEN ok THEN '1' ELSE '0' END, '' ORDER BY t, tid, i) FROM golpes WHERE habilidade = 'acorde:G'", &futuro, &ordem)
+	if futuro != 0 || ordem != "0000011111" {
+		t.Fatal(futuro, ordem)
+	}
+	a.pedir("GET", "/api/habilidades", nil, 200)
 }
 
 func TestProgresso(t *testing.T) {
