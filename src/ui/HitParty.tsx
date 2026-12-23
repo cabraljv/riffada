@@ -1,16 +1,17 @@
 import { useCallback, useRef, useState } from 'react'
 import { engine } from '../audio/engine'
 import { effect } from '../audio/theory-sounds'
+import { t } from '../i18n'
 import { useStore } from '../state/store'
 
 type Party = { n: number; text: string; inARow: number; filled: boolean }
 
-/** Resposta de som e imagem para o que a pessoa acertou na guitarra. A sequência sobe o tom e enche o som. */
+/** Sound and image in answer to what the person got right on the guitar. A streak raises the pitch and fills out the sound. */
 export function useHitParty() {
   const [party, setParty] = useState<Party>({ n: 0, text: '', inARow: 0, filled: true })
   const cable = useStore((s) => s.cable)
   const inARow = useRef(0)
-  /** `cheio` é acerto completo; sem isso é um passo certo no caminho. Devolve até quando o app soa, para não se ouvir pelo microfone. */
+  /** `filled` is a complete hit; without it, a right step along the way. Returns until when the app sounds, so it does not hear itself through the microphone. */
   const hit = useCallback((text: string, filled = true, step = 0): number => {
     if (filled) effect.hit(++inARow.current)
     else effect.fit(step)
@@ -23,7 +24,7 @@ export function useHitParty() {
 
 const RAYS = Array.from({ length: 14 }, (_, i) => (i * 360) / 14)
 
-/** Fica por cima da guitarra. Troca de chave a cada acerto, para a animação recomeçar. */
+/** Sits on top of the guitar. The key changes with every hit, so the animation starts over. */
 export function HitParty({ party }: { party: Party }) {
   if (!party.n) return null
   return (
@@ -35,7 +36,7 @@ export function HitParty({ party }: { party: Party }) {
         </svg>
       )}
       <strong>{party.text}</strong>
-      {party.filled && party.inARow > 1 && <span>{party.inARow} seguidos</span>}
+      {party.filled && party.inARow > 1 && <span>{t.lesson.inARow(party.inARow)}</span>}
     </div>
   )
 }

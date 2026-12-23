@@ -1,4 +1,4 @@
-/** Figura rítmica desenhada; o valor sai em tempos. `ponto` soma metade e aparece ao lado. */
+/** A drawn rhythm symbol, for a value in beats. `dot` adds half of it and shows up at its side. */
 export function NoteValue({ beats, size = 44, dot }: { beats: number; size?: number; dot?: boolean }) {
   const open = beats >= 2
   return (

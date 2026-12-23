@@ -26,39 +26,39 @@ vi.spyOn(Transport.prototype, 'stop').mockImplementation(function (this: Transpo
 
 const box = document.createElement('div')
 document.body.append(box)
-let rootMidi: ReturnType<typeof createRoot>
+let root: ReturnType<typeof createRoot>
 const button = (name: string) => [...box.querySelectorAll('button')].find((b) => b.textContent?.includes(name))
 const click = (name: string) => act(async () => button(name)!.click())
 const spaceBar = () => act(async () => void document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true })))
 
 beforeEach(async () => {
   useStore.getState().restore({ ...EMPTY, started: true, judging: 'free' })
-  rootMidi = createRoot(box)
-  await act(async () => rootMidi.render(<LadderDrill e={exercise('spider') as LadderExercise} onLeave={() => {}} />))
-  await click('Subir a escada')
+  root = createRoot(box)
+  await act(async () => root.render(<LadderDrill e={exercise('spider') as LadderExercise} onLeave={() => {}} />))
+  await click('Climb the ladder')
 })
 afterEach(async () => {
-  await act(async () => rootMidi.unmount())
+  await act(async () => root.unmount())
   expect(aliveCount.size).toBe(0)
 })
 
-it('a barra de espaço pausa a volta e depois continua: nunca duas bandas', async () => {
+it('the space bar pauses the lap and then continues: never two bands', async () => {
   expect(aliveCount.size).toBe(1)
   await spaceBar()
   expect(aliveCount.size).toBe(0)
-  expect(button('Continuar a')).toBeTruthy()
+  expect(button('Continue at')).toBeTruthy()
   await spaceBar()
   expect(aliveCount.size).toBe(1)
   await spaceBar()
   const types = (await log.everything()).map((e) => e.type)
   expect(types.filter((t) => t === 'end').length).toBe(types.filter((t) => t === 'attempt').length)
 })
-it('volta limpa sobe 5 e larga sozinha; encerrar guarda no histórico', async () => {
+it('a clean lap goes up 5 and starts by itself; finishing saves it to the history', async () => {
   const [t] = aliveCount
   await act(async () => t.o.onEnd())
-  await click('Saiu limpa')
+  await click('It was clean')
   expect(box.querySelector('.rungs .now')?.textContent).toBe('80')
   expect(aliveCount.size).toBe(1)
-  await click('Encerrar e guardar')
+  await click('Finish and save')
   expect(useStore.getState().drills.spider).toMatchObject([{ v: 75, judgedBy: 'free' }])
 })

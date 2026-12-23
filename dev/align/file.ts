@@ -1,29 +1,30 @@
 import { SONGS, type Song } from '../../src/data/songs'
 
-/** Como a gravação costuma se chamar quando não é pelo título daqui. */
+/** What a recording is usually called when it is not by the title here: names in other languages, Portuguese included. */
 const ALIASES: Record<string, string[]> = {
-  ode: ['ode to joy'],
-  march: ['marche funebre', 'funeral march'],
-  fifth: ['symphony no 5 beethoven', 'beethoven 5th symphony'],
-  'new-world': ['from the new world', 'new world symphony'],
-  mountain: ['hall of the mountain king'],
-  toccata: ['toccata and fugue', 'toccata e fuga'],
+  ode: ['ode à alegria'],
+  'funeral-march': ['marche funebre', 'marcha fúnebre'],
+  'fifth-symphony': ['beethoven 5th symphony', '5ª sinfonia'],
+  'new-world': ['from the new world', 'sinfonia do novo mundo'],
+  'mountain-king': ['no salão do rei da montanha'],
+  toccata: ['toccata and fugue', 'toccata e fuga', 'toccata em ré menor'],
   'fur-elise': ['pour elise'],
-  'swan-lake': ['swan lake'],
+  'swan-lake': ['o lago dos cisnes'],
   'carol-of-the-bells': ['shchedryk'],
-  bourree: ['bourree bach'],
-  'hungarian-dance': ['hungarian dance no 5'],
-  'turkish-march': ['turkish march', 'rondo alla turca'],
-  birthday: ['happy birthday'],
-  'silent-night': ['silent night'],
+  bourree: ['bourree bach', 'bourrée em mi menor'],
+  'hungarian-dance': ['dança húngara nº 5'],
+  'turkish-march': ['rondo alla turca', 'marcha turca'],
+  'happy-birthday': ['parabéns pra você'],
+  'silent-night': ['noite feliz'],
   'in-the-pines': ['where did you sleep last night'],
 }
-/** Só letras e números, sem acento: "À Sua Maneira" vira "a sua maneira". */
+/** Only letters and numbers, with no accents: "À Sua Maneira" becomes "a sua maneira". */
 export const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['’`´]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
-const JOINERS = new Set(['a', 'o', 'e', 'from', 'c', 'da', 'dos', 'pra', 'to', 'the', 'of', 'in', 'on', 'and', 'at', 'node', 'na', 'mine', 'your'])
+/** Small words that titles and file names do not agree on, in Portuguese and in English. */
+const JOINERS = new Set(['a', 'o', 'e', 'de', 'do', 'da', 'dos', 'pra', 'para', 'the', 'of', 'in', 'on', 'and', 'em', 'no', 'na', 'minha', 'your'])
 const wordsOf = (s: string) => plain(s).split(' ').filter((p) => p && !JOINERS.has(p))
 
-/** Descobre de qual música pronta é um arquivo, pelo nome dele. Precisa ter o título inteiro; empate fica com o mais específico. */
+/** Finds out which built-in song a file is, by its name. It needs the whole title; a tie goes to the most specific one. */
 export function songOfFile<T extends Pick<Song, 'id' | 'title' | 'artist'>>(file: string, songs: T[] = SONGS as unknown as T[]): T | null {
   const has = new Set(wordsOf(file.replace(/\.\w{2,4}$/, '')))
   let best: T | null = null

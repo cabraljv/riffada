@@ -28,7 +28,7 @@ const BOLT: P[] = [[0.18, 1.05], [-0.62, -0.12], [-0.08, -0.12], [-0.3, -1.05], 
 function flame(k: Kit, size: number, at: [number, number, number], parent?: THREE.Object3D) {
   const g = k.group({ at, in: parent })
   k.lathe(flameProfile(size), mat(C.blood, 'light'), { in: g })
-  // Línguas laterais: sem elas a silhueta vira uma gota.
+  // Side tongues: without them the outline becomes a drop.
   k.lathe(flameProfile(size * 0.62), mat(C.blood, 'light'), { in: g, at: [-0.46 * size, -0.28 * size, 0], rot: [0, 0, 0.26] })
   k.lathe(flameProfile(size * 0.52), mat(C.blood, 'light'), { in: g, at: [0.47 * size, -0.36 * size, 0], rot: [0, 0, -0.3] })
   k.lathe(flameProfile(size * 0.72), mat(C.orange, 'light'), { in: g, at: [0.02, -0.18 * size, 0.27 * size] })
@@ -65,7 +65,7 @@ export const ICONS: Record<IconName, IconDef> = {
   bar: {
     build(k) {
       const mug = k.group()
-      k.cyl(0.62, 1.35, mat('#ffb52e', 'plastico'), { at: [-0.12, -0.2, 0], in: mug }, 0.64)
+      k.cyl(0.62, 1.35, mat('#ffb52e', 'plastic'), { at: [-0.12, -0.2, 0], in: mug }, 0.64)
       k.cyl(0.7, 0.16, mat(C.bone), { at: [-0.12, -0.9, 0], in: mug })
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2
@@ -132,7 +132,7 @@ export const ICONS: Record<IconName, IconDef> = {
     build(k) {
       const oval: [number, number, number] = [1, 1, 0.8]
       k.cyl(1.3, 0.12, mat(C.graphite), { at: [0, -0.72, 0], scale: oval }, 1.3, 64)
-      // Muro com colunas por fora, arquibancada em degraus por dentro.
+      // A wall with columns outside, stands in steps inside.
       k.lathe([[1.12, -0.66], [1.14, -0.02], [1.2, 0.02], [1.2, 0.12], [1.06, 0.12], [1.04, 0.02], [0.96, 0.02], [0.96, -0.12], [0.86, -0.12], [0.86, -0.26], [0.76, -0.26], [0.76, -0.4], [0.64, -0.4], [0.64, -0.6]], mat(C.orange), { scale: oval })
       k.ring(0.91, 0.045, mat(C.bone), { at: [0, -0.08, 0], rot: [Math.PI / 2, 0, 0], scale: [1, 0.8, 1] })
       k.ring(0.81, 0.045, mat(C.blood), { at: [0, -0.22, 0], rot: [Math.PI / 2, 0, 0], scale: [1, 0.8, 1] })
@@ -311,7 +311,7 @@ export const ICONS: Record<IconName, IconDef> = {
       k.lathe([[0.001, -0.62], [0.36, -0.6], [0.3, -0.5], [0.1, -0.38], [0.09, -0.15], [0.16, -0.08], [0.001, -0.08]], gold, { in: g })
       k.box(0.95, 0.36, 0.95, mat(C.black), { at: [0, -0.8, 0], in: g }, 0.06)
       k.box(0.5, 0.16, 0.04, gold, { at: [0, -0.8, 0.48], in: g }, 0.02)
-      // Alças em forma de chifre.
+      // Horn-shaped handles.
       for (const s of [-1, 1]) {
         const pts: [number, number, number][] = [[s * 0.55, 0.28, 0], [s * 0.98, 0.3, 0], [s * 1.12, 0.72, 0], [s * 1.0, 1.12, 0]]
         k.tube(pts, 0.085, mat(C.bone), { in: g })

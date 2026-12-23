@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { NoteEar } from '../../audio/detect'
 import { engine } from '../../audio/engine'
 import { drillKey, type Exercise } from '../../data/exercises'
+import { t } from '../../i18n'
+import * as say from '../../i18n/say'
 import { slowest, CEILING } from '../../music/cards'
 import { nextGoal, type Feat } from '../../music/history'
-import { SPOKEN } from '../../music/scales'
-import { NOTES, noteName, STRING_SPOKEN, TUNING } from '../../music/theory'
+import { NOTES, noteName, stringNumber, TUNING } from '../../music/theory'
 import { log } from '../../log/log'
 import { getSave, useStore } from '../../state/store'
 import { Glyph } from '../Glyph'
@@ -29,10 +30,8 @@ const parseCard = (k: string) => {
   const string = Number(s)
   return { string, note, fret: (NOTES.indexOf(note) - (TUNING[string] % 12) + 12) % 12 }
 }
-const spokenName = (n: string) => SPOKEN[n[0]] + (n[1] ? ' sustenido' : '')
-const onString = (c: number) => `${6 - c}ª corda`
 
-/** Caça-notas: o app pede uma nota numa corda, a pessoa acha no braço. */
+/** Note hunt: the app asks for a note on a string, the person finds it on the neck. */
 export function NoteHunt({ e, variant, onLeave }: { e: Exercise; variant: string; onLeave: () => void }) {
   const key = drillKey(e.id, variant)
   const list = useStore((s) => s.drills[key]) ?? EMPTY_LIST
@@ -54,7 +53,7 @@ export function NoteHunt({ e, variant, onLeave }: { e: Exercise; variant: string
   const [end, setEnd] = useState<{ n: number; total: number; judgedBy: JudgedBy; feat: Feat; fans: number; slowest: { key: string; s: number }[] } | null>(null)
   const since = useRef(0)
   const slips = useRef(0)
-  /** A primeira nota errada desta carta. */
+  /** The first wrong note on this card. */
   const heardAs = useRef('')
   const [ear] = useState(() => new NoteEar())
 
@@ -68,7 +67,7 @@ export function NoteHunt({ e, variant, onLeave }: { e: Exercise; variant: string
     if (r.ok) return next(false)
     slips.current++
     heardAs.current ||= noteName(r.midi)
-    setNotice(`Ouvi ${noteName(r.midi)}. Procure ${note} na ${onString(string)}.`)
+    setNotice(t.practice.notes.heard(noteName(r.midi), note, say.string(string)))
   }, cancel)
   const on = phase === 'running' && (!listen || listening)
   useEffect(() => {
@@ -77,31 +76,31 @@ export function NoteHunt({ e, variant, onLeave }: { e: Exercise; variant: string
 
   const finish = () => {
     const all = plays.current
-    // Na tela, chutar é fácil: só vale a nota achada de primeira.
+    // On screen, guessing is easy: only a note found on the first try counts.
     const good = all.filter((j) => !j.skipped && (listen || !j.misses)).length
     logCards(all)
     setPaces(getSave().paces)
-    if (!good) return cancel(listen ? 'Nenhuma nota reconhecida. Confira a entrada e toque uma corda por vez, com som limpo.' : 'Nenhuma nota de primeira, então esta rodada não contou.')
+    if (!good) return cancel(listen ? t.practice.notes.nothingHeard : t.practice.notes.nothingFound)
     const r = saveRound({ v: good, judgedBy, ...(listen ? {} : { hits: [good, all.length] as [number, number] }) })
     check(e.id)
     engine.jingle('victory')
     setEnd({ n: good, total: all.length, judgedBy, ...r, slowest: slowest(all) })
     setPhase('end')
   }
-  const left = useRoundClock(on, seconds, finish, () => cancel('A rodada parou porque você saiu da tela.'))
+  const left = useRoundClock(on, seconds, finish, () => cancel(t.practice.round.leftScreen))
 
   const next = (skipped: boolean) => {
     if (!on) return
     const k = `${string}:${fret}`
     const ms = Math.round((engine.now - since.current) * 1000)
     log.add({
-      type: 'fretboard', string: 6 - string, note, fret, how: listen ? 'heard' : 'screen', ok: !skipped && !slips.current, ms,
+      type: 'fretboard', string: stringNumber(string), note, fret, how: listen ? 'heard' : 'screen', ok: !skipped && !slips.current, ms,
       ...(heardAs.current ? { heard: heardAs.current } : {}), ...(skipped ? { skipped } : {}),
     })
     plays.current.push({ key: table.current, s: skipped ? CEILING : Math.min(CEILING, engine.now - since.current + (listen ? 0 : slips.current * 2)), skipped, misses: slips.current })
     if (!skipped && (listen || !slips.current)) setCount((c) => c + 1)
-    setSignals({ [k]: skipped ? 'tip' : 'right', ...(fret === 0 ? { [`${string}:12`]: skipped ? 'tip' as const : 'right' as const } : {}) })
-    setNotice(skipped ? `${note} fica na casa ${fret} da ${onString(string)}.` : '')
+    setSignals({ [k]: skipped ? 'shown' : 'right', ...(fret === 0 ? { [`${string}:12`]: skipped ? 'shown' as const : 'right' as const } : {}) })
+    setNotice(skipped ? t.practice.notes.answer(note, fret, say.string(string)) : '')
     since.current = engine.now
     slips.current = 0
     heardAs.current = ''
@@ -114,9 +113,9 @@ export function NoteHunt({ e, variant, onLeave }: { e: Exercise; variant: string
     if (s === string && got === note) return next(false)
     slips.current++
     heardAs.current ||= got
-    // O acerto anterior sai de cena para não parecer a resposta desta.
+    // The previous right answer leaves, so as not to look like the answer to this one.
     setSignals((x) => ({ ...Object.fromEntries(Object.entries(x).filter(([, v]) => v === 'wrong')), [`${s}:${f}`]: 'wrong' }))
-    setNotice(s !== string ? `Certo seria na ${onString(string)}. Aí é ${got}.` : `Aí é ${got}. Procure ${note}.`)
+    setNotice(s !== string ? t.practice.notes.otherString(say.string(string), got) : t.practice.notes.otherNote(got, note))
   }
 
   const begin = () => {
@@ -132,26 +131,27 @@ export function NoteHunt({ e, variant, onLeave }: { e: Exercise; variant: string
     setPhase('running')
   }
 
+  const p = t.practice.notes
   if (phase === 'before') return (
     <Prep e={e} list={list} judgedBy={judgedBy}>
       <JudgePicker judgedBy={judgedBy} options={['mic', 'screen']} onChange={(j) => setListen(j === 'mic')} />
-      <button className="btn btn-big" onClick={begin}><Glyph name="play" /> Começar o minuto</button>
+      <button className="btn btn-big" onClick={begin}><Glyph name="play" /> {p.start}</button>
       {error && <p className="error" role="alert">{error}</p>}
-      <p className="muted">{listen ? 'Toque a nota na sua guitarra. O app reconhece a nota, mas não sabe em que corda ela foi tocada: essa parte é com você.' : 'Aponte a casa certa no braço da tela. Dá para treinar longe da guitarra. Só conta a nota achada de primeira.'}</p>
+      <p className="muted">{listen ? p.howHeard : p.howScreen}</p>
     </Prep>
   )
 
   if (phase === 'end' && end) return (
-    <RoundEnd e={e} list={list} judgedBy={end.judgedBy} feat={end.feat} fans={end.fans} title={`${end.n} ${end.n === 1 ? 'nota' : 'notas'} em um minuto`}
-      text={`${end.judgedBy === 'screen' ? `${end.n} de ${end.total} achadas de primeira. ` : ''}${nextGoal(e.measure, list, end.judgedBy).text}`}>
+    <RoundEnd e={e} list={list} judgedBy={end.judgedBy} feat={end.feat} fans={end.fans} title={p.result(end.n)}
+      text={`${end.judgedBy === 'screen' ? `${p.firstTry(end.n, end.total)} ` : ''}${say.goal(nextGoal(e.measure, list, end.judgedBy))}`}>
       <div className="slowest">
-        <h3>Vale rever</h3>
-        <ul>{end.slowest.map((l) => { const x = parseCard(l.key); return <li key={l.key}><strong>{x.note}</strong><small>{onString(x.string)}, casa {x.fret}</small></li> })}</ul>
+        <h3>{p.review}</h3>
+        <ul>{end.slowest.map((l) => { const x = parseCard(l.key); return <li key={l.key}><strong>{x.note}</strong><small>{say.string(x.string)}, {t.music.fret(x.fret)}</small></li> })}</ul>
       </div>
       <div className="row">
-        <button className="btn" autoFocus onClick={begin}><Glyph name="repeat" /> De novo</button>
-        <button className="btn btn-line" onClick={() => setPhase('before')}>Ajustar</button>
-        <button className="btn btn-line" onClick={onLeave}>Voltar ao treino</button>
+        <button className="btn" autoFocus onClick={begin}><Glyph name="repeat" /> {t.practice.round.again}</button>
+        <button className="btn btn-line" onClick={() => setPhase('before')}>{t.practice.round.adjust}</button>
+        <button className="btn btn-line" onClick={onLeave}>{t.practice.tool.toPractice}</button>
       </div>
     </RoundEnd>
   )
@@ -159,16 +159,16 @@ export function NoteHunt({ e, variant, onLeave }: { e: Exercise; variant: string
   return (
     <div className="drill-round drill-round-notes">
       <div className="round-top">
-        <p className="round-count"><strong>{count}</strong> {count === 1 ? 'nota' : 'notas'}</p>
-        <p className="round-left">{on ? `${Math.ceil(left)} s` : 'Abrindo a entrada'}</p>
+        <p className="round-count"><strong>{count}</strong> {p.unit(count)}</p>
+        <p className="round-left">{on ? t.practice.round.seconds(String(Math.ceil(left))) : t.practice.round.opening}</p>
       </div>
       <div className="meter"><i style={{ transform: `scaleX(${left / seconds})` }} /></div>
-      <p className="ask-note" aria-live="polite"><strong key={table.n}>{note}</strong><span>{spokenName(note)}, na {onString(string)} ({STRING_SPOKEN[string]})</span></p>
+      <p className="ask-note" aria-live="polite"><strong key={table.n}>{note}</strong><span>{p.where(say.spokenLetter(note), say.string(string), t.music.openStrings[string])}</span></p>
       <p className="ask-help" aria-live="polite">{notice}</p>
       <Fretboard signals={signals} string={string} onPick={listen ? undefined : pick} />
       <div className="row round-side">
-        <button className="btn btn-line" onClick={() => next(true)}>Pular e mostrar</button>
-        <button className="btn btn-line" onClick={() => cancel('')}>Parar</button>
+        <button className="btn btn-line" onClick={() => next(true)}>{p.skip}</button>
+        <button className="btn btn-line" onClick={() => cancel('')}>{t.common.stop}</button>
         {listen && <InputButton listening />}
       </div>
     </div>

@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react'
 import { useAccount } from '../../account/account'
+import { t } from '../../i18n'
+import * as say from '../../i18n/say'
 import { log } from '../../log/log'
-import { tuningName, semitones, leftover } from '../../music/tuning'
+import { semitones, leftover } from '../../music/tuning'
 import { chordChart, withTuning, type Chart, type StrumId } from '../../music/chart'
 import { parseSheet } from '../../music/sheet'
-import { guessKey, transpose } from '../../music/theory'
+import { guessKey, stringNumber, transpose } from '../../music/theory'
 import type { Reward } from '../../rules/earnings'
 import { go, href } from '../../router'
 import { useStore } from '../../state/store'
@@ -20,7 +22,7 @@ import { useSetup } from './useSetup'
 
 export function MySong({ id }: { id: string }) {
   const song = useStore((s) => s.songs.find((m) => m.id === id))
-  if (!song) return <div className="page"><h1>Essa música não está neste navegador</h1><a className="btn" href={href('songs')}>Ver músicas</a></div>
+  if (!song) return <div className="page"><h1>{t.songs.mine.missing}</h1><a className="btn" href={href('songs')}>{t.songs.all}</a></div>
   return <Mine song={song} />
 }
 
@@ -34,7 +36,7 @@ function Mine({ song }: { song: ImportedSong }) {
   const finish = useStore((s) => s.finishSong)
   const sheet = useMemo(() => parseSheet(song.text), [song.text])
   const flow = useMemo(() => sheet.lines.flatMap((l) => (l.kind === 'lyric' ? l.chords.map((c) => c.name) : [])), [sheet])
-  // O tom do Cifra Club é o que soa, já com o capotraste.
+  // The key on Cifra Club is the one that sounds, already with the capo.
   const sound = useMemo(() => {
     const shape = guessKey(flow)
     return sheet.key ?? (shape && transpose(shape, sheet.capo + semitones(sheet.tuning)))
@@ -42,7 +44,7 @@ function Mine({ song }: { song: ImportedSong }) {
   const { arr, version, panel, known, capo } = useArrangement(sheet.chords, sound, sheet.capo, { version: song.version ?? 'easy', shift: song.shift ?? null }, (p) => edit(id, p))
   const hasCapo = useStore((s) => s.capo)
   const { screen, recheck } = useSetup({ shapes: arr.shapes, tuning: sheet.tuning, capo, panel })
-  const open = leftover(sheet.tuning).flatMap((x, i) => (x ? [`${6 - i}ª`] : []))
+  const open = leftover(sheet.tuning).flatMap((x, i) => (x ? [stringNumber(i)] : []))
   const [view, setView] = useState<'lyric' | 'play' | number>(sheet.chords.length ? 'lyric' : 0)
   const [at, setAt] = useState(-1)
   const [done, setDone] = useState<Reward | null>(null)
@@ -50,7 +52,7 @@ function Mine({ song }: { song: ImportedSong }) {
   const tab = typeof view === 'number' ? sheet.tabs[view] : undefined
   const { bpm, beats, strum } = song
   const chart = useMemo<Chart | null>(() => {
-    // A tablatura conta as casas a partir do capotraste da cifra, não do que a versão escolhida pede.
+    // The tab counts the frets from the capo of the sheet, not from the one the chosen version asks for.
     if (tab) return withTuning({ events: tab.events, beats: tab.beats, meter: 4, bpm, drums: 'rock', tone: 'metal', kind: 'riff' }, sheet.tuning, hasCapo ? sheet.capo : 0)
     if (!flow.length) return null
     const names = flow.map((n) => arr.map[n])
@@ -63,6 +65,7 @@ function Mine({ song }: { song: ImportedSong }) {
   const spoken = useMemo(() => sheet.lines.map((l, i) => ({ l, i })).filter(({ l }) => l.kind === 'lyric' && l.chords.length > 0), [sheet])
   if (done) return <Done reward={done} onAgain={() => { recheck(); setDone(null) }} />
   const cur = Math.max(0, spoken.findLastIndex(({ i }) => starts[i] <= Math.max(0, at)))
+  const p = t.songs.mine
   const played = (s: number) => {
     check('song')
     setDone(finish(s))
@@ -70,25 +73,25 @@ function Mine({ song }: { song: ImportedSong }) {
   return (
     <div className="page page-song">
       <header className="tool-head">
-        <a className="round" href={href('songs')} aria-label="Voltar para as músicas"><Glyph name="back" /></a>
-        <div><h1>{song.title}</h1><p className="muted">{[song.artist, tuningName(sheet.tuning)].filter(Boolean).join('. ')}</p></div>
+        <a className="round" href={href('songs')} aria-label={t.songs.back}><Glyph name="back" /></a>
+        <div><h1>{song.title}</h1><p className="muted">{[song.artist, say.tuningName(sheet.tuning)].filter(Boolean).join('. ')}</p></div>
         <span className="tool-actions">
-          <a className="link" href={href('songs', 'edit', id)}>Editar</a>
-          <button className="round" aria-label="Excluir música" onClick={() => setAsk(true)}><Glyph name="trash" /></button>
+          <a className="link" href={href('songs', 'edit', id)}>{p.edit}</a>
+          <button className="round" aria-label={p.remove} onClick={() => setAsk(true)}><Glyph name="trash" /></button>
         </span>
       </header>
-      {sheet.chords.length > 0 && open.length > 0 && <p className="hint">Nesta afinação, os desenhos de acorde não valem para a {open.join(' e a ')} corda: não toque {open.length > 1 ? 'essas' : 'essa'} no acorde.</p>}
+      {sheet.chords.length > 0 && open.length > 0 && <p className="hint">{p.skipStrings(open)}</p>}
       {screen ?? <>
-      <div className="segmented" role="radiogroup" aria-label="O que ver">
-        {sheet.chords.length > 0 && <button role="radio" aria-checked={view === 'lyric'} onClick={() => setView('lyric')}>Letra e cifra</button>}
-        {sheet.chords.length > 0 && <button role="radio" aria-checked={view === 'play'} onClick={() => setView('play')}>Tocar com a banda</button>}
-        {sheet.tabs.map((t, i) => <button key={i} role="radio" aria-checked={view === i} onClick={() => setView(i)}>{t.name}</button>)}
+      <div className="segmented" role="radiogroup" aria-label={p.view}>
+        {sheet.chords.length > 0 && <button role="radio" aria-checked={view === 'lyric'} onClick={() => setView('lyric')}>{p.lyrics}</button>}
+        {sheet.chords.length > 0 && <button role="radio" aria-checked={view === 'play'} onClick={() => setView('play')}>{p.withBand}</button>}
+        {sheet.tabs.map((x, i) => <button key={i} role="radio" aria-checked={view === i} onClick={() => setView(i)}>{say.tab(x)}</button>)}
       </div>
       {view === 'lyric' ? (
         <div className="song-read">
           <aside>{panel}<ChordStrip shapes={arr.shapes} known={known} /></aside>
           <div>
-            {arr.shift !== 0 && sheet.tabs.length > 0 && <p className="hint">A tablatura continua no tom da cifra original.</p>}
+            {arr.shift !== 0 && sheet.tabs.length > 0 && <p className="hint">{p.tabKey}</p>}
             <Reader song={song} sheet={sheet} map={arr.map} count={flow.length} onTab={(i) => { setView(i); window.scrollTo(0, 0) }} />
           </div>
         </div>
@@ -105,7 +108,7 @@ function Mine({ song }: { song: ImportedSong }) {
         </Player>
       )}
       </>}
-      {ask && <Confirm ask={{ title: 'Excluir música?', text: `"${song.title}" sai ${account ? 'de todos os seus aparelhos' : 'deste navegador'}.`, yes: 'Excluir', act: () => { log.add({ type: 'song', action: 'deleted', id, title: song.title }); remove(id); go('songs') } }} onClose={() => setAsk(false)} />}
+      {ask && <Confirm ask={{ title: p.removeTitle, text: p.removeText(song.title, !!account), yes: p.removeYes, act: () => { log.add({ type: 'song', action: 'deleted', id, title: song.title }); remove(id); go('songs') } }} onClose={() => setAsk(false)} />}
     </div>
   )
 }

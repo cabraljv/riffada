@@ -6,8 +6,8 @@ export const RATE = 48000
 export type Touch = { at: number; notes: Pick<Note, 'string' | 'fret'>[]; tech?: Technique; semis?: number }
 
 /**
- * Grava palhetadas numa fita: cada corda soa até ser tocada de novo, como na guitarra.
- * Com `abafa`, a mão sai das cordas entre um acorde e outro.
+ * Records strokes on a tape: each string rings until it is played again, as on a guitar.
+ * With `muted`, the hand mutes the strings between one chord and the next.
  */
 export function recordTape(strokes: Touch[], seconds: number, drive = 0, muted = false): Float32Array {
   const tape = new Float32Array(Math.ceil(seconds * RATE))
@@ -27,7 +27,7 @@ export function recordTape(strokes: Touch[], seconds: number, drive = 0, muted =
   })
 }
 
-/** Passa a fita quadro a quadro, como a entrada de áudio faz. */
+/** Delivers the tape frame by frame, as the audio input does. */
 export function listenTo(tape: Float32Array, on: (f: { samples: Float32Array; rate: number; onset: boolean; at: number }) => void) {
   const ear = new OnsetDetector()
   for (let end = 8192; end < tape.length; end += 1024) {

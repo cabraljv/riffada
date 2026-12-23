@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { previousAccount, signOut, sync, hasServer, useAccount } from '../account/account'
+import { t } from '../i18n'
+import * as say from '../i18n/say'
+import { accountError } from './account-error'
 import { AccountForm, type Request } from './AccountForm'
 import { Icon } from './Icon'
 import { Sheet } from './Sheet'
 
-const STATE_TEXT = { out: '', syncing: 'Sincronizando…', ok: 'Tudo guardado no servidor.', waiting: 'Sem conexão. Tento de novo sozinho.', filled: 'O servidor não tem mais espaço para o seu treino. Ele continua guardado aqui: baixe um backup.' }
-
-/** Conta opcional: guarda o treino no servidor e leva para outros aparelhos. */
+/** Optional account: keeps the practice on the server and takes it to other devices. */
 export function AccountPanel() {
   const { name, state, remaining } = useAccount()
   const [available, setAvailable] = useState(!!name)
@@ -17,29 +18,30 @@ export function AccountPanel() {
   }, [name])
   if (!available && !name) return null
   const previous = previousAccount()
+  const x = t.home.account
   return (
     <section className="account">
       <Icon name="ticket" size={96} />
       <div>
         {name ? (
           <>
-            <h2>Conta de {name}</h2>
-            <p role="status">{STATE_TEXT[state]}{remaining > 0 && ` Faltam ${remaining.toLocaleString('pt-BR')} registros.`}</p>
+            <h2>{x.of(name)}</h2>
+            <p role="status">{x.state[state]}{remaining > 0 && ` ${x.remaining(remaining, say.number(remaining))}`}</p>
             <div className="row">
-              <button className="btn btn-line" onClick={() => void sync()}>Sincronizar agora</button>
-              <a className="btn btn-line" href="./api/export" download>Baixar do servidor</a>
-              <button className="link" onClick={() => { setNotice(''); signOut().catch((e: Error) => setNotice(e.message)) }}>Sair</button>
-              <button className="link danger" onClick={() => setMode('delete')}>Apagar a conta</button>
+              <button className="btn btn-line" onClick={() => void sync()}>{x.sync}</button>
+              <a className="btn btn-line" href="./api/export" download>{x.download}</a>
+              <button className="link" onClick={() => { setNotice(''); signOut().catch((e: unknown) => setNotice(accountError(e))) }}>{x.signOut}</button>
+              <button className="link danger" onClick={() => setMode('delete')}>{x.delete}</button>
             </div>
             {notice && <p className="error" role="alert">{notice}</p>}
           </>
         ) : (
           <>
-            <h2>{previous ? `Entre de novo, ${previous}` : 'Não perca seu treino'}</h2>
-            <p>{previous ? 'Você está fora da conta neste endereço. Entre para continuar sincronizando de onde parou.' : <>Com uma conta, o progresso e cada nota tocada ficam guardados no servidor e aparecem em qualquer aparelho. Sem conta, tudo continua só aqui.</>}</p>
+            <h2>{previous ? x.again(previous) : x.invite}</h2>
+            <p>{previous ? x.againText : x.inviteText}</p>
             <div className="row">
-              <button className="btn" onClick={() => setMode('create')}>Criar conta</button>
-              <button className="btn btn-line" onClick={() => setMode('signIn')}>Já tenho conta</button>
+              <button className="btn" onClick={() => setMode('create')}>{x.create}</button>
+              <button className="btn btn-line" onClick={() => setMode('signIn')}>{x.haveOne}</button>
             </div>
           </>
         )}
@@ -49,11 +51,12 @@ export function AccountPanel() {
   )
 }
 
-const TITLE = { create: 'Criar conta', signIn: 'Entrar', delete: 'Apagar a conta?' }
 function AccountSheet({ mode, onClose }: { mode: Request; onClose: () => void }) {
+  const x = t.home.account
+  const title = mode === 'delete' ? x.deleteTitle : x[mode]
   return (
-    <Sheet onClose={onClose} label={TITLE[mode]}>
-      <h2 className="account-title">{TITLE[mode]}</h2>
+    <Sheet onClose={onClose} label={title}>
+      <h2 className="account-title">{title}</h2>
       <AccountForm mode={mode} initialName={mode === 'signIn' ? previousAccount() ?? '' : ''} onReady={onClose} />
     </Sheet>
   )

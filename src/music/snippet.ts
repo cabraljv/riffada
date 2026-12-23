@@ -2,25 +2,26 @@ import type { Tone } from '../types/sound'
 import type { Drums } from './chart'
 
 /*
- * Trechos curtos para ouvir, como os da teoria: aqui só a descrição. Quem transforma em som é audio/teoria-sons.ts.
+ * Short clips to listen to, like the ones in theory: only the description lives here. What turns it into sound is
+ * audio/theory-sounds.ts.
  */
 
 export type Voice = 'piano' | Tone
 export type Track = {
   name: string
   clip: number[][]
-  /** Duração de cada grupo, em segundos. */
+  /** Length of each group, in seconds. */
   step?: number
-  /** Sem voz, sai no timbre que a pessoa escolheu. */
+  /** Without a voice, it comes out in the tone the person chose. */
   voice?: Voice
-  /** Nome de cada grupo, para mostrar embaixo. */
+  /** Name of each group, to show below. */
   names?: string[]
-  /** Palheta abafada em tudo, menos nos grupos com mais de uma nota. */
+  /** Palm mute on everything except the groups with more than one note. */
   muted?: boolean
   drums?: Drums
-  /** Segundos por tempo da bateria. Sem isso, um grupo é um tempo. */
+  /** Seconds per beat of the drums. Without this, a group is a beat. */
   beatLength?: number
   loops?: boolean
 }
-/** Baixo, guitarra e bateria por baixo de uma sequência de acordes. */
+/** Bass, guitar and drums under a chord progression. */
 export type Band = { style?: Drums; tone?: Tone; beatLength?: number; beats?: number; loops?: boolean }

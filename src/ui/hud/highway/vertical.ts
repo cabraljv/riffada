@@ -1,18 +1,19 @@
+import * as say from '../../../i18n/say'
 import { blockLength, nameSpace, showsName } from '../../../music/highway'
 import { FINGER_COLORS } from '../../../three/fingers'
 import { LANES, writeName, arrow, TEXT_FONT, TITLE, V_COLOR, type HighwayStyle } from './shared'
 
 const AHEAD = 7
-/** Até onde a pista passa da linha de toque, em tempos. */
+/** How far the highway goes past the hit line, in beats. */
 const BEHIND = 0.42
 
-/** Pista em perspectiva: cada corda é uma faixa e as notas vêm na direção de quem toca. */
+/** Highway in perspective: each string is a lane and the notes come toward the player. */
 function metrics(W: number, H: number) {
   const hit = H * 0.8
   const top = H * 0.03
-  // No computador a pista cresce com a tela; a altura é que segura, para a perspectiva não achatar.
+  // On a computer the highway grows with the screen; the height holds it back, so the perspective does not flatten.
   const lane = Math.min(W * (W < 600 ? 0.113 : 0.125), Math.max(92, H * 0.2))
-  // Escala 1 na linha de toque, diminuindo com a distância.
+  // Scale 1 at the hit line, shrinking with distance.
   const at = (ahead: number) => {
     const k = 1 / (1 + Math.max(-0.7, ahead) * 0.42)
     return { k, y: top + (hit - top) * k }
@@ -77,7 +78,7 @@ export const vertical: HighwayStyle = {
       g.lineTo(X(l, near.k), near.y)
       g.stroke()
     }
-    // Trilhos de costura nas laterais.
+    // Rails of stitching on the sides.
     g.strokeStyle = '#d9a441'
     g.setLineDash([10, 7])
     g.lineDashOffset = -beat * 40
@@ -127,7 +128,7 @@ export const vertical: HighwayStyle = {
         g.fillStyle = v ? V_COLOR[v.v] : colors.get(e.chord)!
         quad(lo - 0.42, hi + 0.42, b, a)
         g.fill()
-        // A face da frente dá espessura ao bloco e marca a hora exata de tocar.
+        // The front face gives the block its thickness and marks the exact time to play.
         if (ahead > -BEHIND) {
           const thickness = lane * 0.09 * a.k
           const x = X(lo - 0.42, a.k)
@@ -142,7 +143,7 @@ export const vertical: HighwayStyle = {
           quad(lo - 0.42, hi + 0.42, b, a)
           g.fill()
         }
-        // Só o começo do bloco leva a seta: numa batida longa, o meio dela ainda está longe.
+        // Only the start of the block gets the arrow: on a long strum, its middle is still far away.
         const front = Math.min(1, end - ahead)
         if (ahead + front / 2 < -BEHIND * 0.6) continue
         const middle = at(ahead + front / 2)
@@ -150,10 +151,10 @@ export const vertical: HighwayStyle = {
         g.globalAlpha = Math.max(0, fadeIn * (v?.v === 'miss' ? 0.45 : 1))
         if (e.stroke) arrow(g, X(hi, middle.k), middle.y, Math.min(lane * 0.42 * middle.k, upper * 0.62), e.stroke)
         if (full) {
-          // O nome pode subir pelos blocos seguintes, que são do mesmo acorde. De longe, é isso que o deixa legível.
+          // The name may climb over the next blocks, which are of the same chord. From afar, that is what keeps it readable.
           const p = at(ahead)
           const size = Math.min(lane * 0.66 * p.k, (p.y - at(ahead + nameSpace(events, i, meter)).y) * 0.95)
-          writeName(g, e.chord, X((lo + hi) / 2 - (e.stroke ? 0.3 : 0), middle.k), Math.min(middle.y, p.y - size * 0.48), size, (hi - lo + 0.7 - (e.stroke ? 0.9 : 0)) * lane * middle.k)
+          writeName(g, say.chord(e.chord), X((lo + hi) / 2 - (e.stroke ? 0.3 : 0), middle.k), Math.min(middle.y, p.y - size * 0.48), size, (hi - lo + 0.7 - (e.stroke ? 0.9 : 0)) * lane * middle.k)
         }
         continue
       }
@@ -193,12 +194,12 @@ export const vertical: HighwayStyle = {
         g.fillStyle = '#efe7d2'
         g.textAlign = 'right'
         g.font = `650 ${lane * 0.62 * p.k}px ${TITLE}`
-        g.fillText(e.chord, X(-0.95, p.k), p.y)
+        g.fillText(say.chord(e.chord), X(-0.95, p.k), p.y)
         g.textAlign = 'center'
       }
     }
     g.globalAlpha = 1
-    // Os blocos passam por cima dos aros: a linha de toque precisa continuar à vista.
+    // The blocks go over the rings: the hit line has to stay in sight.
     if (label === 'name') {
       g.strokeStyle = 'rgb(239 231 210 / 0.9)'
       g.lineWidth = 3

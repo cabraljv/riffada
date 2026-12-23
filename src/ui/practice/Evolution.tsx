@@ -1,18 +1,22 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { nextGoal, withUnit, JUDGE_TEXT, summary, type Measure } from '../../music/history'
+import { t } from '../../i18n'
+import * as say from '../../i18n/say'
+import { nextGoal, JUDGES, summary, type Measure } from '../../music/history'
 import type { JudgedBy } from '../../types/mode'
 import type { Attempt } from '../../types/save'
 import { useWidth } from '../hooks'
 
-const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'ten']
-const dayText = (t: number) => {
-  const d = new Date(t)
-  return d.toDateString() === new Date().toDateString() ? 'today' : `${d.getDate()} ${MONTHS[d.getMonth()]}`
+const dayText = (at: number) => {
+  const d = new Date(at)
+  return d.toDateString() === new Date().toDateString() ? t.practice.evolution.today : t.practice.evolution.date(d.getDate(), d.getMonth())
 }
-const valueText = (t: Attempt, m: Measure) => (t.v > 0 ? withUnit(t.v, m.unit) : 'sem volta limpa')
-const detailText = (t: Attempt) => [JUDGE_TEXT[t.judgedBy], t.hits && `${t.hits[0]} de ${t.hits[1]} ${t.judgedBy === 'tap' ? 'batidas' : 'certas'}`, t.detail && ('bpm' in t.detail ? `${t.detail.bpm} bpm` : `${t.detail.chords} acordes`)].filter(Boolean).join(', ')
+const valueText = (a: Attempt, m: Measure) => (a.v > 0 ? say.measured(a.v, m.unit) : t.practice.evolution.nothingClean)
+const detailText = (a: Attempt) => [
+  t.practice.judges[a.judgedBy], a.hits && t.practice.evolution.hits(...a.hits, a.judgedBy === 'tap'),
+  a.detail && ('bpm' in a.detail ? say.measured(a.detail.bpm, 'bpm') : t.practice.evolution.chords(a.detail.chords)),
+].filter(Boolean).join(', ')
 
-/** A forma diz como foi avaliado, para não depender da cor. */
+/** The shape says how it was judged, so as not to depend on color. */
 function MarkShape({ judgedBy, x, y, zero, strong }: { judgedBy: JudgedBy; x: number; y: number; zero?: boolean; strong?: boolean }) {
   const c = strong ? 'evo-p strong' : 'evo-p'
   if (zero) return <path className={`${c} empty-mark`} d={`M${x - 4} ${y - 4}l8 8M${x + 4} ${y - 4}l-8 8`} />
@@ -22,7 +26,7 @@ function MarkShape({ judgedBy, x, y, zero, strong }: { judgedBy: JudgedBy; x: nu
   return <path className={`${c} hollow`} d={`M${x} ${y - 6}l6 6-6 6-6-6z`} />
 }
 
-/** Marcas pessoais e a linha do tempo de um exercício. Liga só o que foi avaliado do mesmo jeito. */
+/** Personal marks and the timeline of an exercise. It only connects what was judged the same way. */
 export function Evolution({ list, measure, judgedBy }: { list: Attempt[]; measure: Measure; judgedBy?: JudgedBy }) {
   const box = useRef<HTMLDivElement>(null)
   const W = useWidth(box)
@@ -35,15 +39,15 @@ export function Evolution({ list, measure, judgedBy }: { list: Attempt[]; measur
   const R = 14
   const T = 16
   const B = 28
-  const vals = [...list.filter((t) => t.v > 0).map((t) => t.v), next.v]
+  const vals = [...list.filter((a) => a.v > 0).map((a) => a.v), next.v]
   const step = measure.unit === 'min' ? 5 : 10
   const lo = Math.max(0, Math.floor((Math.min(...vals) - step / 2) / step) * step)
-  // Número par de passos, para o risco do meio cair num valor redondo.
+  // An even number of steps, so the line in the middle lands on a round value.
   const hi = lo + Math.max(1, Math.ceil((Math.max(...vals) + step / 4 - lo) / (step * 2))) * step * 2
   const X = (i: number) => (list.length === 1 ? (L + W - R) / 2 : L + 10 + (i * (W - L - R - 20)) / (list.length - 1))
   const Y = (v: number) => T + (H - T - B) * (1 - (Math.max(lo, v) - lo) / (hi - lo))
-  const own = list.map((t, i) => ({ t, i })).filter(({ t }) => t.judgedBy === r.judgedBy && t.v > 0)
-  const judges = (Object.keys(JUDGE_TEXT) as JudgedBy[]).filter((j) => list.some((t) => t.judgedBy === j))
+  const own = list.map((a, i) => ({ a, i })).filter(({ a }) => a.judgedBy === r.judgedBy && a.v > 0)
+  const judges = JUDGES.filter((j) => list.some((a) => a.judgedBy === j))
   const pick = (e: PointerEvent<SVGSVGElement>) => {
     const x = e.clientX - e.currentTarget.getBoundingClientRect().left
     let near = 0
@@ -57,18 +61,19 @@ export function Evolution({ list, measure, judgedBy }: { list: Attempt[]; measur
     setSel(Math.min(list.length - 1, Math.max(0, at + d)))
   }
   const now = list[at]
+  const p = t.practice.evolution
   return (
-    <section className="evo" aria-label="Sua evolução">
+    <section className="evo" aria-label={p.title}>
       <dl className="evo-facts">
-        {r.best && <div><dt>Melhor</dt><dd>{r.best.v}{measure.unit === 'pct' ? '%' : ''}</dd></div>}
-        {r.last && <div><dt>Última</dt><dd>{r.last.v}{measure.unit === 'pct' ? '%' : ''}</dd></div>}
-        <div className="evo-next"><dt>Próximo alvo</dt><dd>{next.v}{measure.unit === 'pct' ? '%' : ''}<small>{measure.unit === 'bpm' ? 'bpm' : measure.unit === 'min' ? 'por minuto' : ''}</small></dd></div>
+        {r.best && <div><dt>{p.best}</dt><dd>{r.best.v}{measure.unit === 'pct' ? '%' : ''}</dd></div>}
+        {r.last && <div><dt>{p.last}</dt><dd>{r.last.v}{measure.unit === 'pct' ? '%' : ''}</dd></div>}
+        <div className="evo-next"><dt>{p.next}</dt><dd>{next.v}{measure.unit === 'pct' ? '%' : ''}<small>{measure.unit === 'bpm' ? 'bpm' : measure.unit === 'min' ? p.perMinute : ''}</small></dd></div>
       </dl>
-      {r.total > 0 && <p className="muted evo-how">Avaliação: {JUDGE_TEXT[r.judgedBy]}.</p>}
+      {r.total > 0 && <p className="muted evo-how">{t.practice.judgedBy(t.practice.judges[r.judgedBy])}</p>}
       <div ref={box} className="evo-box">
-        {list.length === 0 ? <p className="evo-empty">Cada tentativa vira um ponto aqui. Repita outro dia e veja a linha subir.</p> : W > 0 && (
+        {list.length === 0 ? <p className="evo-empty">{p.empty}</p> : W > 0 && (
           <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} tabIndex={0} role="img" onPointerMove={pick} onPointerDown={pick} onKeyDown={keys}
-            aria-label={`${list.length} ${list.length === 1 ? 'attempt' : 'tentativas'}. ${next.text} Use as setas para ver cada uma.`}>
+            aria-label={p.chart(list.length, say.goal(next))}>
             {[lo, (lo + hi) / 2, hi].map((v) => (
               <g key={v}>
                 <line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} className="evo-grid" />
@@ -76,10 +81,10 @@ export function Evolution({ list, measure, judgedBy }: { list: Attempt[]; measur
               </g>
             ))}
             <line x1={L} x2={W - R} y1={Y(next.v)} y2={Y(next.v)} className="evo-goal" />
-            <text x={W - R} y={Y(next.v) - 6} className="evo-tick target" textAnchor="end">alvo {next.v}</text>
-            <polyline points={own.map(({ t, i }) => `${X(i)},${Y(t.v)}`).join(' ')} className="evo-line" />
+            <text x={W - R} y={Y(next.v) - 6} className="evo-tick target" textAnchor="end">{p.target(next.v)}</text>
+            <polyline points={own.map(({ a, i }) => `${X(i)},${Y(a.v)}`).join(' ')} className="evo-line" />
             {sel !== null && <line x1={X(at)} x2={X(at)} y1={T} y2={H - B} className="evo-cross" />}
-            {list.map((t, i) => <MarkShape key={i} judgedBy={t.judgedBy} x={X(i)} y={t.v > 0 ? Y(t.v) : H - B} zero={t.v <= 0} strong={t.judgedBy === r.judgedBy} />)}
+            {list.map((a, i) => <MarkShape key={i} judgedBy={a.judgedBy} x={X(i)} y={a.v > 0 ? Y(a.v) : H - B} zero={a.v <= 0} strong={a.judgedBy === r.judgedBy} />)}
             <text x={list.length === 1 ? X(0) : L} y={H - 8} className="evo-tick" textAnchor={list.length === 1 ? 'middle' : 'start'}>{dayText(list[0].at)}</text>
             {list.length > 1 && dayText(list[0].at) !== dayText(list[list.length - 1].at) && <text x={W - R} y={H - 8} className="evo-tick" textAnchor="end">{dayText(list[list.length - 1].at)}</text>}
           </svg>
@@ -88,15 +93,15 @@ export function Evolution({ list, measure, judgedBy }: { list: Attempt[]; measur
       {now && <p className="evo-now"><strong>{valueText(now, measure)}</strong> {dayText(now.at)}, {detailText(now)}</p>}
       {judges.length > 1 && (
         <ul className="evo-legend">
-          {judges.map((j) => <li key={j}><svg width={16} height={16} aria-hidden><MarkShape judgedBy={j} x={8} y={8} strong={j === r.judgedBy} /></svg>{JUDGE_TEXT[j]}</li>)}
+          {judges.map((j) => <li key={j}><svg width={16} height={16} aria-hidden><MarkShape judgedBy={j} x={8} y={8} strong={j === r.judgedBy} /></svg>{t.practice.judges[j]}</li>)}
         </ul>
       )}
       {list.length > 1 && (
         <details className="evo-all">
-          <summary>Ver as {list.length} tentativas</summary>
+          <summary>{p.all(list.length)}</summary>
           <table>
-            <thead><tr><th scope="col">Dia</th><th scope="col">Resultado</th><th scope="col">Como</th></tr></thead>
-            <tbody>{[...list].reverse().map((t, i) => <tr key={i}><td>{dayText(t.at)}</td><td>{valueText(t, measure)}</td><td>{detailText(t)}</td></tr>)}</tbody>
+            <thead><tr><th scope="col">{p.day}</th><th scope="col">{p.result}</th><th scope="col">{p.how}</th></tr></thead>
+            <tbody>{[...list].reverse().map((a, i) => <tr key={i}><td>{dayText(a.at)}</td><td>{valueText(a, measure)}</td><td>{detailText(a)}</td></tr>)}</tbody>
           </table>
         </details>
       )}
@@ -104,10 +109,10 @@ export function Evolution({ list, measure, judgedBy }: { list: Attempt[]; measur
   )
 }
 
-/** Risquinho para a lista: só a direção, sem eixos. */
+/** A tiny line for the list: just the direction, no axes. */
 export function Sparkline({ list }: { list: Attempt[] }) {
   const own = summary(list).judgedBy
-  const v = list.filter((t) => t.judgedBy === own && t.v > 0).slice(-12).map((t) => t.v)
+  const v = list.filter((a) => a.judgedBy === own && a.v > 0).slice(-12).map((a) => a.v)
   if (v.length < 2) return null
   const lo = Math.min(...v)
   const span = Math.max(...v) - lo || 1

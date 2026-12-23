@@ -5,9 +5,9 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../src/audio/engine', async (real) => ({ ...(await real<object>()), engine: new Proxy({}, { get: (_, k) => (k === 'now' || k === 'latency' ? 0 : () => {}) }) }))
-vi.mock('../src/ui/Player', () => ({ Player: ({ children }: { children?: React.ReactNode }) => <div>PALCO{children}</div> }))
-vi.mock('../src/ui/Tuner', () => ({ Tuner: (p: { strings: number[]; checkOnly: boolean; skip: { act: () => void } }) => <button data-check={p.checkOnly} onClick={p.skip.act}>AFINADOR {p.strings.join()}</button> }))
-vi.mock('../src/ui/useRecording', () => ({ useStorageStatus: () => null }))
+vi.mock('../src/ui/Player', () => ({ Player: ({ children }: { children?: React.ReactNode }) => <div>STAGE{children}</div> }))
+vi.mock('../src/ui/Tuner', () => ({ Tuner: (p: { strings: number[]; checkOnly: boolean; skip: { act: () => void } }) => <button data-check={p.checkOnly} onClick={p.skip.act}>TUNER {p.strings.join()}</button> }))
+vi.mock('../src/ui/useRecording', () => ({ useRecording: () => null }))
 vi.mock('../src/ui/Icon', () => ({ Icon: () => null }))
 vi.mock('../src/ui/Patch', () => ({ Picks: () => null }))
 
@@ -28,9 +28,9 @@ import { listenTo, recordTape } from './guitarist'
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 const box = document.createElement('div')
 document.body.append(box)
-let rootMidi: ReturnType<typeof createRoot>
+let root: ReturnType<typeof createRoot>
 let now = 0
-const open = (screen: React.ReactNode) => act(async () => rootMidi.render(screen))
+const open = (screen: React.ReactNode) => act(async () => root.render(screen))
 const button = (name: string) => [...box.querySelectorAll('button')].find((b) => b.textContent?.includes(name))
 const click = (name: string) => act(async () => button(name)!.click())
 const wait = (ms: number) => act(async () => void (now += ms, vi.advanceTimersByTime(ms)))
@@ -42,95 +42,96 @@ beforeEach(() => {
   vi.spyOn(performance, 'now').mockImplementation(() => now)
   useStore.getState().restore({ ...EMPTY, started: true, judging: 'free' })
   useTuningCheck.setState({ checked: null })
-  rootMidi = createRoot(box)
+  root = createRoot(box)
 })
 afterEach(async () => {
-  await act(async () => rootMidi.unmount())
+  await act(async () => root.unmount())
   vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
 const song = SONGS.find((s) => uniqueChords(s.chart).length === 3)!
 const riff = SONGS.find((s) => s.type === 'riff')!
-/** Toca o que a carta pede até a música abrir; devolve a ordem das cartas. */
+/** Plays what the card asks for until the song opens; returns the order of the cards. */
 async function warmUp() {
   const order: string[] = []
-  for (let i = 0; i < 40 && button('Ir para a música')!.disabled; i++) {
+  for (let i = 0; i < 40 && button('Go to the song')!.disabled; i++) {
     order.push(box.querySelector('.card:not(.card-behind, .card-gone) strong')!.textContent!)
-    await click('Toquei')
+    await click('I played')
     await wait(1000)
   }
   return order
 }
 
-describe('antes da música', () => {
-  it('só abre depois de afinar e de tocar cada acorde duas vezes', async () => {
+describe('before the song', () => {
+  it('only opens after tuning and playing each chord twice', async () => {
     await open(<SongPage id={song.id} />)
-    expect([has('AFINADOR'), has('PALCO')]).toEqual([true, false])
-    await click('AFINADOR')
-    expect([has('AFINADOR'), has('PALCO')]).toEqual([false, false])
-    expect(button('Ir para a música')!.disabled).toBe(true)
+    expect([has('TUNER'), has('STAGE')]).toEqual([true, false])
+    await click('TUNER')
+    expect([has('TUNER'), has('STAGE')]).toEqual([false, false])
+    expect(button('Go to the song')!.disabled).toBe(true)
     const order = await warmUp()
     expect(order).toEqual(uniqueChords(song.chart).flatMap((c) => [c, c]))
-    // Um instante para comemorar, e a música abre sem ninguém clicar.
-    expect([has('PALCO'), has('A música já vai abrir')]).toEqual([false, true])
+    // A moment to celebrate, and the song opens without anyone clicking.
+    expect([has('STAGE'), has('The song is about to open')]).toEqual([false, true])
     await wait(700)
-    expect(has('PALCO')).toBe(true)
+    expect(has('STAGE')).toBe(true)
   })
-  it('escolher um acorde na lista segura a música até clicar', async () => {
+  it('picking a chord from the list holds the song until the click', async () => {
     inTune()
     await open(<SongPage id={song.id} />)
     await warmUp()
     await act(async () => box.querySelector<HTMLButtonElement>('.warmup-list button')!.click())
     await wait(3000)
-    expect(has('PALCO')).toBe(false)
-    await click('Ir para a música')
-    expect(has('PALCO')).toBe(true)
+    expect(has('STAGE')).toBe(false)
+    await click('Go to the song')
+    expect(has('STAGE')).toBe(true)
   })
-  it('toque duplo no botão vale um só', async () => {
+  it('a double tap on the button counts once', async () => {
     inTune()
     await open(<SongPage id={song.id} />)
-    await click('Toquei')
-    await click('Toquei')
-    expect(has('1 de 2')).toBe(true)
+    await click('I played')
+    await click('I played')
+    expect(has('1 of 2')).toBe(true)
   })
-  it('afinada há menos de 30 minutos, não pede de novo; depois disso, pede', async () => {
+  it('tuned less than 30 minutes ago, it does not ask again; after that, it does', async () => {
     inTune(STANDARD, Date.now() - VALID_FOR + 60_000)
     await open(<SongPage id={riff.id} />)
-    expect(has('PALCO')).toBe(true)
-    await act(async () => rootMidi.unmount())
-    rootMidi = createRoot(box)
+    expect(has('STAGE')).toBe(true)
+    await act(async () => root.unmount())
+    root = createRoot(box)
     inTune(STANDARD, Date.now() - VALID_FOR - 1)
     await open(<SongPage id={riff.id} />)
-    expect(button('AFINADOR')!.dataset.check).toBe('true')
+    expect(button('TUNER')!.dataset.check).toBe('true')
   })
-  it('música em outra afinação pede para afinar, mesmo com a conferência em dia', async () => {
+  it('a song in another tuning asks to tune, even with a recent check', async () => {
     inTune()
+    // A chord sheet pasted from a Brazilian site, in Portuguese on purpose.
     useStore.setState({ songs: [{ id: 'x', title: 'X', artist: '', text: 'Afinação: D A D G B E\n\nD   G\noi  oi', bpm: 90, strum: 'down4', beats: 4, at: 0 }] })
     await open(<MySong id="x" />)
-    expect(button('AFINADOR')!.textContent).toContain('38,45')
-    expect(button('AFINADOR')!.dataset.check).toBe('false')
+    expect(button('TUNER')!.textContent).toContain('38,45')
+    expect(button('TUNER')!.dataset.check).toBe('false')
   })
-  it('trocar para uma versão com acorde novo fecha a música de novo', async () => {
+  it('switching to a version with a new chord closes the song again', async () => {
     inTune()
     await open(<SongPage id={song.id} />)
     await click('Power chords')
     expect((await warmUp()).every((c) => c.endsWith('5'))).toBe(true)
-    await click('Ir para a música')
-    expect(has('PALCO')).toBe(true)
+    await click('Go to the song')
+    expect(has('STAGE')).toBe(true)
     await click('Original')
-    expect(has('PALCO')).toBe(false)
+    expect(has('STAGE')).toBe(false)
   })
 })
 
-it('a próxima carta é a que falta, dando a volta', () => {
+it('the next card is the one still missing, wrapping around', () => {
   expect(nextChord(['A', 'D', 'E'], { E: 2 }, 'E')).toBe('A')
   expect(nextChord(['A', 'D', 'E'], { A: 2, D: 2, E: 1 }, 'D')).toBe('E')
   expect(nextChord(['A'], { A: 2 }, 'A')).toBeNull()
   expect(remaining(toWarmUp(['A', 'A', 'N.C.']), { A: 1 })).toEqual(['A'])
 })
 
-describe('nenhuma música pode travar no aquecimento', () => {
+describe('no song may get stuck in the warm-up', () => {
   const all = LIBRARY.flatMap((g) => g.chords)
   const worth = (playing: string, wanted: string, semis = 0) => {
     const ear = new StrumEar()
@@ -142,14 +143,14 @@ describe('nenhuma música pode travar no aquecimento', () => {
     return ok
   }
   const recognize = (name: string, semis = 0) => worth(name, name, semis)
-  it('o app reconhece todo acorde das músicas prontas, em qualquer versão', () => {
+  it('the app recognizes every chord of the built-in songs, in any version', () => {
     const names = new Set(SONGS.flatMap((s) => (['original', 'easy', 'power'] as const).flatMap((v) => arrange(uniqueChords(s.chart), v, { known: [], useCapo: false }).shapes)))
     for (const n of names) expect(recognize(n), n).toBe(true)
   }, 60_000)
-  it('mas acorde trocado não conta', () => {
-    for (const [playing, wanted] of [['C', 'Am'], ['Em', 'E'], ['G', 'D'], ['A', 'Am'], ['C', 'C7'], ['D', 'D7']]) expect(worth(playing, wanted), `${playing} no lugar de ${wanted}`).toBe(false)
+  it('but the wrong chord does not count', () => {
+    for (const [playing, wanted] of [['C', 'Am'], ['Em', 'E'], ['G', 'D'], ['A', 'Am'], ['C', 'C7'], ['D', 'D7']]) expect(worth(playing, wanted), `${playing} instead of ${wanted}`).toBe(false)
   })
-  it('e também com capotraste ou a guitarra mais grave', () => {
-    for (const s of [-2, -1, 2, 5]) for (const n of ['Em', 'G', 'C', 'D', 'A5', 'F']) expect(recognize(n, s), `${n} a ${s}`).toBe(true)
+  it('and also with a capo or the guitar tuned lower', () => {
+    for (const s of [-2, -1, 2, 5]) for (const n of ['Em', 'G', 'C', 'D', 'A5', 'F']) expect(recognize(n, s), `${n} at ${s}`).toBe(true)
   }, 60_000)
 })

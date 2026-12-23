@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { expect, it, vi } from 'vitest'
 
-it('só conta o tempo com o app na frente', async () => {
+it('only counts the time with the app in front', async () => {
   let now = 1000
   let hiddenTab = false
   vi.spyOn(performance, 'now').mockImplementation(() => now)

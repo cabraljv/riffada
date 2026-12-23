@@ -10,20 +10,20 @@ export type HudState = {
   chart: Chart
   playing: boolean
   count: number
-  /** A gravação está chegando ou sendo esticada para a velocidade pedida. */
+  /** The recording is on its way or being stretched to the chosen speed. */
   preparing: boolean
   tally: Tally
-  /** Ânimo do público, de 0 a 1. */
+  /** Mood of the crowd, from 0 to 1. */
   crowd: number
   marks: Marks
   frets: [number, number]
   guitar: Ref<GuitarHandle>
-  /** Posição em tempos e, na contagem de entrada, o ponto de onde a música vai largar. */
+  /** Position in beats and, during the count-in, the point the song will start from. */
   frame: Signal<[number, number]>
   outcome: Signal<[number, Outcome | null]>
-  /** Resposta de cada nota até aqui, para a linha do tempo. */
+  /** The outcome of each note so far, for the timeline. */
   answers: (Outcome | undefined)[]
-  /** Leva a música para um tempo. Tocando, larga dali com contagem; parada, é dali que ela começa. */
+  /** Takes the song to a beat. While playing, it starts again from there with a count-in; stopped, that is where it will start. */
   seek: (beat: number) => void
   c: {
     toggle: () => void
@@ -43,6 +43,6 @@ export type HudState = {
   }
 }
 
-/** Notas em cheio seguidas para a pista pegar fogo. */
+/** How many notes dead on in a row set the highway on fire. */
 export const FIRE_STREAK = 10
 export const multiplier = (combo: number) => (combo >= 30 ? 4 : combo >= 20 ? 3 : combo >= 10 ? 2 : 1)

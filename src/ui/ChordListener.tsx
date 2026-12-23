@@ -1,9 +1,11 @@
 import { useEffect, useState, type RefObject } from 'react'
 import { StrumEar } from '../audio/strum-ear'
-import { explain } from '../audio/judge'
-import { rateFor, type ChartEvent, type Note } from '../music/chart'
+import { t } from '../i18n'
+import * as say from '../i18n/say'
+import { rateFor, type Note } from '../music/chart'
 import { LIBRARY } from '../music/chords'
 import { log } from '../log/log'
+import { explain } from './content'
 import { Glyph } from './Glyph'
 import { InputButton } from './InputPicker'
 import { useListen, useListenPref } from './useListen'
@@ -12,11 +14,11 @@ const ALL = LIBRARY.flatMap((g) => g.chords)
 type Verdict = { n: number; v: 'perfect' | 'good' | 'miss'; title: string; text: string }
 
 /**
- * Ouve a guitarra enquanto o acorde está na tela e diz como cada batida saiu. `calado` é até quando ignorar o som do
- * próprio app. `onSoou` diz se saiu limpo e se valeu como o acorde pedido, mesmo com uma corda falhando.
- * `semitons` é quanto a guitarra soa fora da afinação padrão (outra afinação, capotraste).
+ * Hears the guitar while the chord is on screen and says how each strum came out. `mutedUntil` is until when to ignore
+ * the sound of the app itself. `onHeard` tells if it was clean and if it counted as the chord asked for, even with a
+ * string failing. `semitones` is how far from standard tuning the guitar sounds (another tuning, a capo).
  */
-export function ChordListener({ name, notes, mutedUntil, onHeard, semitones = 0 }: { name: string; notes: Pick<Note, 'string' | 'fret' | 'finger'>[]; mutedUntil: RefObject<number>; onHeard: (clean: boolean, counted: boolean, /** Corda que falhou, 0 = 6ª. */ failed?: number) => void; semitones?: number }) {
+export function ChordListener({ name, notes, mutedUntil, onHeard, semitones = 0 }: { name: string; notes: Note[]; mutedUntil: RefObject<number>; onHeard: (clean: boolean, counted: boolean, /** The string that failed, 0 = 6th. */ failed?: number) => void; semitones?: number }) {
   const [listen, setListen] = useListenPref()
   const [ear] = useState(() => new StrumEar())
   const [said, setSaid] = useState<Verdict | null>(null)
@@ -28,12 +30,12 @@ export function ChordListener({ name, notes, mutedUntil, onHeard, semitones = 0 
     if (!b) return
     if (!b.right) {
       log.add({ type: 'chord', chord: name, how: 'heard', ok: false, heard: b.heardAs, ms: 0 })
-      setSaid((d) => ({ n: (d?.n ?? 0) + 1, v: 'miss', title: `Parece ${b.heardAs}`, text: `Confira os dedos do ${name}.` }))
+      setSaid((d) => ({ n: (d?.n ?? 0) + 1, v: 'miss', title: t.chords.listener.soundsLike(say.chord(b.heardAs)), text: t.chords.listener.checkFingers(say.chord(name)) }))
       return
     }
     const d = b.slip
     log.add({ type: 'chord', chord: name, how: 'heard', ok: true, ms: 0 })
-    setSaid((x) => ({ n: (x?.n ?? 0) + 1, ...(d ? { v: 'good', ...explain({ v: 'good', reason: 'partial', slip: d }, { beat: 0, chord: name, notes: notes } as unknown as ChartEvent) } : { v: 'perfect', title: `${name} limpo`, text: 'Todas as cordas soaram.' }) }))
+    setSaid((x) => ({ n: (x?.n ?? 0) + 1, ...(d ? { v: 'good', ...explain({ v: 'good', reason: 'partial', slip: d }, { chord: name, notes }) } : { v: 'perfect', title: t.chords.listener.clean(say.chord(name)), text: t.chords.listener.allRang }) }))
     onHeard(!d, b.counted, d ? 6 - d.string : undefined)
   }, setError)
   useEffect(() => {
@@ -41,17 +43,18 @@ export function ChordListener({ name, notes, mutedUntil, onHeard, semitones = 0 
     setSaid(null)
   }, [name, notes, ear])
 
-  if (!listen) return <button data-precisa="device" className="btn btn-line" onClick={() => setListen(true)}><Glyph name="mic" /> Ouvir minha guitarra</button>
+  const p = t.chords.listener
+  if (!listen) return <button data-needs="device" className="btn btn-line" onClick={() => setListen(true)}><Glyph name="mic" /> {p.start}</button>
   return (
-    <div className="listener" data-precisa="device">
+    <div className="listener" data-needs="device">
       <div className={`listener-said ${said?.v ?? ''}`} aria-live="polite">
-        <strong key={said?.n}>{error ? 'Não estou ouvindo' : said ? said.title : listening ? `Toque o ${name}` : 'Abrindo a entrada'}</strong>
-        <span>{error || (said ? said.text : 'Bata todas as cordas do acorde na sua guitarra.')}</span>
+        <strong key={said?.n}>{error ? p.deaf : said ? said.title : listening ? p.play(say.chord(name)) : t.practice.round.opening}</strong>
+        <span>{error || (said ? said.text : p.strumAll)}</span>
       </div>
       <div className="row">
-        {error && <button className="pill" onClick={() => setError('')}>Tentar de novo</button>}
+        {error && <button className="pill" onClick={() => setError('')}>{t.common.tryAgain}</button>}
         <InputButton listening={listening} switchable />
-        <button className="link" onClick={() => setListen(false)}>Parar de ouvir</button>
+        <button className="link" onClick={() => setListen(false)}>{p.stop}</button>
       </div>
     </div>
   )

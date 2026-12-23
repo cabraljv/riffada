@@ -8,7 +8,7 @@ vi.mock('../src/audio/engine', async () => {
 })
 import { mic } from '../src/audio/mic'
 
-it('todo mundo que está ouvindo recebe o som e o aviso de que o cabo saiu', async () => {
+it('everyone who is listening gets the sound and the notice that the cable came out', async () => {
   device.wire()
   const [a, b, noticeA, noticeB, gone] = Array.from({ length: 5 }, () => vi.fn())
   await mic.listen(a, noticeA)
@@ -20,7 +20,7 @@ it('todo mundo que está ouvindo recebe o som e o aviso de que o cabo saiu', asy
   expect([a, b].map((f) => f.mock.calls.length)).toEqual([1, 1])
   device.unplug()
   expect([noticeA, noticeB].map((f) => f.mock.calls.length)).toEqual([1, 1])
-  // Quem já tinha parado de ouvir não tem o que fazer com o aviso.
+  // Whoever had already stopped listening has no use for the notice.
   expect(gone).not.toHaveBeenCalled()
   expect(mic.isOpen).toBe(false)
 })

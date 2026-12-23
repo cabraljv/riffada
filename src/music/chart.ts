@@ -22,25 +22,28 @@ export type Chart = {
   bpm: number
   drums: Drums
   tone: Tone
-  /** Semitons que cada corda soa além da afinação padrão: outra afinação, capotraste. Sem isto, nenhum. */
+  /** Semitones each string sounds away from standard tuning: another tuning, a capo. Without this, none. */
   offsets?: number[]
-  /** Com gravação: o segundo dela em que cai cada tempo, do primeiro ao fim. São `beats + 1`. */
+  /**
+   * With a recording: the second of it where each beat falls, from the first one to the end. There are `beats + 1` of
+   * them.
+   */
   beatTimes?: number[]
   kind: 'chords' | 'riff'
 }
 
 export type StrumId = 'whole' | 'down4' | 'down8' | 'classic' | 'upDown' | 'breath' | 'gallop' | 'six' | 'waltz'
 type Hit = [number, Stroke, Technique?]
-export const STRUMS: Record<StrumId, { name: string; meter: number; hits: Hit[] }> = {
-  whole: { name: 'Uma por compasso', meter: 4, hits: [[0, 'd']] },
-  down4: { name: 'Quatro para baixo', meter: 4, hits: [[0, 'd'], [1, 'd'], [2, 'd'], [3, 'd']] },
-  down8: { name: 'Punk, oito para baixo', meter: 4, hits: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].map((b) => [b, 'd'] as Hit) },
-  classic: { name: 'Batida clássica do rock', meter: 4, hits: [[0, 'd'], [1, 'd'], [1.5, 'u'], [2.5, 'u'], [3, 'd'], [3.5, 'u']] },
-  upDown: { name: 'Baixo e cima sem parar', meter: 4, hits: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].map((b) => [b, b % 1 ? 'u' : 'd'] as Hit) },
-  breath: { name: 'Batida com respiro', meter: 4, hits: [[0, 'd'], [1, 'd'], [1.5, 'u'], [2.5, 'u'], [3, 'd']] },
-  gallop: { name: 'Galope', meter: 4, hits: [0, 1, 2, 3].flatMap((b) => [[b, 'd', 'pm'], [b + 0.5, 'd', 'pm'], [b + 0.75, 'u', 'pm']] as Hit[]) },
-  six: { name: 'Balada em seis', meter: 6, hits: [[0, 'd'], [2, 'd'], [3, 'd'], [4, 'u'], [5, 'd']] },
-  waltz: { name: 'Três para baixo', meter: 3, hits: [[0, 'd'], [1, 'd'], [2, 'd']] },
+export const STRUMS: Record<StrumId, { meter: number; hits: Hit[] }> = {
+  whole: { meter: 4, hits: [[0, 'd']] },
+  down4: { meter: 4, hits: [[0, 'd'], [1, 'd'], [2, 'd'], [3, 'd']] },
+  down8: { meter: 4, hits: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].map((b) => [b, 'd'] as Hit) },
+  classic: { meter: 4, hits: [[0, 'd'], [1, 'd'], [1.5, 'u'], [2.5, 'u'], [3, 'd'], [3.5, 'u']] },
+  upDown: { meter: 4, hits: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].map((b) => [b, b % 1 ? 'u' : 'd'] as Hit) },
+  breath: { meter: 4, hits: [[0, 'd'], [1, 'd'], [1.5, 'u'], [2.5, 'u'], [3, 'd']] },
+  gallop: { meter: 4, hits: [0, 1, 2, 3].flatMap((b) => [[b, 'd', 'pm'], [b + 0.5, 'd', 'pm'], [b + 0.75, 'u', 'pm']] as Hit[]) },
+  six: { meter: 6, hits: [[0, 'd'], [2, 'd'], [3, 'd'], [4, 'u'], [5, 'd']] },
+  waltz: { meter: 3, hits: [[0, 'd'], [1, 'd'], [2, 'd']] },
 }
 
 export function chordNotes(name: string): Note[] {
@@ -51,7 +54,7 @@ export function chordNotes(name: string): Note[] {
 
 type Opts = { bpm: number; drums?: Drums; tone?: Tone; repeat?: number }
 
-/** "Em | C G | D" → cada barra é um compasso; dois acordes dividem o compasso. */
+/** "Em | C G | D": each piece is one bar, and two chords in it split the bar. */
 export function chordChart(bars: string, strum: StrumId, o: Opts): Chart {
   const { meter, hits } = STRUMS[strum]
   const list = bars.split('|').map((b) => b.trim().split(/\s+/).filter(Boolean)).filter((b) => b.length)
@@ -59,7 +62,8 @@ export function chordChart(bars: string, strum: StrumId, o: Opts): Chart {
   const events: ChartEvent[] = []
   all.forEach((bar, n) => {
     const chordAt = (b: number) => bar[Math.min(bar.length - 1, Math.floor((b / meter) * bar.length))]
-    // Acorde novo entra na hora dele. Sem palhetada ali, ele só apareceria na próxima da batida, atrasado.
+    // A new chord comes in on its own beat. With no stroke there, it would only show up on the next one of the pattern,
+    // late.
     const lateChanges = bar.map((_x, i) => (i * meter) / bar.length).filter((b, i) => i > 0 && (hits.length === 1 || bar[i] !== bar[i - 1]) && !hits.some(([h]) => Math.abs(h - b) < 1e-6))
     const hs: Hit[] = lateChanges.length ? [...hits, ...lateChanges.map((b) => [b, 'd'] as Hit)].sort((x, y) => x[0] - y[0]) : hits
     hs.forEach(([b, stroke, tech], i) => {
@@ -75,9 +79,9 @@ export function chordChart(bars: string, strum: StrumId, o: Opts): Chart {
 }
 
 /**
- * Riff em texto curto. Cada item é `corda:casa` e pode ter `:dedo`, `+` para notas juntas,
- * uma técnica no fim (`.` abafado, `h`, `p`, `b` bend, `v` vibrato, `s` slide, `t` tapping)
- * e a duração em tempos depois de `*` (padrão 0.5). `r` é pausa. `pos` é a casa do indicador.
+ * A riff as short text. Each item is `string:fret` and can have `:finger`, `+` for notes played together, a technique
+ * at the end (`.` palm mute, `h`, `p`, `b` bend, `v` vibrato, `s` slide, `t` tapping) and the length in beats after `*`
+ * (0.5 by default). `r` is a rest. `pos` is the fret of the index finger.
  */
 export function riff(text: string, o: Opts & { pos?: number; meter?: number }): Chart {
   const events: ChartEvent[] = []
@@ -104,26 +108,26 @@ export function riff(text: string, o: Opts & { pos?: number; meter?: number }): 
 }
 
 /**
- * Como avaliar uma guitarra que soa diferente da padrão: o que é igual em todas as cordas sai pela taxa de leitura
- * (gravação lida mais devagar soa mais grave), e o que sobra numa corda entra na casa dela.
+ * How to judge a guitar that sounds different from the standard one: what is the same on every string goes into the
+ * reading rate (a recording read slower sounds lower), and what is left on a single string goes into its fret.
  */
 export function earFor(chart: Pick<Chart, 'events' | 'offsets'>): { events: ChartEvent[]; rate: number } {
   if (!chart.offsets) return { events: chart.events, rate: 1 }
   const strings = chart.offsets.map((d, i) => TUNING[i] + d)
-  const outside = leftover(strings)
+  const extra = leftover(strings)
   return {
     rate: rateFor(semitones(strings)),
-    events: outside.some(Boolean) ? chart.events.map((e) => ({ ...e, notes: e.notes.map((n) => ({ ...n, fret: n.fret + outside[n.string] })) })) : chart.events,
+    events: extra.some(Boolean) ? chart.events.map((e) => ({ ...e, notes: e.notes.map((n) => ({ ...n, fret: n.fret + extra[n.string] })) })) : chart.events,
   }
 }
-/** Lendo o som nesta taxa, uma guitarra `s` semitons fora soa como se estivesse na afinação padrão. */
+/** Reading the sound at this rate, a guitar `s` semitones off sounds as if it were in standard tuning. */
 export const rateFor = (s: number) => 2 ** (-s / 12)
 
 export const noteMidi = (n: Pick<Note, 'string' | 'fret'>) => TUNING[n.string] + n.fret
 export const uniqueChordNames = (events: ChartEvent[]) => [...new Set(events.flatMap((e) => (e.chord ? [e.chord] : [])))]
 export const uniqueChords = (c: Chart) => uniqueChordNames(c.events)
 
-/** Recorta compassos [de, até) para treinar só um trecho. */
+/** Cuts out bars [from, to) to practice just one section. */
 export function sliceChart(c: Chart, from: number, to: number): Chart {
   const a = from * c.meter
   const b = Math.min(c.beats, to * c.meter)
@@ -135,15 +139,15 @@ export function sliceChart(c: Chart, from: number, to: number): Chart {
   }
 }
 
-/** O mesmo chart com outros acordes no lugar (tom ou versão diferente). */
+/** The same chart with other chords in place (a different key or version). */
 export const withChords = (chart: Chart, map: Record<string, string>): Chart => ({
   ...chart,
   events: chart.events.map((e) => (e.chord ? { ...e, chord: map[e.chord] ?? e.chord, notes: chordNotes(map[e.chord] ?? e.chord) } : e)),
 })
 
 /**
- * O mesmo chart numa guitarra em outra afinação ou com capotraste. Os desenhos de acorde são da afinação padrão:
- * a corda que saiu dela sozinha (a 6ª, em Drop D) fica fora do acorde.
+ * The same chart on a guitar in another tuning or with a capo. Chord shapes belong to standard tuning: a string that
+ * left it alone (the 6th, in Drop D) stays out of the chord.
  */
 export function withTuning(chart: Chart, tuning: Tuning, capo = 0): Chart {
   const offsets = tuning.map((m, i) => m - TUNING[i] + capo)
@@ -151,11 +155,14 @@ export function withTuning(chart: Chart, tuning: Tuning, capo = 0): Chart {
   return { ...chart, offsets, events: chart.events.map((e) => (e.chord ? { ...e, notes: withoutStrings(e.notes, tuning) } : e)) }
 }
 export const withoutStrings = (notes: Note[], tuning: Tuning) => {
-  const outside = leftover(tuning)
-  return outside.some(Boolean) ? notes.filter((n) => !outside[n.string]) : notes
+  const extra = leftover(tuning)
+  return extra.some(Boolean) ? notes.filter((n) => !extra[n.string]) : notes
 }
 
-/** O motor do blues: em cada par de cordas, a grave solta e a outra indo e voltando entre as casas 2 e 4. Um compasso por par. */
+/**
+ * The engine of the blues: on each pair of strings, the low one open and the other going back and forth between frets 2
+ * and 4. One bar per pair.
+ */
 export const bluesShuffle = (pairs: [number, number][]) =>
   pairs.map(([a, b]) => {
     const [x, y] = [`${a}:0+${b}:2:1`, `${a}:0+${b}:4:3`]

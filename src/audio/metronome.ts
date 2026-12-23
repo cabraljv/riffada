@@ -1,6 +1,6 @@
 import { engine } from './engine'
 
-/** Metrônomo pelo relógio do áudio. `onBeat` avisa na hora em que o clique soa. */
+/** Metronome on the audio clock. `onBeat` fires at the moment the click sounds. */
 export class Metronome {
   private timer = 0
   private raf = 0
@@ -19,7 +19,7 @@ export class Metronome {
     this.n = 0
     this.timer = window.setInterval(() => {
       while (this.next < engine.now + 0.15) {
-        // Voltando de aba em segundo plano, retoma do agora em vez de disparar cliques atrasados.
+        // Coming back from a background tab, picks up from now instead of firing late clicks.
         if (this.next < engine.now - 0.1) this.next = engine.now
         const beat = this.n % this.beats
         engine.click(this.next, beat === 0)
@@ -43,7 +43,7 @@ export class Metronome {
   }
 }
 
-/** Média dos últimos toques vira batidas por minuto. */
+/** The average of the last taps becomes beats per minute. */
 export function tapTempo() {
   let taps: number[] = []
   return (): number | null => {

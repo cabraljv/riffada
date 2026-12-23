@@ -6,11 +6,11 @@ import type { RecordingLink } from '../types/recording'
 type Found = { link: RecordingLink; audio: Promise<AudioBuffer> }
 
 /**
- * A gravação de uma música pronta, quando o servidor a entrega para esta pessoa. Sem ela (fora da rede, sem conta com
- * acesso), devolve null e a música toca com a banda do app, sem avisar de erro. `soa` é quantos semitons a guitarra
- * soa acima da cifra original.
+ * The recording of a song of the app, when the server hands it to this person. Without it (out of the network, no
+ * account with access), returns null and the song plays with the app's band, with no error shown. `shift` is how many
+ * semitones the guitar sounds above the original chord sheet.
  */
-export function useStorageStatus(id: string, shift: number) {
+export function useRecording(id: string, shift: number) {
   const [found, setFound] = useState<Found | null>(null)
   useEffect(() => {
     const controller = new AbortController()
@@ -18,11 +18,11 @@ export function useStorageStatus(id: string, shift: number) {
     void (async () => {
       const link = await recordingLink(id)
       if (!link || controller.signal.aborted) return
-      const r = await fetch(`/api/gravacoes/${link.file}?v=${link.sha256.slice(0, 8)}`, { signal: controller.signal })
-      // Um servidor que não conhece o endereço responde com a página do app.
+      const r = await fetch(`/api/recordings/${link.file}?v=${link.sha256.slice(0, 8)}`, { signal: controller.signal })
+      // A server that does not know the address answers with the page of the app.
       if (!r.ok || r.headers.get('content-type')?.startsWith('text/')) return
       const audio = r.arrayBuffer().then(decode)
-      // Quem espera por ela é o botão de tocar; até lá uma falha não pode virar erro solto na página.
+      // The play button is what waits for it; until then a failure must not become a loose error on the page.
       audio.catch(() => {})
       setFound({ link, audio })
     })().catch(() => {})

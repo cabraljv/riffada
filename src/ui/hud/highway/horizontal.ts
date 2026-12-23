@@ -1,23 +1,24 @@
 import { blockLength, nameSpace, minDistance, showsName } from '../../../music/highway'
+import * as say from '../../../i18n/say'
 import type { ChartEvent } from '../../../music/chart'
 import { FINGER_COLORS } from '../../../three/fingers'
 import { LANES, writeName, arrow, TEXT_FONT, V_COLOR, type HighwayStyle } from './shared'
 
-/** A pista deitada, como tablatura: Mi agudo em cima, Mi grave embaixo, e as notas vêm da direita. */
-export function metrics(W: number, H: number, minor = 1) {
+/** The highway lying down, like a tab: high E on top, low E at the bottom, and the notes come from the right. */
+export function metrics(W: number, H: number, smallest = 1) {
   const top = H * 0.15
   const gap = (H * 0.76) / 6
   const Y = (string: number) => top + gap * (5.5 - string)
   const hit = Math.max(W * 0.16, 74)
   const fitsCount = W - hit
   const bolt = gap * 0.44
-  // Notas rápidas abrem a pista para não se encavalar, mas sempre sobram pelo menos dois tempos e meio à vista.
-  const perBeat = Math.min(fitsCount / 2.5, Math.max(fitsCount / (W < 600 ? 4 : 8), (bolt * 2.1) / minor))
-  return { top, base: top + gap * 6, gap, bolt: Math.min(bolt, Math.max(10, perBeat * minor * 0.48)), Y, hit, perBeat, ahead: fitsCount / perBeat }
+  // Fast notes spread the highway out so they do not overlap, but at least two and a half beats always stay in sight.
+  const perBeat = Math.min(fitsCount / 2.5, Math.max(fitsCount / (W < 600 ? 4 : 8), (bolt * 2.1) / smallest))
+  return { top, base: top + gap * 6, gap, bolt: Math.min(bolt, Math.max(10, perBeat * smallest * 0.48)), Y, hit, perBeat, ahead: fitsCount / perBeat }
 }
 
 const smallest = new WeakMap<ChartEvent[], number>()
-/** A conta percorre a música inteira: uma vez por música basta. */
+/** The calculation goes through the whole song: once per song is enough. */
 function smallestOf(events: ChartEvent[]) {
   const ready = smallest.get(events) ?? minDistance(events)
   smallest.set(events, ready)
@@ -47,7 +48,7 @@ export const horizontal: HighwayStyle = {
     g.fillStyle = depth
     g.fillRect(0, top, W, base - top)
     fire.drawFlames(g, horizontal.embers(W, H), H)
-    // O que já passou fica mais escuro: o olho vai para o que vem.
+    // What has gone by gets darker: the eye goes to what is coming.
     g.fillStyle = 'rgb(8 9 17 / 0.4)'
     g.fillRect(0, top, hit, base - top)
 
@@ -71,7 +72,7 @@ export const horizontal: HighwayStyle = {
     g.strokeStyle = '#d9a441'
     g.lineWidth = 3
     g.setLineDash([10, 7])
-    // A costura anda junto com as notas.
+    // The stitching moves along with the notes.
     g.lineDashOffset = beat * perBeat
     for (const y of [top, base]) {
       g.beginPath()
@@ -113,7 +114,7 @@ export const horizontal: HighwayStyle = {
       const ls = e.notes.map((n) => n.string)
       const lo = Math.min(...ls)
       const hi = Math.max(...ls)
-      // Passou sem resposta: ou ninguém está avaliando, ou ela ainda vai chegar.
+      // Gone by with no outcome: either nobody is judging, or it is still on its way.
       const alpha = v?.v === 'miss' ? 0.4 : v ? 0.8 : ahead < -0.3 ? 0.5 : 1
       const X = x(ahead)
       g.globalAlpha = alpha
@@ -139,12 +140,12 @@ export const horizontal: HighwayStyle = {
         }
         g.globalAlpha = alpha
         if (e.stroke) arrow(g, X + Math.min(w, gap * 1.4) / 2, Y(lo), Math.min(gap * 0.56, w * 0.7), e.stroke)
-        // Por último: o nome pode passar por cima do bloco seguinte do mesmo acorde.
+        // Last of all: the name may run over the next block of the same chord.
         if (full) names.push(() => {
           g.globalAlpha = alpha
           g.textAlign = 'left'
           const rows = Math.max(1, hi - lo - (e.stroke ? 1 : 0))
-          writeName(g, e.chord!, X + gap * 0.24, (Y(hi) + Y(e.stroke ? Math.min(hi, lo + 1) : lo)) / 2, gap * Math.min(1.35, 0.6 + rows * 0.4), nameSpace(events, i, meter) * perBeat - gap * 0.4)
+          writeName(g, say.chord(e.chord!), X + gap * 0.24, (Y(hi) + Y(e.stroke ? Math.min(hi, lo + 1) : lo)) / 2, gap * Math.min(1.35, 0.6 + rows * 0.4), nameSpace(events, i, meter) * perBeat - gap * 0.4)
           g.textAlign = 'center'
         })
         continue
@@ -162,7 +163,7 @@ export const horizontal: HighwayStyle = {
       if (full) for (const n of e.notes) {
         const color = v ? V_COLOR[v.v] : FINGER_COLORS[n.finger]
         const y = Y(n.string)
-        // O rastro diz quanto a nota dura.
+        // The trail says how long the note lasts.
         if (!e.chord && x(end) - X > bolt * 1.3) {
           g.globalAlpha = alpha * 0.45
           g.fillStyle = color
@@ -185,16 +186,16 @@ export const horizontal: HighwayStyle = {
       }
       if (full && e.chord) names.push(() => {
         g.globalAlpha = alpha
-        writeName(g, e.chord!, X, top / 2, Math.min(top * 0.8, gap), nameSpace(events, i, meter) * perBeat * 0.95)
+        writeName(g, say.chord(e.chord!), X, top / 2, Math.min(top * 0.8, gap), nameSpace(events, i, meter) * perBeat * 0.95)
       })
     }
-    // Os blocos passam por cima dela, e é ela que diz a hora.
+    // The blocks go over the line, and the line is what says when to play.
     g.globalAlpha = 1
     if (label === 'name') playLine(4)
     names.forEach((f) => f())
     g.globalAlpha = 1
 
-    // As letras ficam por cima do que já passou.
+    // The letters stay on top of what has gone by.
     g.font = `750 ${Math.min(gap * 0.5, 26)}px ${TEXT_FONT}`
     for (let l = 0; l < 6; l++) {
       g.fillStyle = 'rgb(12 14 26 / 0.8)'

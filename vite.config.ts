@@ -1,16 +1,18 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig, loadEnv } from 'vite'
+import { loadEnv } from 'vite'
+import { defineConfig } from 'vitest/config'
 import { localRecordings } from './dev/local-recordings'
 
 export default defineConfig(({ mode }) => ({
-  // Caminhos relativos: o build funciona em qualquer pasta (GitHub Pages, homelab, etc).
+  // Relative paths: the build works in any folder (GitHub Pages, homelab and so on).
   base: './',
-  plugins: [react(), localRecordings(loadEnv(mode, '.', 'RIFFADA_').RIFFADA_GRAVACOES)],
-  // Em desenvolvimento, a API roda ao lado: cd api && DATABASE_URL=... PORTA=8088 go run .
+  plugins: [react(), localRecordings(loadEnv(mode, '.', 'RIFFADA_').RIFFADA_RECORDINGS)],
+  // In development the API runs alongside: cd api && DATABASE_URL=... PORT=8088 go run .
   server: {
     proxy: { '/api': 'http://127.0.0.1:8088' },
-    // Cópias de trabalho de outros ramos: mexer nelas não recarrega esta página
+    // Worktrees of other branches: touching them does not reload this page
     watch: { ignored: ['**/.claude/**'] },
   },
   build: { chunkSizeWarningLimit: 1100 },
+  test: { setupFiles: './tests/setup.ts' },
 }))

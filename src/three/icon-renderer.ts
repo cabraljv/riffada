@@ -9,8 +9,8 @@ export type Handle = { play: () => void; setLoop: (on: boolean) => void; dispose
 type Job = { ctx: CanvasRenderingContext2D; size: number; name: IconName; start: number; loop: boolean; seen: boolean; dirty: boolean }
 
 /**
- * Um único contexto WebGL desenha todos os ícones e copia cada um para o canvas da página.
- * Parado, um ícone não custa nada: só é redesenhado enquanto se mexe.
+ * A single WebGL context draws all the icons and copies each one to the canvas on the page. An icon at rest costs
+ * nothing: it is only redrawn while it moves.
  */
 class IconRenderer {
   private gl: THREE.WebGLRenderer | null = null
@@ -20,7 +20,7 @@ class IconRenderer {
   private jobs = new Set<Job>()
   private raf = 0
   private size = 0
-  /** Navegador sem WebGL: os ícones somem, mas o resto do app continua. */
+  /** A browser without WebGL: the icons disappear, but the rest of the app goes on. */
   private dead = false
 
   private init() {
@@ -115,7 +115,7 @@ class IconRenderer {
         t = Math.max(0, (now - job.start) / 1000 / b.dur)
         if (t >= 1) {
           t = 0
-          // Em repetição, descansa entre uma volta e outra.
+          // On repeat, rests between one round and the next.
           job.start = job.loop ? now + 1300 : -1
         }
         if (job.start >= 0) more = true

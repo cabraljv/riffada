@@ -1,6 +1,6 @@
 import type { RecordingLink } from '../types/recording'
 
-/** Uma ligação por música, em `gravacoes/<id>.json`. Só a da música aberta é carregada. */
+/** One link per song, in `recordings/<id>.json`. Only the one of the open song is loaded. */
 const LINKS = import.meta.glob<RecordingLink>('./recordings/*.json', { import: 'default' })
 
 export const hasRecording = (id: string) => `./recordings/${id}.json` in LINKS

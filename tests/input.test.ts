@@ -13,7 +13,7 @@ Object.defineProperty(navigator, 'mediaDevices', {
   value: { getUserMedia: async () => ({ getAudioTracks: () => [{ addEventListener() {} }], getTracks: () => [{ stop: () => stopped++ }] }), enumerateDevices: async () => [] },
 })
 
-it('se a entrada falha ao abrir, solta o microfone e a próxima tentativa funciona', async () => {
+it('if the input fails to open, releases the microphone and the next attempt works', async () => {
   const { mic } = await import('../src/audio/mic')
   await expect(mic.listen(() => {})).rejects.toThrow('worklet')
   expect(stopped).toBe(1)

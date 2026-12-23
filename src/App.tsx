@@ -19,6 +19,8 @@ import { SongPage } from './pages/songs/SongPage'
 import { ScaleLab, Theory, TheoryLessonPage } from './pages/Theory'
 import { Tour } from './pages/Tour'
 import { Vest } from './pages/Vest'
+import { t, useLanguage } from './i18n'
+import * as say from './i18n/say'
 import { href, useRoute } from './router'
 import { useStorageStatus } from './state/storage'
 import { useStore, type Notice } from './state/store'
@@ -26,15 +28,15 @@ import { Icon } from './ui/Icon'
 import { InputButton } from './ui/InputPicker'
 import { FullscreenButton, useFullscreenKey } from './ui/fullscreen'
 import { useMonitor } from './ui/useMonitor'
-import { EVENT_VERSION } from './ui/version'
+import { APP_VERSION } from './ui/version'
 
-const NAV: { route: string; name: string; icon: IconName }[] = [
-  { route: '', name: 'Turnê', icon: 'van' },
-  { route: 'practice', name: 'Treino', icon: 'metronome' },
-  { route: 'songs', name: 'Músicas', icon: 'vinyl' },
-  { route: 'theory', name: 'Teoria', icon: 'piano' },
-  { route: 'chords', name: 'Acordes', icon: 'neck' },
-  { route: 'vest', name: 'Colete', icon: 'vest' },
+const NAV: { route: string; page: 'tour' | 'practice' | 'songs' | 'theory' | 'chords' | 'vest'; icon: IconName }[] = [
+  { route: '', page: 'tour', icon: 'van' },
+  { route: 'practice', page: 'practice', icon: 'metronome' },
+  { route: 'songs', page: 'songs', icon: 'vinyl' },
+  { route: 'theory', page: 'theory', icon: 'piano' },
+  { route: 'chords', page: 'chords', icon: 'neck' },
+  { route: 'vest', page: 'vest', icon: 'vest' },
 ]
 
 function Status() {
@@ -42,35 +44,38 @@ function Status() {
   const r = rankFor(fans)
   const days = streak(dayLog, Date.now())
   const minutes = Math.floor((dayLog[dayKey(Date.now())] ?? 0) / 60)
+  const rank = t.rewards.ranks[r.level - 1]
+  const x = t.home.status
   return (
-    <a className="status" href={href('vest')} aria-label={`${r.name}, ${fans} fãs, ${days} dias seguidos, ${minutes} de ${goal} minutos hoje`}>
-      <span className="status-rank"><strong>{r.name}</strong><span className="meter"><i style={{ transform: `scaleX(${r.progress})` }} /></span></span>
-      <span><Icon name="ticket" size={34} /><b>{fans.toLocaleString('pt-BR')}</b><small>fãs</small></span>
-      <span className={days ? '' : 'cold'}><Icon name="fire" size={34} /><b>{days}</b><small>{days === 1 ? 'dia' : 'dias'}</small></span>
-      <span><Icon name="hourglass" size={34} /><b>{minutes}/{goal}</b><small>min hoje</small></span>
+    <a className="status" href={href('vest')} aria-label={x.label(rank, fans, days, minutes, goal)}>
+      <span className="status-rank"><strong>{rank}</strong><span className="meter"><i style={{ transform: `scaleX(${r.progress})` }} /></span></span>
+      <span><Icon name="ticket" size={34} /><b>{say.number(fans)}</b><small>{x.fans(fans)}</small></span>
+      <span className={days ? '' : 'cold'}><Icon name="fire" size={34} /><b>{days}</b><small>{x.days(days)}</small></span>
+      <span><Icon name="hourglass" size={34} /><b>{minutes}/{goal}</b><small>{x.today}</small></span>
     </a>
   )
 }
 
 function noticeText(n: Notice): { icon: IconName; title: string; text: string } {
-  if (n.type === 'trophy') return { icon: n.trophy.icon, title: n.trophy.name, text: 'Troféu novo no colete.' }
-  if (n.type === 'level') return { icon: 'star', title: n.name, text: 'Você subiu de nível.' }
-  if (n.type === 'guitar') return { icon: 'guitar', title: n.name, text: 'Guitarra nova liberada no colete.' }
-  return { icon: 'fire', title: 'Meta do dia batida', text: `Mais ${n.fans} fãs.` }
+  const { ranks, guitars, trophies, notices } = t.rewards
+  if (n.type === 'trophy') return { icon: n.trophy.icon, title: trophies[n.trophy.id].name, text: notices.trophy }
+  if (n.type === 'level') return { icon: 'star', title: ranks[n.level - 1], text: notices.level }
+  if (n.type === 'guitar') return { icon: 'guitar', title: guitars[n.guitar], text: notices.guitar }
+  return { icon: 'fire', title: notices.goal, text: t.common.fans(String(n.fans)) }
 }
 function Notices() {
   const first = useStore((s) => s.notices[0])
   const dismiss = useStore((s) => s.dismiss)
   useEffect(() => {
     if (!first) return
-    const t = setTimeout(() => dismiss(first.id), 4200)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => dismiss(first.id), 4200)
+    return () => clearTimeout(timer)
   }, [first, dismiss])
   const v = first && noticeText(first)
-  const filled = useStorageStatus((s) => s.failed)
+  const noSpace = useStorageStatus((s) => s.failed)
   return (
     <div className="notices" role="status">
-      {filled && <a className="notice" href={href('vest')}><Icon name="tape" size={64} /><span><strong>O navegador está sem espaço</strong><small>O treino de agora não está sendo guardado aqui. Baixe um backup no Colete e apague músicas que não usa.</small></span></a>}
+      {noSpace && <a className="notice" href={href('vest')}><Icon name="tape" size={64} /><span><strong>{t.rewards.notices.noSpace.title}</strong><small>{t.rewards.notices.noSpace.text}</small></span></a>}
       {v && <button key={first.id} className="notice" onClick={() => dismiss(first.id)}><Icon name={v.icon} size={64} playOnMount /><span><strong>{v.title}</strong><small>{v.text}</small></span></button>}
     </div>
   )
@@ -92,6 +97,9 @@ function Page({ route }: { route: string[] }) {
   return <Tour />
 }
 
+/** Changing the language draws the whole app again, so no screen keeps a sentence in the old one. */
+export const Root = () => <App key={useLanguage()} />
+
 export function App() {
   const route = useRoute()
   useScreenLog()
@@ -101,29 +109,29 @@ export function App() {
   const started = useStore((s) => s.started)
   const input = useStore((s) => s.input)
   useEffect(() => void mic.select(input.id ? input : null).catch(() => {}), [input])
-  // Guitarra na placa USB que já é o padrão do sistema: dá para saber que é cabo sem a pessoa ir configurar.
+  // Guitar on a USB interface that is already the system default: it is surely a cable, so nobody has to set it up.
   useEffect(() => {
     const adopt = (a?: AudioInput) => {
       const s = useStore.getState()
       if (a && !s.input.id && a.id && a.id !== 'default' && surelyCable(a.name)) s.set({ input: a, cable: true, judging: 'mic' })
     }
-    // Com o acesso já liberado os nomes aparecem sem abrir nada: a guitarra entra sozinha, até se for ligada depois.
-    const lookForServer = () => void inputs().then((l) => adopt(guitarIn(l)), () => {})
-    // Aberta sem clique (recarregar a página numa tela que ouve), a entrada fica muda até a primeira ação.
+    // Once access is granted the names show up without opening anything: the guitar gets in by itself, even if plugged in later.
+    const lookForGuitar = () => void inputs().then((l) => adopt(guitarIn(l)), () => {})
+    // Opened without a click (reloading a screen that listens), the input stays silent until the first action.
     const wake = () => engine.ctx?.state === 'suspended' && mic.isOpen && engine.start()
     mic.onOpened = adopt
-    lookForServer()
-    navigator.mediaDevices?.addEventListener?.('devicechange', lookForServer)
+    lookForGuitar()
+    navigator.mediaDevices?.addEventListener?.('devicechange', lookForGuitar)
     addEventListener('pointerdown', wake)
     addEventListener('keydown', wake)
     return () => {
       mic.onOpened = () => {}
-      navigator.mediaDevices?.removeEventListener?.('devicechange', lookForServer)
+      navigator.mediaDevices?.removeEventListener?.('devicechange', lookForGuitar)
       removeEventListener('pointerdown', wake)
       removeEventListener('keydown', wake)
     }
   }, [])
-  // Depois da escolha do aparelho: a guitarra precisa abrir já na pedaleira, não no microfone padrão.
+  // After the device is chosen: the guitar has to open on the multi-effects right away, not on the default microphone.
   useMonitor()
   if (!passed) return <main className="bare"><Entry /></main>
   if (!started) return <main className="bare"><Onboarding /></main>
@@ -131,14 +139,14 @@ export function App() {
   if (route[0] === 'lesson') return <><main className="bare"><LessonPage key={route[1]} id={route[1]} /></main><Notices /></>
   return (
     <div className="shell">
-      <nav className="nav" aria-label="Principal">
+      <nav className="nav" aria-label={t.home.nav.label}>
         {NAV.map((n) => (
           <a key={n.route} href={href(n.route)} aria-current={(route[0] ?? '') === n.route ? 'page' : undefined}>
-            <Icon name={n.icon} size={52} /><span>{n.name}</span>
+            <Icon name={n.icon} size={52} /><span>{t.home.nav[n.page]}</span>
           </a>
         ))}
         <FullscreenButton className="round nav-fullscreen" />
-        <small className="nav-version" title="Versão do Riffada">{EVENT_VERSION}</small>
+        <small className="nav-version" title={t.home.nav.version}>{APP_VERSION}</small>
       </nav>
       <div className="content">
         <header className="top"><InputButton listening={false} /><Status /></header>

@@ -10,7 +10,7 @@ export const EMPTY: Save = {
   volumes: { recording: 1, guide: 1, drums: 1, click: 1 },
 }
 
-/** Confere o básico de um backup antes de aceitar. */
+/** Checks the basics of a backup before accepting it. */
 export function readBackup(text: string): Save {
   const raw: unknown = JSON.parse(text)
   if (!raw || typeof raw !== 'object') throw new Error('format')
@@ -23,6 +23,6 @@ export function readBackup(text: string): Save {
   }
   const s = Object.fromEntries(Object.keys(EMPTY).map((k) => [k, r[k] ?? EMPTY[k as keyof Save]])) as unknown as Save
   const { day, done } = s.setlist
-  // O backup pode ter vindo de outro computador: o som no fone volta desligado.
+  // The backup may come from another computer: the sound in the headphones comes back turned off.
   return { ...s, drills: cleanDrills(s.drills), paces: cleanPaces(s.paces), setlist: { day, done }, monitor: EMPTY.monitor }
 }

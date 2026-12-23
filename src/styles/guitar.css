@@ -1,4 +1,4 @@
-/* Guitarra 3D */
+/* 3D guitar */
 .guitar3d { position: relative; width: 100%; height: 100%; min-height: 0; }
 .guitar3d-canvas { position: absolute; inset: 0; }
 .guitar3d canvas { display: block; width: 100%; height: 100%; touch-action: inherit; }
@@ -9,7 +9,7 @@
 .guitar3d-views [aria-pressed='true'] { background: var(--jeans-3); color: var(--bone); }
 .guitar3d-hint { position: absolute; left: 0.9rem; bottom: 0.6rem; font-size: 0.92rem; color: var(--bone); display: flex; gap: 0.4rem; align-items: center; pointer-events: none; background: rgb(22 26 41 / 0.7); padding: 0.2rem 0.8rem 0.2rem 0.6rem; border-radius: 2rem; }
 
-/* Diagrama */
+/* Diagram */
 .diagram .d-fret { stroke: #7f89aa; stroke-width: 1.5; }
 .diagram .d-string { stroke: var(--chalk); }
 .diagram .d-nut { fill: var(--bone); }
@@ -18,7 +18,7 @@
 .diagram .d-open { fill: none; stroke: var(--bone); stroke-width: 1.8; }
 .diagram .d-mute { stroke: #ff8f85; stroke-width: 2; stroke-linecap: round; }
 
-/* Estrada: a tela de tocar */
+/* Stage: the playing screen */
 .player { display: grid; gap: 0.9rem; grid-template-columns: minmax(0, 1fr); }
 .stage-view { position: relative; height: clamp(33rem, 84dvh, 50rem); border-radius: 1.3rem; overflow: hidden; background: radial-gradient(60% 42% at 50% 34%, #4a3a86, transparent 75%), #12152a; }
 .stage-view-guitar { position: absolute; inset: 0 0 auto; height: 32%; }
@@ -43,7 +43,7 @@
 .feedback.perfect strong { color: var(--green); } .feedback.good strong { color: var(--sulfur); } .feedback.miss strong { color: #ff8f85; }
 .stage-view-bar { position: absolute; inset: auto 0 0; min-height: 4.75rem; padding: 0.5rem 1.4rem; background: #0c0e1a; display: flex; align-items: center; gap: 1rem; }
 .stage-view-input { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; }
-/* Linha do tempo: encostada em cima da barra, da altura que a barra tiver. */
+/* Timeline: resting on top of the bar, whatever height the bar has. */
 .stage-view:has(.timeline) .stage-view-lane { bottom: 7.9rem; }
 .stage-view:has(.timeline) .stage-view-crowd { bottom: 9.8rem; }
 .timeline { position: absolute; inset: auto 0 100%; display: flex; align-items: center; gap: 0.9rem; padding: 0.7rem 1.4rem 0.3rem; background: #0c0e1a; }
@@ -51,7 +51,7 @@
 .timeline-rail { position: relative; flex: 1; min-width: 0; height: 2.1rem; display: flex; gap: 2px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
 .timeline-rail i { flex: 1 1 0; min-width: 0; overflow: hidden; display: grid; place-items: center start; padding-left: 0.35rem; font: 650 1.05rem/1 var(--title-font); white-space: nowrap; color: var(--bone); background: var(--jeans-2); border-bottom: 4px solid transparent; }
 .timeline-rail i:first-child { border-radius: 0.5rem 0 0 0.5rem; } .timeline-rail i:nth-last-child(1 of i) { border-radius: 0 0.5rem 0.5rem 0; }
-/* Música longa: a divisória é sombra, que não ocupa largura e não empurra os blocos para fora. */
+/* Long song: the divider is a shadow, which takes no width and does not push the blocks out. */
 .timeline-rail.many { gap: 0; } .timeline-rail.many i { padding: 0; box-shadow: inset -1px 0 #0c0e1a; }
 .timeline-rail .empty-mark:not(.here, .aim) { background: var(--jeans-0); }
 .timeline-rail .here { background: var(--jeans-3); }
@@ -98,7 +98,7 @@
 .drill-score strong { font: 700 5rem/0.9 var(--title-font); }
 .drill-score span { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
 
-/* Metrônomo e amplificador */
+/* Metronome and amp */
 .metronome { display: grid; gap: 1.4rem; justify-items: center; max-width: 34rem; margin-inline: auto; width: 100%; }
 .metronome .row, .metronome .segmented { justify-content: center; justify-self: center; }
 .metronome-bpm { text-align: center; }
@@ -114,14 +114,14 @@
 .sheet:has(.pedals) { max-width: 76rem; }
 .amp-wide > label:not(.switch) { max-width: 32rem; }
 .amp h3 { margin-top: 0.6rem; }
-/* Sem usar .pill: a janela abre dentro da barra de tocar, que esconde e move as dela. */
+/* Not using .pill: the dialog opens inside the playing bar, which hides and moves its own. */
 .presets { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
 .presets button { min-height: 2.75rem; padding: 0 0.9rem; border-radius: 1.5rem; font-weight: 650; background: var(--jeans-0); color: var(--chalk); }
 .presets button:hover { color: var(--bone); }
 .presets button[aria-pressed='true'] { background: var(--bone); color: var(--ink); }
-/* Com o som ligado, a chamada já cumpriu o papel: a pedaleira inteira cabe na tela. */
+/* With the sound on, the invitation has done its job: the whole pedalboard fits on the screen. */
 .page-tool .lesson-single:has(.pedals) > :is(.icon, p) { display: none; }
-/* Cada pedal é uma caixa: pisa em cima para ligar, gira embaixo para dosar. */
+/* Each pedal is a box: step on the top to turn it on, turn the bottom to set how much. */
 .pedals { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11rem, calc(50% - 0.3rem)), 1fr)); gap: 0.6rem; width: 100%; }
 .pedal { display: grid; grid-template-rows: 1fr auto; background: var(--jeans-0); border-radius: 0.9rem; padding: 0.3rem 0.3rem 0.1rem; }
 .pedal button { display: grid; align-content: start; gap: 0.15rem; padding: 0.6rem 2rem 0.4rem 0.7rem; text-align: left; border-radius: 0.65rem; position: relative; }

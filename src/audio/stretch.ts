@@ -1,6 +1,7 @@
 /**
- * Muda a duração sem mudar a altura (WSOLA): recorta janelas do som e cola mais perto ou mais longe, escolhendo para
- * cada uma o recorte que melhor continua o anterior. `fator` 1,25 deixa 25% mais longo.
+ * Changes the length without changing the pitch (WSOLA): cuts windows out of the sound and pastes them closer or
+ * further apart, choosing for each one the cut that best continues the previous one. A `factor` of 1.25 makes it 25%
+ * longer.
  */
 export function stretch(channels: Float32Array[], factor: number, rate: number): Float32Array<ArrayBuffer>[] {
   const n = channels[0].length
@@ -14,11 +15,11 @@ export function stretch(channels: Float32Array[], factor: number, rate: number):
   const window = Float32Array.from({ length: J }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / J))
   let before = 0
   for (let k = 0; k * half < total; k++) {
-    // O centro da janela é que tem que cair no instante certo.
+    // It is the center of the window that has to land at the right moment.
     const target = Math.round((k * half + half) / factor) - half
     let pos = target
     if (k) {
-      // O recorte que mais se parece com a continuação natural do anterior. Primeiro de 8 em 8, depois fino.
+      // The cut that looks most like the natural continuation of the previous one. First in steps of 8, then fine.
       const ideal = before + half
       const similarity = (p: number, step: number) => { let s = 0, e = 1e-9; for (let i = 0; i < half; i += step) { const v = mono[p + i] ?? 0; s += v * (mono[ideal + i] ?? 0); e += v * v } return s / Math.sqrt(e) }
       let top = -Infinity

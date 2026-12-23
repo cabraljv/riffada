@@ -3,10 +3,10 @@ import { chordDifficulty, isOpenShape } from './chords'
 import { chordName, parseChordName, transpose, transposeName, type Quality } from './theory'
 
 export type Arrangement = {
-  /** Nome na cifra → acorde que a pessoa faz com a mão. */
+  /** From the name on the sheet to the chord the person makes with the hand. */
   map: Record<string, string>
   capo: number
-  /** Diferença do tom que soa para o tom da gravação, em semitons (-5 a 6). */
+  /** Distance from the key that sounds to the key of the recording, in semitones (-5 to 6). */
   shift: number
   shapes: string[]
 }
@@ -14,7 +14,7 @@ export type ArrangeOpts = {
   known: string[]
   useCapo: boolean
   sheetCapo?: number
-  /** Tom escolhido pela pessoa, em semitons a partir da gravação. null deixa o app escolher. */
+  /** Key chosen by the person, in semitones from the recording. null lets the app choose. */
   shift?: number | null
 }
 
@@ -23,7 +23,7 @@ const PLAIN: Record<Quality, Quality> = {
   add9: 'maj', '6': 'maj', m6: 'm', mM7: 'm', dim7: 'm', m7b5: 'm', aug: 'maj',
 }
 
-/** Leva qualquer distância para o caminho mais curto: -5 a 6. */
+/** Takes any distance to the shortest way: -5 to 6. */
 export const nearest = (semis: number) => ((((semis + 5) % 12) + 12) % 12) - 5
 
 function build(names: string[], semis: number, plain: boolean, known: string[] = []): Record<string, string> {
@@ -32,11 +32,11 @@ function build(names: string[], semis: number, plain: boolean, known: string[] =
       const c = parseChordName(n)
       if (!c) return [n, n]
       const t = transpose(c, semis)
-      // No tom original mantém a grafia da cifra (Bb7(9) continua Bb7(9)).
+      // In the original key it keeps the spelling of the sheet (Bb7(9) stays Bb7(9)).
       if (!plain) return [n, transposeName(n, semis)]
       const own = chordName({ ...t, bass: null })
       const simple = chordName({ root: t.root, quality: PLAIN[t.quality], bass: null })
-      // O que a pessoa já sabe ganha; senão, um acorde com sétima aberto e fácil fica como está (E7, Em7…).
+      // What the person already knows wins; otherwise an open and easy seventh chord stays as it is (E7, Em7).
       if (known.includes(own) || known.includes(simple)) return [n, known.includes(own) ? own : simple]
       return [n, isOpenShape(own) && chordDifficulty(own) <= chordDifficulty(simple) ? own : simple]
     }),
@@ -44,8 +44,8 @@ function build(names: string[], semis: number, plain: boolean, known: string[] =
 }
 
 /**
- * Monta a versão da música. No modo fácil testa os tons possíveis, troca acordes
- * complicados por versões simples e dá preferência ao que a pessoa já sabe tocar.
+ * Builds the version of the song. Easy mode tries the possible keys, swaps complicated chords for simple versions and
+ * prefers what the person already knows how to play.
  */
 export function arrange(names: string[], mode: Version, o: ArrangeOpts): Arrangement {
   const base = o.sheetCapo ?? 0
@@ -55,7 +55,7 @@ export function arrange(names: string[], mode: Version, o: ArrangeOpts): Arrange
   })
   if (mode === 'original') return finish(build(names, want ?? 0, false), base, nearest(want ?? 0))
   if (mode === 'power') {
-    // Power chords são móveis: tocam no tom que soa, sem capotraste.
+    // Power chords are movable: they play in the key that sounds, without a capo.
     const map = Object.fromEntries(names.map((n) => {
       const c = parseChordName(n)
       return [n, c ? chordName({ root: (c.root + base + (want ?? 0) + 24) % 12, quality: '5', bass: null }) : n]

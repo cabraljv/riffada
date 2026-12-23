@@ -1,4 +1,4 @@
-/* Uma folha por área. A ordem importa: base primeiro, ajustes de tela por último. */
+/* One sheet per area. Order matters: base first, screen adjustments last. */
 @import './base.css';
 @import './guitar.css';
 @import './highway.css';

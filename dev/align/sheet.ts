@@ -3,10 +3,10 @@ import type { Chart } from '../../src/music/chart'
 import { sectionsOf, type Section } from '../../src/music/recorded'
 import type { Sheet } from './align'
 
-/** Música pronta: durações exatas, e a sequência dá a volta. */
+/** Built-in song: exact lengths, and the progression goes around. */
 export const fromChart = (c: Chart): Sheet => ({ sections: sectionsOf(c), length: 'exact', repeats: true, bpm: c.bpm })
 
-/** Cifra colada: vale a ordem dos acordes; quanto dura cada um, o áudio diz. */
+/** Pasted sheet: the order of the chords counts; how long each one lasts, the audio tells. */
 export function fromText(text: string, beats = 4, bpm?: number): Sheet {
   const sections: Section[] = []
   let start: Section['start'] = 'section'

@@ -2,8 +2,8 @@ import type { Pedals, Pedal, Tone } from '../types/sound'
 import { amp } from './amp'
 
 /**
- * Os pedais que precisam seguir o som amostra por amostra. Rodam na thread de áudio e não acrescentam atraso: o
- * compressor do navegador olha o som antes de soltar, e isso se sente ao tocar.
+ * The pedals that need to follow the sound sample by sample. They run on the audio thread and add no delay: the
+ * browser's compressor looks at the sound before letting it go, and you can feel that while playing.
  */
 export const PEDALS = `
 class Pedal extends AudioWorkletProcessor {
@@ -71,23 +71,26 @@ registerProcessor('octave', class extends Pedal {
   }
 })`
 
-/** Ordem do som, como numa pedaleira de verdade: os primeiros mexem no que chega ao amplificador; os outros, no que sai dele. */
+/**
+ * Order of the sound, as on a real pedalboard: the first ones change what reaches the amp; the others, what comes out
+ * of it.
+ */
 export const BEFORE_AMP: Pedal[] = ['compressor', 'wah', 'octave', 'drive', 'fuzz']
 export const AFTER_AMP: Pedal[] = ['phaser', 'flanger', 'chorus', 'tremolo', 'echo', 'reverb', 'cathedral']
 
-/** Os que sujam o som também levantam o chiado. */
+/** The ones that dirty the sound also raise the hiss. */
 export const DIRTY: Pedal[] = ['drive', 'fuzz']
 
-/** Um pedal montado. `ajusta` gira o botão com o som passando. */
+/** A pedal, assembled. `adjust` turns the knob with sound going through. */
 type Box = { input: AudioNode; output: AudioNode; adjust: (q: number) => void; stop?: () => void }
 
 const gainNode = (ctx: BaseAudioContext, gain = 0) => new GainNode(ctx, { gain })
 const turnKnobs = (ctx: BaseAudioContext, ...changes: [AudioParam, number][]) => changes.forEach(([p, v]) => p.setTargetAtTime(v, ctx.currentTime, 0.02))
-/** Corta em 1: o ganho antes dela decide o quanto suja. `torto` desequilibra os dois lados da onda. */
+/** Clips at 1: the gain before it decides how dirty it gets. `skew` unbalances the two sides of the wave. */
 const clipCurve = (strength: number, skew = 0) => Float32Array.from({ length: 2048 }, (_, i) => Math.tanh(((i / 2047) * 2 - 1) * strength + skew) - Math.tanh(skew))
 
-/** O vaivém lento dos pedais de modulação. */
-function upDown(ctx: BaseAudioContext, frequency: number, ...targets: [GainNode, AudioParam][]) {
+/** The slow back and forth of the modulation pedals. */
+function lfo(ctx: BaseAudioContext, frequency: number, ...targets: [GainNode, AudioParam][]) {
   const osc = new OscillatorNode(ctx, { frequency })
   for (const [depth, p] of targets) osc.connect(depth).connect(p)
   osc.start()
@@ -100,7 +103,10 @@ function processor(ctx: BaseAudioContext, name: string): Box {
 }
 
 const rooms = new WeakMap<BaseAudioContext, Map<number, AudioBuffer>>()
-/** Som de sala feito de ruído que morre. Guardado: fazer de novo a cada troca engasgaria a tela. */
+/**
+ * The sound of a room, made of noise that dies out. Cached: making it again on every change would make the screen
+ * stutter.
+ */
 function roomResponse(ctx: BaseAudioContext, seconds: number) {
   const done = rooms.get(ctx) ?? new Map<number, AudioBuffer>()
   rooms.set(ctx, done)
@@ -112,7 +118,7 @@ function roomResponse(ctx: BaseAudioContext, seconds: number) {
       let low = 0
       for (let i = 0; i < d.length; i++) {
         const t = i / d.length
-        // O agudo morre antes do grave, como numa sala.
+        // The treble dies before the bass, as in a room.
         low += (0.75 - 0.6 * t) * (Math.random() * 2 - 1 - low)
         d[i] = low * (1 - t) ** 2 * Math.exp(-4.5 * t)
       }
@@ -122,7 +128,7 @@ function roomResponse(ctx: BaseAudioContext, seconds: number) {
   return b
 }
 
-/** Som seco inteiro mais a sala por cima: a palhetada não atrasa. */
+/** The whole dry sound plus the room on top: the pick attack is not delayed. */
 function ambience(ctx: BaseAudioContext, seconds: number, volume: number): Box {
   const [input, output, dry, wet] = [gainNode(ctx, 1), gainNode(ctx, 1), gainNode(ctx, 1), gainNode(ctx)]
   input.connect(dry).connect(output)
@@ -135,7 +141,7 @@ const BUILD: Record<Pedal, (ctx: BaseAudioContext) => Box> = {
   wah: (ctx) => processor(ctx, 'wah'),
   octave: (ctx) => processor(ctx, 'octave'),
   drive: (ctx) => {
-    // Só o médio suja; o grave passa limpo, e por isso o acorde não embola.
+    // Only the mids get dirty; the bass goes through clean, and that is why the chord does not turn to mud.
     const [input, output, strength, volume, clean] = [gainNode(ctx, 1), gainNode(ctx, 1), gainNode(ctx), gainNode(ctx), gainNode(ctx, 0.5)]
     input.connect(new BiquadFilterNode(ctx, { type: 'highpass', frequency: 420, Q: 0.5 })).connect(strength)
       .connect(new WaveShaperNode(ctx, { curve: clipCurve(3), oversample: '2x' }))
@@ -156,9 +162,9 @@ const BUILD: Record<Pedal, (ctx: BaseAudioContext) => Box> = {
     const filters = [350, 700, 1200, 2100].map((frequency) => new BiquadFilterNode(ctx, { type: 'allpass', frequency, Q: 0.6 }))
     input.connect(output)
     filters.reduce<AudioNode>((from, f) => from.connect(f), input).connect(wet).connect(output)
-    // Volta por um atraso, que o navegador exige em todo laço.
+    // Feeds back through a delay, which the browser requires in every loop.
     filters[3].connect(new DelayNode(ctx, { delayTime: 0.003 })).connect(feedback).connect(filters[0])
-    const stop = upDown(ctx, 0.45, ...filters.map((f): [GainNode, AudioParam] => [gainNode(ctx, 1500), f.detune]))
+    const stop = lfo(ctx, 0.45, ...filters.map((f): [GainNode, AudioParam] => [gainNode(ctx, 1500), f.detune]))
     return { input, output, stop, adjust: (q) => turnKnobs(ctx, [wet.gain, q], [feedback.gain, 0.35 * q]) }
   },
   flanger: (ctx) => {
@@ -167,31 +173,31 @@ const BUILD: Record<Pedal, (ctx: BaseAudioContext) => Box> = {
     input.connect(output)
     input.connect(delay).connect(wet).connect(output)
     delay.connect(feedback).connect(delay)
-    const stop = upDown(ctx, 0.25, [depth, delay.delayTime])
+    const stop = lfo(ctx, 0.25, [depth, delay.delayTime])
     return { input, output, stop, adjust: (q) => turnKnobs(ctx, [wet.gain, 0.9 * q], [feedback.gain, 0.6 * q]) }
   },
   chorus: (ctx) => {
-    // Uma cópia desafinando para cada lado: no fone o som abre.
+    // One copy drifting out of tune to each side: on headphones the sound opens up.
     const [input, output, wet, up, down] = [gainNode(ctx, 1), gainNode(ctx, 0.85), gainNode(ctx), gainNode(ctx, 0.0022), gainNode(ctx, -0.0022)]
     const sides = new ChannelMergerNode(ctx, { numberOfInputs: 2 })
-    const [left, dir] = [0.014, 0.019].map((delayTime) => new DelayNode(ctx, { delayTime, maxDelayTime: 0.05, channelCount: 1, channelCountMode: 'explicit' }))
+    const [left, right] = [0.014, 0.019].map((delayTime) => new DelayNode(ctx, { delayTime, maxDelayTime: 0.05, channelCount: 1, channelCountMode: 'explicit' }))
     input.connect(output)
     input.connect(left).connect(sides, 0, 0)
-    input.connect(dir).connect(sides, 0, 1)
+    input.connect(right).connect(sides, 0, 1)
     sides.connect(wet).connect(output)
-    const stop = upDown(ctx, 0.8, [up, left.delayTime], [down, dir.delayTime])
+    const stop = lfo(ctx, 0.8, [up, left.delayTime], [down, right.delayTime])
     return { input, output, stop, adjust: (q) => turnKnobs(ctx, [wet.gain, 0.9 * q]) }
   },
   tremolo: (ctx) => {
     const [node, depth] = [gainNode(ctx, 1), gainNode(ctx)]
-    const stop = upDown(ctx, 5.2, [depth, node.gain])
+    const stop = lfo(ctx, 5.2, [depth, node.gain])
     return { input: node, output: node, stop, adjust: (q) => turnKnobs(ctx, [node.gain, 1 - 0.45 * q], [depth.gain, 0.45 * q]) }
   },
   echo: (ctx) => {
     const [input, output, wet, feedback] = [gainNode(ctx, 1), gainNode(ctx, 1), gainNode(ctx), gainNode(ctx)]
     const delay = new DelayNode(ctx, { delayTime: 0.38, maxDelayTime: 1 })
     input.connect(output)
-    // Cada repetição volta mais escura e some atrás do que está sendo tocado.
+    // Each repeat comes back darker and fades behind what is being played.
     input.connect(delay).connect(new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 2600, Q: 0.5 })).connect(wet).connect(output)
     delay.connect(new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 2600, Q: 0.5 })).connect(feedback).connect(delay)
     return { input, output, adjust: (q) => turnKnobs(ctx, [wet.gain, 0.6 * q], [feedback.gain, 0.15 + 0.45 * q]) }
@@ -201,8 +207,9 @@ const BUILD: Record<Pedal, (ctx: BaseAudioContext) => Box> = {
 }
 
 /**
- * Vários pedais no máximo passariam do que a placa aguenta e estalariam. Até 0,75 o som passa igual; dali em diante
- * amassa sem chegar a 1. Não é o limitador do navegador porque ele atrasa.
+ * Several pedals at full would go past what the sound card can take, and crackle. Up to 0.75 the sound goes through
+ * unchanged; from there on it is squashed without reaching 1. It is not the browser's limiter because that one adds
+ * delay.
  */
 const CEILING = Float32Array.from({ length: 4097 }, (_, i) => {
   const x = (i / 4096) * 8 - 4
@@ -219,17 +226,17 @@ export const activePedals = (pedals: Pedals) => [...BEFORE_AMP, ...AFTER_AMP].fi
 
 export type Chain = { input: AudioNode; adjust: (pedals: Pedals) => void; stop: () => void }
 
-/** Liga os pedais em volta do amplificador, de trás para a frente. O som sai em `saida`. */
+/** Connects the pedals around the amp, from back to front. The sound comes out into `output`. */
 export function chain(ctx: BaseAudioContext, tone: Tone | 'direct', pedals: Pedals, output: AudioNode): Chain {
   const boxes: [Pedal, Box][] = []
-  const fits = (list: Pedal[], target: AudioNode) => list.filter((p) => pedals[p] !== undefined).reduceRight<AudioNode>((a, p) => {
+  const insert = (list: Pedal[], target: AudioNode) => list.filter((p) => pedals[p] !== undefined).reduceRight<AudioNode>((a, p) => {
     const box = BUILD[p](ctx)
     box.output.connect(a)
     boxes.push([p, box])
     return box.input
   }, target)
-  const after = fits(AFTER_AMP, activePedals(pedals).length ? ceiling(ctx, output) : output)
-  const input = fits(BEFORE_AMP, tone === 'direct' ? after : amp(ctx, tone, after, true))
+  const after = insert(AFTER_AMP, activePedals(pedals).length ? ceiling(ctx, output) : output)
+  const input = insert(BEFORE_AMP, tone === 'direct' ? after : amp(ctx, tone, after, true))
   const adjust = (fresh: Pedals) => boxes.forEach(([p, c]) => c.adjust(fresh[p] ?? 0))
   adjust(pedals)
   return { input, adjust, stop: () => boxes.forEach(([, c]) => c.stop?.()) }

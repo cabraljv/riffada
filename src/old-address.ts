@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { newLink } from './legacy/link'
 import { ACCOUNT_KEY, MOVED_KEY, SAVE_KEY } from './state/keys'
 import { keepSave, upgradeRecords, upgradeSkills, upgradeStored } from './take-old-data'
@@ -33,7 +34,8 @@ const request = () =>
 const askToRetry = () =>
   new Promise<boolean>((choose) => {
     const box = Object.assign(document.createElement('main'), { className: 'bare' })
-    box.innerHTML = '<div class="lesson-single" role="alert"><h1>Falta buscar seu treino</h1><p>O app mudou de endereço e o antigo não respondeu. Se você já treinava por lá, tente de novo.</p><div class="row"><button class="btn">Tentar de novo</button><button class="btn btn-line">Abrir assim mesmo</button></div></div>'
+    const x = t.errors.oldAddress
+    box.innerHTML = `<div class="lesson-single" role="alert"><h1>${x.title}</h1><p>${x.text}</p><div class="row"><button class="btn">${x.retry}</button><button class="btn btn-line">${x.skip}</button></div></div>`
     box.querySelectorAll('button').forEach((b, i) => {
       b.onclick = () => {
         box.remove()

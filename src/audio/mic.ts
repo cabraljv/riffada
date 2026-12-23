@@ -15,8 +15,8 @@ const setSession = (type: string) => {
 const HOP = 1024
 const KEEP = 8192
 /**
- * Roda na thread de áudio e entrega blocos seguidos, com o horário exato de cada um.
- * Se a tela engasgar, os blocos esperam na fila: nenhuma palhetada se perde.
+ * Runs on the audio thread and delivers consecutive blocks, with the exact time of each one. If the screen stutters,
+ * the blocks wait in line: no pick stroke is lost.
  */
 const TAP = `registerProcessor('listen', class extends AudioWorkletProcessor {
   constructor() { super(); this.b = new Float32Array(${HOP}); this.n = 0 }
@@ -38,42 +38,42 @@ const TAP = `registerProcessor('listen', class extends AudioWorkletProcessor {
 let tapReady: Promise<void> | null = null
 const loadTap = (ctx: AudioContext) =>
   (tapReady ??= ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([TAP, '\n', GATE, '\n', PEDALS], { type: 'text/javascript' }))).catch((e: unknown) => {
-    // Falhou uma vez: a próxima tentativa carrega de novo.
+    // It failed once: the next attempt loads it again.
     tapReady = null
     throw e
   }))
 
-/** Entrada de áudio compartilhada: abre no primeiro ouvinte e fecha pouco depois do último sair. */
+/** Shared audio input: opens with the first listener and closes shortly after the last one leaves. */
 class Mic {
   private stream: MediaStream | null = null
   private node: AudioWorkletNode | null = null
   private source: MediaStreamAudioSourceNode | null = null
   private closing = 0
-  /** Quem está ouvindo e, se quiser saber, como avisar que o aparelho saiu no meio. */
+  /** Who is listening and, if they care, how to tell them that the device went away in the middle. */
   private listeners = new Map<(f: MicFrame) => void, (() => void) | undefined>()
   private opening: Promise<void> | null = null
   private wanted: AudioInput | null = null
-  /** Aparelho que o navegador abriu, com o nome que ele diz ter. */
+  /** The device the browser opened, with the name it claims to have. */
   onOpened: (a: AudioInput) => void = () => {}
 
   get isOpen() {
     return !!this.stream
   }
 
-  /** Troca o aparelho. null usa o padrão do sistema. */
+  /** Switches the device. null uses the system default. */
   async select(input: AudioInput | null) {
     const same = (input?.id ?? '') === (this.wanted?.id ?? '')
     this.wanted = input
-    // Se ainda está abrindo o aparelho antigo, espera para poder trocar.
+    // If the old device is still opening, wait so it can be switched.
     await this.opening?.catch(() => {})
     if (same || !this.stream) return
-    // Dar nome ao aparelho que já está aberto não precisa interromper o som.
+    // Giving a name to the device that is already open does not need to interrupt the sound.
     if (input && this.stream.getAudioTracks()[0]?.getSettings?.().deviceId === input.id) return
     this.close()
     if (this.listeners.size) await this.ensure()
   }
 
-  /** Componentes usam useEscuta, que já cuida de fechar e dos erros. */
+  /** Components use useListen, which already takes care of closing and of errors. */
   async listen(fn: (f: MicFrame) => void, onLost?: () => void): Promise<() => void> {
     clearTimeout(this.closing)
     this.listeners.set(fn, onLost)
@@ -86,7 +86,7 @@ class Mic {
     return () => {
       this.listeners.delete(fn)
       clearTimeout(this.closing)
-      // Uma folga curta evita fechar e reabrir o aparelho entre um passo e outro da lição.
+      // A short slack avoids closing and reopening the device between one step of the lesson and the next.
       if (!this.listeners.size) this.closing = window.setTimeout(() => !this.listeners.size && this.close(), 1500)
     }
   }
@@ -95,7 +95,7 @@ class Mic {
     if (this.stream) return
     this.opening ??= this.open()
       .catch((e: unknown) => {
-        // Meio aberto não serve: solta o aparelho para a próxima tentativa começar do zero.
+        // Half open is no use: let go of the device so the next attempt starts from scratch.
         this.close()
         throw e
       })
@@ -104,15 +104,15 @@ class Mic {
   }
 
   private async open() {
-    if (!navigator.mediaDevices?.getUserMedia) throw new DOMException('sem microfone', 'NotSupportedError')
+    if (!navigator.mediaDevices?.getUserMedia) throw new DOMException('no microphone', 'NotSupportedError')
     setSession('play-and-record')
-    // Os filtros de voz do navegador destroem o som da guitarra.
+    // The browser's voice filters destroy the sound of the guitar.
     const raw = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, ...(engine.live ? { latency: { ideal: 0 } } : {}) }
     const want = await this.resolve()
     const open = (id: string | null) => navigator.mediaDevices.getUserMedia({ audio: { ...raw, ...(id ? { deviceId: { exact: id } } : {}) } })
     this.stream = await open(want)
     if (!want) {
-      // Na primeira permissão os nomes só aparecem agora: se a guitarra está em outra entrada, troca para ela.
+      // On the first permission the names only show up now: if the guitar is on another input, switch to it.
       const g = guitarIn(await inputs())
       if (g && g.id !== this.stream.getAudioTracks()[0]?.getSettings?.().deviceId) {
         this.stream.getTracks().forEach((t) => t.stop())
@@ -121,7 +121,7 @@ class Mic {
     }
     this.stream.getAudioTracks()[0]?.addEventListener('ended', () => {
       this.close()
-      // Cópia: quem é avisado pode parar de ouvir, ou voltar a ouvir, na mesma hora.
+      // A copy: whoever is told may stop listening, or start again, right then.
       Array.from(this.listeners.values()).forEach((notify) => notify?.())
     })
     const ctx = engine.start()
@@ -131,6 +131,7 @@ class Mic {
     this.source.connect(this.node)
     monitor.connect(ctx, this.source, (this.stream.getAudioTracks()[0]?.getSettings?.() as { latency?: number } | undefined)?.latency)
     const track = this.stream.getAudioTracks()[0]
+    // Browsers put the name of the default device behind a word in the language of the system.
     if (track?.label) this.onOpened({ id: track.getSettings?.().deviceId ?? '', name: track.label.replace(/^(Default|Padrão) - /, '') })
     const buf = new Float32Array(KEEP)
     const ear = new OnsetDetector()
@@ -143,14 +144,14 @@ class Mic {
     }
   }
 
-  /** O id pode mudar entre visitas; o nome do aparelho, não. */
+  /** The id can change between visits; the name of the device does not. */
   private async resolve(): Promise<string | null> {
-    // Sem escolha da pessoa, a guitarra no cabo vem antes do microfone padrão do sistema.
+    // With no choice from the person, the guitar on the cable comes before the system's default microphone.
     if (!this.wanted?.id) return guitarIn(await inputs())?.id ?? null
     let all = await inputs()
     if (!all.some((d) => d.name)) {
-      // Sem permissão o navegador esconde nomes e ids, e o id guardado pode ser de outro endereço: abre o padrão só
-      // para liberar o acesso e procura o aparelho pelo nome.
+      // Without permission the browser hides names and ids, and the stored id may belong to another address: open the
+      // default just to unlock access, and look for the device by name.
       const s = await navigator.mediaDevices.getUserMedia({ audio: true })
       s.getTracks().forEach((t) => t.stop())
       all = await inputs()
@@ -172,33 +173,38 @@ class Mic {
 
 export const mic = new Mic()
 
-/** Entradas de áudio do aparelho. Os nomes só aparecem depois que a pessoa libera o acesso. */
+/** Audio inputs of the device. The names only show up after the person allows access. */
 export async function inputs(): Promise<AudioInput[]> {
   const all = (await navigator.mediaDevices?.enumerateDevices?.()) ?? []
   return all.filter((d) => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications').map((d) => ({ id: d.deviceId, name: d.label }))
 }
 
+// Device names come in the language of the system, so both English and Portuguese words are read here.
 const VOICE_INPUT = /micro|mic\b|webcam|camera|c[âa]mera|headset|headphone|airpods|broadcast|array/i
-/** Escolhido na lista, tudo que não tem cara de microfone é cabo. */
+/** Picked from the list, everything that does not look like a microphone is a cable. */
 export const looksLikeCable = (name: string) => !VOICE_INPUT.test(name)
-/** Sem escolha nenhuma, só vale o que se anuncia como linha ou placa: errar aqui faria o app ouvir a si mesmo. */
+/**
+ * With no choice at all, only what presents itself as a line or an interface counts: a mistake here would make the app
+ * listen to itself.
+ */
 export const surelyCable = (name: string) => looksLikeCable(name) && /usb.?audio|\blinha\b|\bline\b|guitar|interface/i.test(name)
 
-/** O Cube Baby não diz o nome no Windows: aparece como "Linha (USB-Audio) (301a:5555)". */
+/** The Cube Baby does not give its name on Windows: it shows up as "Linha (USB-Audio) (301a:5555)". */
 const CUBE = /cube.?baby|301a:5555/i
 export const guitarIn = (list: AudioInput[]) => list.find((d) => CUBE.test(d.name)) ?? list.find((d) => surelyCable(d.name))
-/** Só o que a pessoa reconhece do nome do aparelho. */
+/** Only what the person recognizes in the name of the device. */
 export const shortName = (name: string) => (CUBE.test(name) ? 'Cube Baby' : name.replace(/(\s*\([^)]*\))+\s*$/, '') || name)
 
-export const DISCONNECTED = 'A entrada de áudio foi desconectada. Ligue o cabo e tente de novo.'
+/** Why the input is not being heard. The words for each one are in the language files. */
+export type MicProblem = { t: 'disconnected' | 'blocked' | 'noInput' | 'insecure' | 'failed' } | { t: 'unplugged'; name: string }
 
-export function micError(e: unknown): string {
+export function micProblem(e: unknown): MicProblem {
   const name = e instanceof DOMException ? e.name : ''
-  if (name === 'NotAllowedError') return 'O navegador bloqueou a entrada de áudio. Libere o acesso no cadeado ao lado do endereço e tente de novo.'
+  if (name === 'NotAllowedError') return { t: 'blocked' }
   if (name === 'NotFoundError' || name === 'OverconstrainedError') {
-    const name = e instanceof DOMException && e.message && e.message.length < 60 && !/found|device/i.test(e.message) ? e.message : 'nenhuma entrada de áudio'
-    return name === 'nenhuma entrada de áudio' ? 'Não achei nenhuma entrada de áudio. Conecte o microfone ou a pedaleira e tente de novo.' : `${shortName(name)} não está conectado. Ligue o cabo ou escolha outra entrada.`
+    // `resolve` puts the name of the device in the message; the browser puts a sentence of its own.
+    const device = e instanceof DOMException && e.message && e.message.length < 60 && !/found|device/i.test(e.message) ? e.message : ''
+    return device ? { t: 'unplugged', name: shortName(device) } : { t: 'noInput' }
   }
-  if (name === 'NotSupportedError') return 'A entrada de áudio só funciona em endereço seguro (https ou localhost).'
-  return 'A entrada de áudio não abriu. Feche outros programas que estejam usando ela e tente de novo.'
+  return { t: name === 'NotSupportedError' ? 'insecure' : 'failed' }
 }

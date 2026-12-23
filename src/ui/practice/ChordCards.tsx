@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChordEar } from '../../audio/chord-ear'
 import { engine } from '../../audio/engine'
 import { drillKey, type Exercise } from '../../data/exercises'
+import { t } from '../../i18n'
+import * as say from '../../i18n/say'
 import { slowest, CEILING } from '../../music/cards'
 import { LIBRARY } from '../../music/chords'
 import { nextGoal, type Feat } from '../../music/history'
-import { spokenChord } from '../../music/theory'
 import type { JudgedBy } from '../../types/mode'
 import { rustyChords } from '../../rules/memory'
 import { log } from '../../log/log'
@@ -19,21 +20,21 @@ import { useListen, useListenPref } from '../useListen'
 
 const EMPTY_LIST: never[] = []
 const FIRST_CHORDS = ['Em', 'E', 'Am']
-/** De memória, o desenho aparece sozinho se a pessoa travar. */
+/** From memory, the shape shows up by itself when the person gets stuck. */
 const RESCUE_AFTER = 6
 type Play = { key: string; s: number; skipped: boolean; peeked: boolean }
 
 function Card({ name, drawing }: { name: string; drawing: boolean }) {
   return (
     <>
-      <strong>{name}</strong>
-      <span className="card-name">{spokenChord(name)}</span>
-      {drawing ? <ChordDiagram name={name} width={190} /> : <span className="card-back">Qual é o desenho?</span>}
+      <strong>{say.chord(name)}</strong>
+      <span className="card-name">{say.spokenChord(name)}</span>
+      {drawing ? <ChordDiagram name={name} width={190} /> : <span className="card-back">{t.practice.cards.whichShape}</span>}
     </>
   )
 }
 
-/** Cartas de acorde: toque o que a carta pede e ela vira, contra o relógio. `foco` são os acordes que precisam estar no baralho. */
+/** Chord cards: play what the card asks for and it flips, against the clock. `focus` are the chords that must be in the deck. */
 export function ChordCards({ e, variant, focus, onLeave }: { e: Exercise; variant: string; focus: string[]; onLeave: () => void }) {
   const key = drillKey(e.id, variant)
   const fromMemory = variant === 'memory'
@@ -50,7 +51,7 @@ export function ChordCards({ e, variant, focus, onLeave }: { e: Exercise; varian
     const save = getSave()
     const known = Object.keys(save.chords)
     const base = known.length < 2 ? FIRST_CHORDS : known
-    // Um acorde só não faz baralho: entram conhecidos para dar o que trocar.
+    // One chord does not make a deck: known ones come in so there is something to change to.
     return focus.length ? [...new Set([...focus.slice(0, 6), ...base])].slice(0, Math.max(3, Math.min(6, focus.length))) : base.slice(0, 12)
   })
   const [paces, setPaces] = useState(() => getSave().paces)
@@ -80,7 +81,7 @@ export function ChordCards({ e, variant, focus, onLeave }: { e: Exercise; varian
     setHeardAs(r.name)
     recordPace(false, engine.now - since.current, { heardAs: r.name })
   }, cancel)
-  // O minuto só corre com a entrada aberta: a pergunta de permissão não come o tempo.
+  // The minute only runs with the input open: the permission question does not eat into it.
   const on = phase === 'running' && (!listen || listening)
   useEffect(() => {
     if (on) since.current = engine.now
@@ -98,7 +99,7 @@ export function ChordCards({ e, variant, focus, onLeave }: { e: Exercise; varian
     for (const c of new Set(good.map((j) => j.key))) practiced(c, true)
     if (!good.length) {
       setEnd(null)
-      return cancel(listen ? 'Nenhuma carta virou. Confira a entrada, use som limpo e bata todas as cordas do acorde.' : 'Nenhuma carta virou, então esta rodada não contou.')
+      return cancel(listen ? t.practice.cards.nothingHeard : t.practice.cards.nothingMarked)
     }
     const v = Math.round((good.length * 60) / seconds)
     const r = saveRound({ v, judgedBy, detail: { chords: deck.length } })
@@ -107,16 +108,16 @@ export function ChordCards({ e, variant, focus, onLeave }: { e: Exercise; varian
     setEnd({ v, n: good.length, judgedBy, ...r, slowest: slowest(all), peeks: all.filter((j) => j.peeked).length })
     setPhase('end')
   }
-  const left = useRoundClock(on, seconds, finish, () => cancel('A rodada parou porque você saiu da tela.'))
+  const left = useRoundClock(on, seconds, finish, () => cancel(t.practice.round.leftScreen))
 
   const next = (skipped: boolean, at = engine.now) => {
     if (!on) return
     const s = at - since.current
-    // Toque duplo no botão ou a mesma palhetada não vira duas cartas.
+    // A double tap on the button, or the same strum, does not flip two cards.
     if (!skipped && s < 0.25) return
     plays.current.push({ key: table.current, s: skipped ? CEILING : Math.min(CEILING, s), skipped, peeked })
     if (!skipped) setCount((c) => c + 1)
-    // Pular depois de soar outro acorde já foi contado como erro.
+    // Skipping after another chord rang was already counted as a mistake.
     if (!skipped || !heardAs) recordPace(!skipped, s, skipped ? { skipped } : {})
     since.current = engine.now
     ear.reset()
@@ -127,13 +128,13 @@ export function ChordCards({ e, variant, focus, onLeave }: { e: Exercise; varian
   useSpaceBar(on && !listen, () => next(false))
   useEffect(() => {
     if (!on || !fromMemory || peeked) return
-    const t = setTimeout(() => setPeeked(true), RESCUE_AFTER * 1000)
-    return () => clearTimeout(t)
+    const id = setTimeout(() => setPeeked(true), RESCUE_AFTER * 1000)
+    return () => clearTimeout(id)
   }, [on, fromMemory, peeked, table.n])
 
-  const begin = (so?: string[]) => {
+  const begin = (only?: string[]) => {
     engine.start()
-    const d = so ?? chosenDeck
+    const d = only ?? chosenDeck
     setChosenDeck(d)
     setError('')
     setCount(0)
@@ -143,54 +144,55 @@ export function ChordCards({ e, variant, focus, onLeave }: { e: Exercise; varian
     ear.reset()
     setPhase('running')
   }
-  // Baralho novo chega ao sorteio um instante depois da escolha.
+  // A new deck reaches the draw a moment after it is chosen.
   useEffect(() => {
     if (phase === 'running') table.shuffleDeck()
   }, [phase, deck]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const p = t.practice.cards
   if (phase === 'before') {
     const known = Object.keys(chords)
-    // Um acorde em foco aparece mesmo sem estar entre os conhecidos.
+    // A chord in focus shows up even when it is not among the known ones.
     const main = [...new Set([...(known.length ? known : FIRST_CHORDS), ...focus])]
     const more = LIBRARY.flatMap((g) => g.chords).filter((c) => !main.includes(c))
     const toggle = (c: string) => setChosenDeck((d) => (d.includes(c) ? d.filter((x) => x !== c) : [...d, c]))
-    const chip = (c: string) => <button key={c} className="pill" aria-pressed={chosenDeck.includes(c)} onClick={() => toggle(c)}>{c}</button>
+    const chip = (c: string) => <button key={c} className="pill" aria-pressed={chosenDeck.includes(c)} onClick={() => toggle(c)}>{say.chord(c)}</button>
     return (
       <Prep e={e} list={list} judgedBy={listen ? 'mic' : 'free'}>
         <JudgePicker judgedBy={listen ? 'mic' : 'free'} options={['mic', 'free']} onChange={(j) => setListen(j === 'mic')} />
         <fieldset className="deck">
-          <legend>{chosenDeck.length} acordes no baralho</legend>
+          <legend>{p.inDeck(chosenDeck.length)}</legend>
           <div className="pills">{main.map(chip)}</div>
-          <details><summary>Acordes que você ainda não marcou</summary><div className="pills">{more.map(chip)}</div></details>
+          <details><summary>{p.more}</summary><div className="pills">{more.map(chip)}</div></details>
         </fieldset>
         <div className="start-at">
-          <div className="segmented" role="radiogroup" aria-label="Duração">
-            {[60, 120].map((n) => <button key={n} role="radio" aria-checked={seconds === n} onClick={() => setSeconds(n)}>{n / 60} {n === 60 ? 'minuto' : 'minutos'}</button>)}
+          <div className="segmented" role="radiogroup" aria-label={p.length}>
+            {[60, 120].map((n) => <button key={n} role="radio" aria-checked={seconds === n} onClick={() => setSeconds(n)}>{p.minutes(n / 60)}</button>)}
           </div>
-          <button className="btn btn-big" disabled={chosenDeck.length < 2} onClick={() => begin()}><Glyph name="play" /> Começar</button>
+          <button className="btn btn-big" disabled={chosenDeck.length < 2} onClick={() => begin()}><Glyph name="play" /> {p.start}</button>
         </div>
-        {chosenDeck.length < 2 && <p className="muted">Escolha pelo menos dois acordes.</p>}
+        {chosenDeck.length < 2 && <p className="muted">{p.needTwo}</p>}
         {error && <p className="error" role="alert">{error}</p>}
         <p className="muted">
-          {listen ? 'A carta vira quando o app reconhece o acorde. Ele confere o som geral, não corda por corda.' : 'Toque o acorde na guitarra e depois o botão, ou a barra de espaço. Vale a sua palavra.'}
-          {fromMemory && ` O desenho aparece sozinho depois de ${RESCUE_AFTER} segundos.`}
+          {listen ? p.howHeard : p.howMarked}
+          {fromMemory && ` ${p.shapeAfter(RESCUE_AFTER)}`}
         </p>
       </Prep>
     )
   }
 
   if (phase === 'end' && end) return (
-    <RoundEnd e={e} list={list} judgedBy={end.judgedBy} feat={end.feat} fans={end.fans} title={`${end.n} ${end.n === 1 ? 'acorde' : 'acordes'} em ${seconds} segundos`}
-      text={<>{nextGoal(e.measure, list, end.judgedBy).text}{fromMemory && (end.peeks ? ` Você viu o desenho em ${end.peeks}.` : ' Tudo sem olhar o desenho.')}</>}>
+    <RoundEnd e={e} list={list} judgedBy={end.judgedBy} feat={end.feat} fans={end.fans} title={p.result(end.n, seconds)}
+      text={<>{say.goal(nextGoal(e.measure, list, end.judgedBy))}{fromMemory && ` ${p.peeks(end.peeks)}`}</>}>
       <div className="slowest">
-        <h3>Os mais lentos</h3>
-        <ul>{end.slowest.map((l) => <li key={l.key}><ChordDiagram name={l.key} width={78} /><strong>{l.key}</strong><small>{l.s.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s</small></li>)}</ul>
+        <h3>{p.slowest}</h3>
+        <ul>{end.slowest.map((l) => <li key={l.key}><ChordDiagram name={l.key} width={78} /><strong>{say.chord(l.key)}</strong><small>{t.practice.round.seconds(say.number(l.s, 1))}</small></li>)}</ul>
       </div>
       <div className="row">
-        <button className="btn" autoFocus onClick={() => begin()}><Glyph name="repeat" /> De novo</button>
-        {end.slowest.length >= 2 && deck.length > 3 && <button className="btn btn-line" onClick={() => begin(end.slowest.map((l) => l.key))}>Só os lentos</button>}
-        <button className="btn btn-line" onClick={() => setPhase('before')}>Ajustar</button>
-        <button className="btn btn-line" onClick={onLeave}>Voltar ao treino</button>
+        <button className="btn" autoFocus onClick={() => begin()}><Glyph name="repeat" /> {t.practice.round.again}</button>
+        {end.slowest.length >= 2 && deck.length > 3 && <button className="btn btn-line" onClick={() => begin(end.slowest.map((l) => l.key))}>{p.onlySlowest}</button>}
+        <button className="btn btn-line" onClick={() => setPhase('before')}>{t.practice.round.adjust}</button>
+        <button className="btn btn-line" onClick={onLeave}>{t.practice.tool.toPractice}</button>
       </div>
     </RoundEnd>
   )
@@ -198,8 +200,8 @@ export function ChordCards({ e, variant, focus, onLeave }: { e: Exercise; varian
   return (
     <div className="drill-round">
       <div className="round-top">
-        <p className="round-count"><strong>{count}</strong> {count === 1 ? 'acorde' : 'acordes'}</p>
-        <p className="round-left">{on ? `${Math.ceil(left)} s` : 'Abrindo a entrada'}</p>
+        <p className="round-count"><strong>{count}</strong> {p.unit(count)}</p>
+        <p className="round-left">{on ? t.practice.round.seconds(String(Math.ceil(left))) : t.practice.round.opening}</p>
       </div>
       <div className="meter"><i style={{ transform: `scaleX(${left / seconds})` }} /></div>
       <div className="table">
@@ -207,17 +209,17 @@ export function ChordCards({ e, variant, focus, onLeave }: { e: Exercise; varian
         <div key={`c${table.n}`} className="card" aria-live="polite"><Card name={table.current} drawing={!fromMemory || peeked} /></div>
         {table.before && <div key={`f${table.n}`} className={`card card-gone ${plays.current[plays.current.length - 1]?.skipped ? 'skipped' : ''}`} aria-hidden><Card name={table.before} drawing /><span className="stamp"><Glyph name={plays.current[plays.current.length - 1]?.skipped ? 'close' : 'check'} size={64} /></span></div>}
       </div>
-      <p className="round-next">Depois vem <strong>{table.after}</strong></p>
+      <p className="round-next">{p.next} <strong>{say.chord(table.after)}</strong></p>
       {listen ? (
         <div className="round-ear">
           <LevelBars active={on} />
-          <p aria-live="polite">{heardAs ? `Soou ${heardAs}. A carta pede ${table.current}.` : `Toque ${table.current}`}</p>
+          <p aria-live="polite">{heardAs ? p.heard(say.chord(heardAs), say.chord(table.current)) : p.play(say.chord(table.current))}</p>
         </div>
-      ) : <button className="tap-pad" onPointerDown={() => next(false)} onKeyDown={(k) => { if (k.key === 'Enter' && !k.repeat) next(false) }}>Toquei {table.current}<span className="only-mouse">, ou barra de espaço</span></button>}
+      ) : <button className="tap-pad" onPointerDown={() => next(false)} onKeyDown={(k) => { if (k.key === 'Enter' && !k.repeat) next(false) }}>{p.played(say.chord(table.current))}<span className="only-mouse">{p.orSpace}</span></button>}
       <div className="row round-side">
-        {fromMemory && !peeked && <button className="btn btn-line" onClick={() => setPeeked(true)}>Ver o desenho</button>}
-        <button className="btn btn-line" onClick={() => next(true)}>Pular</button>
-        <button className="btn btn-line" onClick={() => cancel('')}>Parar</button>
+        {fromMemory && !peeked && <button className="btn btn-line" onClick={() => setPeeked(true)}>{p.showShape}</button>}
+        <button className="btn btn-line" onClick={() => next(true)}>{p.skip}</button>
+        <button className="btn btn-line" onClick={() => cancel('')}>{t.common.stop}</button>
       </div>
     </div>
   )

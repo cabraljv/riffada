@@ -6,16 +6,16 @@ import { dayKey } from './days'
 import { learnChords } from './memory'
 
 /*
- * O que cada coisa que a pessoa faz muda no progresso (`muda`) e quantos fãs ela vale. Nada aqui soma os fãs nem
- * confere troféu: isso é premiar, em premios.ts, que o store chama em seguida.
+ * What each thing the person does changes in the progress (`changes`) and how many fans it is worth. Nothing here adds the
+ * fans or checks trophies: that is `grantAwards`, in awards.ts, which the store calls next.
  */
 
 export type Reward = { fans: number; picks: number; first: boolean }
 
-/** Nota de 0 a 1 vira de 1 a 3 palhetas. */
+/** A score from 0 to 1 becomes 1 to 3 picks. */
 export const picksFor = (score: number) => (score >= 0.85 ? 3 : score >= 0.55 ? 2 : 1)
 
-/** A primeira vez vale quatro vezes mais, mesmo que a pessoa tenha dito que já sabia. Show vale em dobro. */
+/** The first time is worth four times more, even if the person said they already knew it. A show is worth double. */
 export function lesson(s: Pick<Save, 'lessons' | 'chords'>, l: Pick<Lesson, 'id' | 'teaches' | 'show'>, score: number, now: number): { changes: Partial<Save>; reward: Reward } {
   const old = s.lessons[l.id]
   const first = old?.status !== 'done'
@@ -30,13 +30,13 @@ export function lesson(s: Pick<Save, 'lessons' | 'chords'>, l: Pick<Lesson, 'id'
   }
 }
 
-/** Música pode ser repetida à vontade: paga sempre igual. */
+/** A song can be repeated as much as you like: it always pays the same. */
 export function song(score: number): Reward {
   const picks = picksFor(score)
   return { fans: 20 + picks * 10, picks, first: true }
 }
 
-/** Sem `id` é o laboratório: paga como repetição e não guarda nada. */
+/** Without an `id` it is the lab: it pays like a repetition and stores nothing. */
 export function theory(s: Pick<Save, 'theory'>, id: string | null, score: number, now: number): { changes: Partial<Save>; reward: Reward } {
   const picks = picksFor(score)
   const old = id ? s.theory[id] : undefined
@@ -63,7 +63,7 @@ export function exercise(s: Pick<Save, 'drills'>, key: string, t: Attempt): { ch
 }
 
 export const GOAL_FANS = 50
-/** `confere` diz que este tempo pode ter mudado a sequência de dias ou batido a meta. */
+/** `check` says that this time may have changed the streak or reached the goal. */
 export function time(s: Pick<Save, 'days' | 'goalsMet' | 'goal'>, seconds: number, now: number): { changes: Partial<Save>; goal: boolean; check: boolean } {
   const day = dayKey(now)
   const total = (s.days[day] ?? 0) + seconds
@@ -75,7 +75,7 @@ export function time(s: Pick<Save, 'days' | 'goalsMet' | 'goal'>, seconds: numbe
   }
 }
 
-/** O que a pessoa diz que já sabe entra no nível 2: demora mais para enferrujar do que o recém-aprendido. */
+/** What the person says they already know starts at level 2: it takes longer to rust than what was just learned. */
 export function markKnown(s: Pick<Save, 'lessons' | 'chords'>, ids: string[], now: number): Pick<Save, 'lessons' | 'chords'> {
   const lessons = { ...s.lessons }
   for (const id of ids) lessons[id] ??= { status: 'known', picks: 0, at: now }

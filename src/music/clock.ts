@@ -3,8 +3,8 @@ import type { Chart } from './chart'
 type Timing = Pick<Chart, 'beats' | 'bpm' | 'beatTimes'>
 
 /**
- * Em que segundo cai um tempo da música, na velocidade normal. Com gravação, segue as batidas dela, que nunca são
- * perfeitamente iguais. Antes do começo vale o andamento da primeira batida; depois do fim, começa outra volta.
+ * The second where a beat of the song falls, at normal speed. With a recording it follows its beats, which are never
+ * perfectly even. Before the start, the tempo of the first beat applies; after the end, another lap begins.
  */
 export function secondsAt(c: Timing, beat: number): number {
   const m = c.beatTimes
@@ -16,7 +16,7 @@ export function secondsAt(c: Timing, beat: number): number {
   return lap * (m[c.beats] - m[0]) + m[i] + (local - i) * (m[i + 1] - m[i])
 }
 
-/** O inverso: que tempo da música soa num segundo. */
+/** The inverse: which beat of the song sounds at a given second. */
 export function beatAt(c: Timing, sec: number): number {
   const m = c.beatTimes
   if (!m) return (sec * c.bpm) / 60

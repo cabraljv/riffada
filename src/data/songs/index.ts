@@ -6,6 +6,6 @@ import { TRADITIONAL } from './traditional'
 
 export type { Song }
 
-/** O id fica guardado no histórico das pessoas: nunca mude um que já existe. */
+/** The id is kept in people's history: never change one that exists. */
 export const SONGS: Song[] = [...CLASSICS, ...TRADITIONAL, ...INTERNATIONAL, ...BRAZILIAN]
 export const songById = (id: string) => SONGS.find((s) => s.id === id)

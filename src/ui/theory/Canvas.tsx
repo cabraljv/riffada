@@ -3,13 +3,13 @@ import { useLatest } from '../hooks'
 
 export type Brush = { g: CanvasRenderingContext2D; w: number; h: number; t: number; color: (name: string) => string }
 /**
- * Desenho que se mexe. `desenha` devolve true enquanto ainda há movimento; parado, não gasta nada.
- * Trocar `acorda` redesenha.
+ * A drawing that moves. `draw` returns true while there is still motion; standing still, it costs nothing.
+ * Changing `wake` draws again.
  */
 export function Canvas({ draw, wake, label, className = '' }: { draw: (p: Brush) => boolean; wake?: unknown; label: string; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
-  const act = useLatest(draw)
-  const wire = useRef(() => {})
+  const latest = useLatest(draw)
+  const wakeUp = useRef(() => {})
   useEffect(() => {
     const c = ref.current!
     const g = c.getContext?.('2d')
@@ -26,28 +26,28 @@ export function Canvas({ draw, wake, label, className = '' }: { draw: (p: Brush)
       if (c.width !== Math.round(w * k) || c.height !== Math.round(h * k)) [c.width, c.height] = [Math.round(w * k), Math.round(h * k)]
       g.setTransform(k, 0, 0, k, 0, 0)
       g.clearRect(0, 0, w, h)
-      if (act.current({ g, w, h, t: ms / 1000, color })) wire.current()
+      if (latest.current({ g, w, h, t: ms / 1000, color })) wakeUp.current()
     }
-    wire.current = () => {
+    wakeUp.current = () => {
       raf ||= requestAnimationFrame(frame)
     }
-    const ro = new ResizeObserver(() => wire.current())
+    const ro = new ResizeObserver(() => wakeUp.current())
     ro.observe(c)
-    wire.current()
+    wakeUp.current()
     return () => {
       ro.disconnect()
       cancelAnimationFrame(raf)
-      wire.current = () => {}
+      wakeUp.current = () => {}
     }
-  }, [act])
-  useEffect(() => wire.current(), [wake])
+  }, [latest])
+  useEffect(() => wakeUp.current(), [wake])
   return <canvas ref={ref} className={`canvas ${className}`} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })} />
 }
 
-/** Traça y = f(x), com x de 0 a 1 e y de -1 a 1, dentro da faixa dada. */
-export function trace(g: CanvasRenderingContext2D, w: number, mid: number, upper: number, f: (x: number) => number, x0 = 0) {
+/** Traces y = f(x), with x from 0 to 1 and y from -1 to 1, inside the given band. */
+export function trace(g: CanvasRenderingContext2D, w: number, mid: number, half: number, f: (x: number) => number, x0 = 0) {
   const n = Math.max(60, Math.round(w / 2))
   g.beginPath()
-  for (let i = 0; i <= n; i++) g.lineTo(x0 + (i / n) * w, mid - f(i / n) * upper)
+  for (let i = 0; i <= n; i++) g.lineTo(x0 + (i / n) * w, mid - f(i / n) * half)
   g.stroke()
 }

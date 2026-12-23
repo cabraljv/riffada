@@ -8,7 +8,7 @@ import { ACCOUNT_KEY, SAVE_KEY } from '../src/state/keys'
 import { getSave, useStore } from '../src/state/store'
 import type { ImportedSong, Save } from '../src/types/save'
 
-/** O jsonb do Postgres devolve as chaves por tamanho e depois por ordem alfabética. */
+/** The jsonb of Postgres returns the keys by length and then in alphabetical order. */
 const jsonb = (v: unknown): unknown =>
   Array.isArray(v) ? v.map(jsonb) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.length - b.length || (a < b ? -1 : 1)).map(([k, x]) => [k, jsonb(x)])) : v
 
@@ -42,7 +42,7 @@ const lesson = { status: 'done' as const, picks: 2, at: 5 }
 const put = (s: Partial<Save>) => useStore.setState(s)
 const otherDevice = (d: Doc) => (account = { ...account, version: account.version + 1, data: jsonb({ ...account.data, ...d }) as Doc })
 
-describe('sincronia com a conta', () => {
+describe('sync with the account', () => {
   beforeEach(async () => {
     offline = losesAnswer = false
     localStorage.clear()
@@ -52,21 +52,21 @@ describe('sincronia com a conta', () => {
     puts = 0
   })
 
-  it('app parado não grava nada', async () => {
+  it('an idle app writes nothing', async () => {
     put({ lessons: { a: lesson }, songs: [song('m1')], drills: { spider: [{ at: 1, v: 60, judgedBy: 'mic', hits: [9, 10] }] } })
     for (let i = 0; i < 4; i++) await sync()
     expect(puts).toBe(1)
   })
-  it('entrada de áudio, jeito da pista, volumes e plano do dia ficam no aparelho', async () => {
+  it('audio input, highway settings, volumes and the plan of the day stay on the device', async () => {
     put({ cable: true, judging: 'mic', input: { id: 'c', name: 'Cube Baby' }, highway: { direction: 'horizontal', chord: 'name', effects: false }, volumes: { recording: 1.5, guide: 0.2, drums: 1, click: 1 }, setlist: { ...getSave().setlist, plan: [] } })
     await sync()
     expect(puts).toBe(0)
-    expect(JSON.stringify(account.data)).not.toMatch(/Cube Baby|plano|pista|volumes/)
+    expect(JSON.stringify(account.data)).not.toMatch(/Cube Baby|plan|highway|volumes/)
     otherDevice({ fans: 10 })
     await sync()
     expect(getSave()).toMatchObject({ fans: 10, cable: true, judging: 'mic', input: { name: 'Cube Baby' }, highway: { direction: 'horizontal', chord: 'name' }, volumes: { recording: 1.5, guide: 0.2 } })
   })
-  it('o que foi apagado não volta quando outro aparelho sincronizou no meio', async () => {
+  it('what was deleted does not come back when another device synced in between', async () => {
     put({ songs: [song('m1'), song('m2')], lessons: { a: { ...lesson, status: 'known' } } })
     await sync()
     otherDevice({ fans: 10 })
@@ -76,19 +76,19 @@ describe('sincronia com a conta', () => {
     expect(getSave().songs.map((m) => m.id)).toEqual(['m2'])
     expect(account.data).toMatchObject({ fans: 10, lessons: {} })
   })
-  it('uma aba com memória velha não apaga o que a outra fez', async () => {
+  it('a tab with stale memory does not erase what the other one did', async () => {
     const stale = getSave()
     useStore.getState().finishLesson('meet-guitar', 1)
     await sync()
     const logged = localStorage.getItem(SAVE_KEY)!
-    // A outra aba: memória de antes, mas o mesmo navegador.
+    // The other tab: memory from before, but the same browser.
     put(stale)
     localStorage.setItem(SAVE_KEY, logged)
     await sync()
     expect(Object.keys(account.data!.lessons!)).toEqual(['meet-guitar'])
     expect(getSave().fans).toBeGreaterThan(0)
   })
-  it('gravou no servidor e a resposta se perdeu: não conta em dobro', async () => {
+  it('saved on the server but the answer got lost: nothing counts twice', async () => {
     put({ fans: 100, days: { d: 600 } })
     await sync()
     put({ fans: 200, days: { d: 1200 } })
@@ -100,19 +100,19 @@ describe('sincronia com a conta', () => {
     expect(getSave()).toMatchObject({ fans: 200, days: { d: 1205 } })
     expect(account.data).toMatchObject({ fans: 200, days: { d: 1205 } })
   })
-  describe('sem espaço no navegador', () => {
+  describe('no room left in the browser', () => {
     let rejections = 0
-    /** localStorage de verdade por baixo, que recusa o que `cheio` disser. */
-    const tight = (filled: (k: string, v: string) => boolean) => {
+    /** The real localStorage underneath, refusing whatever `isFull` says. */
+    const tight = (isFull: (k: string, v: string) => boolean) => {
       const real = localStorage
       rejections = 0
       vi.stubGlobal('localStorage', {
         getItem: (k: string) => real.getItem(k),
         removeItem: (k: string) => real.removeItem(k),
         setItem: (k: string, v: string) => {
-          if (filled(k, v)) {
+          if (isFull(k, v)) {
             rejections++
-            throw new DOMException('filled', 'QuotaExceededError')
+            throw new DOMException('full', 'QuotaExceededError')
           }
           real.setItem(k, v)
         },
@@ -120,7 +120,7 @@ describe('sincronia com a conta', () => {
       return () => vi.stubGlobal('localStorage', real)
     }
 
-    it('o vínculo não cabe: os fãs não crescem sozinhos', async () => {
+    it('the link does not fit: the fans do not grow by themselves', async () => {
       const restoreStorage = tight((k, v) => k !== SAVE_KEY && v.includes('"fans"'))
       for (let i = 1; i <= 5; i++) {
         put({ fans: 100 * i })
@@ -131,7 +131,7 @@ describe('sincronia com a conta', () => {
       expect(getSave().fans).toBe(500)
       expect(account.data!.fans).toBe(500)
     })
-    it('o progresso não cabe: o treino novo fica na memória e sobe para a conta', async () => {
+    it('the progress does not fit: the new practice stays in memory and goes up to the account', async () => {
       const restoreStorage = tight((k) => k === SAVE_KEY)
       useStore.getState().finishLesson('meet-guitar', 1)
       expect(useStorageStatus.getState().failed).toBe(true)
@@ -144,7 +144,7 @@ describe('sincronia com a conta', () => {
       expect(useStorageStatus.getState().failed).toBe(false)
       expect(localStorage.getItem(SAVE_KEY)).toContain('meet-guitar')
     })
-    it('solta as cópias da sincronia para o progresso caber', async () => {
+    it('drops the sync copies so the progress fits', async () => {
       put({ fans: 50 })
       await sync()
       const restoreStorage = tight((k) => k === SAVE_KEY && !!localStorage.getItem(ACCOUNT_KEY)?.includes('"fans"'))
@@ -157,7 +157,7 @@ describe('sincronia com a conta', () => {
       expect([getSave().fans, account.data!.fans]).toEqual([90, 90])
     })
   })
-  it('limpar este navegador não mexe na conta', async () => {
+  it('clearing this browser does not touch the account', async () => {
     put({ fans: 500, lessons: { a: lesson } })
     await sync()
     await clearHere()
@@ -167,7 +167,7 @@ describe('sincronia com a conta', () => {
     await signIn({ name: 'x', password: 'x' })
     expect(getSave().fans).toBe(500)
   })
-  it('limpar sem rede também não', async () => {
+  it('neither does clearing it offline', async () => {
     put({ fans: 500 })
     await sync()
     offline = true
@@ -177,7 +177,7 @@ describe('sincronia com a conta', () => {
     expect(account.data).toMatchObject({ fans: 500 })
     expect(useAccount.getState().name).toBeNull()
   })
-  it('conta apagada e refeita com o mesmo nome: o treino daqui sobe inteiro', async () => {
+  it('account deleted and created again with the same name: all the practice here goes up', async () => {
     put({ fans: 300, songs: [song('m1')] })
     await sync()
     account = { id: 'c2', version: 0, data: null }

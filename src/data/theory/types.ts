@@ -4,79 +4,82 @@ import type { Band, Track } from '../../music/snippet'
 import type { IconName } from '../../types/icon'
 import type { PatchShape } from '../types'
 
-/** Som para ouvir: lista de grupos de notas (midi) tocados em sequência. */
+/** Sound to listen to: a list of groups of notes (midi) played in a row. */
 export type Clip = number[][]
-/** Um trecho para ouvir. Com `banda`, os grupos são acordes (baixo primeiro) tocados por baixo, guitarra e bateria. */
+/** A snippet to listen to. With `band`, the groups are chords (bass first) played by bass, guitar and drums. */
 export type Snippet = Track & {
   band?: Omit<Band, 'loops'>
-  /** Escala que o desenho mostra enquanto este trecho toca. */
+  /** The scale the drawing shows while this snippet plays. */
   scale?: ScaleId
-  /** O relógio risca o caminho nota por nota. */
+  /** The clock draws the path note by note. */
   draws?: boolean
 }
-/** O que toca depois da resposta, para a explicação também ser ouvida. */
+/** What plays after the answer, so the explanation is heard too. */
 export type Showcase = Omit<Snippet, 'name' | 'scale' | 'draws' | 'loops'>
 export type Question = Prompt & { showcase?: Showcase }
 type Prompt =
-  /** `passo` é a duração de cada grupo do som, em segundos. */
+  /** `step` is how long each group of the sound lasts, in seconds. */
   | { t: 'choice'; question: string; options: string[]; answer: number; explain: string; listen?: Clip; step?: number }
-  /** Tocar teclas. `ordem` exige a sequência; senão vale o conjunto. */
+  /** Playing keys. `order` asks for the sequence; without it, the set is enough. */
   | { t: 'keyboard'; question: string; target: number[]; order: boolean; given?: number[]; explain: string; listen?: Clip }
   | { t: 'clock'; question: string; target: number[]; given?: number[]; explain: string }
   | { t: 'number'; question: string; answer: number; suffix?: string; explain: string }
   | { t: 'build'; question: string; pieces: string[]; answer: string[]; explain: string }
-  /** Encher o compasso com figuras até somar `alvo` tempos. */
+  /** Filling the bar with note values until they add up to `target` beats. */
   | { t: 'bar'; question: string; target: number; filled: number[]; explain: string }
 
 export type Demo =
   | { t: 'piano'; notes: number[]; labels?: string[] }
   | { t: 'clock'; notes: number[]; start?: 'polygon' | 'fifths' }
   | { t: 'wave' }
-  /** A escala como régua e polígono. Com `compara`, troca de receita sem sair da tônica. */
+  /** The scale as a ruler and a polygon. With `compare`, it changes recipe without leaving the root. */
   | { t: 'steps'; scale: ScaleId; tonic: string; compare?: ScaleId[]; mood?: boolean }
   | { t: 'values' }
-  /** A corda dividida em partes: cada harmônico soa no toque. */
+  /** The string divided in parts: each harmonic sounds when touched. */
   | { t: 'string' }
-  /** Notas iguais agrupadas por acentos. `tempos` é quanto dura a linha inteira. `junto` toca as linhas ao mesmo tempo. */
+  /** Equal notes grouped by accents. `beats` is how long the whole row lasts. `shared` is the button that plays the rows at the same time. */
   | { t: 'pulses'; rows: Pulse[]; drums?: Drums; foot?: number | 'group'; shared?: string }
-  /** Linhas de acordes, uma embaixo da outra. `comuns` mostra as notas que a linha divide. */
+  /** Rows of chords, one under the other. `common` shows the notes the row shares. */
   | { t: 'grid'; rows: { name: string; chords: string[] }[]; common?: boolean }
-  /** Os doze passos iguais da oitava, em hertz. */
+  /** The twelve equal steps of the octave, in hertz. */
   | { t: 'semitones' }
-  /** Uma corda com casas, para medir distância com o dedo. */
+  /** A string with frets, to measure distance with a finger. */
   | { t: 'frets' }
-  /** Somar no relógio: de onde sai e quanto anda. */
+  /** Adding on the clock: where it starts and how far it goes. */
   | { t: 'sum'; from: number; advance: number }
   | { t: 'intervals' }
-  /** Duas ondas sobrepostas, com os pontos em que encaixam. */
+  /** Two waves on top of each other, with the points where they fit. */
   | { t: 'wave-fit' }
   | { t: 'distortion' }
-  /** O desenho fica parado e a casa muda de lugar. */
+  /** The drawing stays still and the home note moves. */
   | { t: 'home'; scale: ScaleId; tonic: string; degrees: number[] }
-  /** Tocar por cima de uma banda, só com notas que servem. */
+  /** Playing over a band, with only the notes that work. */
   | { t: 'improv'; notes: number[]; names: string[]; base: number[][]; band: Omit<Band, 'loops'>; piano?: boolean }
   | { t: 'fifths' }
   | { t: 'transpose' }
-  /** Acordes como pilhas de terças. */
+  /** Chords as stacks of thirds. */
   | { t: 'stack'; options: { name: string; tail: ChordTail | '+'; line: string }[] }
   | { t: 'inversion' }
   | { t: 'field' }
-  /** Os trechos do cartão com as vozes ligadas de acorde em acorde. */
+  /** The snippets of the card with the voices linked from chord to chord. */
   | { t: 'voices'; bass?: boolean }
-  /** Os trechos do cartão como desenho de melodia. */
+  /** The snippets of the card drawn as a melody. */
   | { t: 'melody' }
   | { t: 'dot' }
   | { t: 'tempo' }
   | { t: 'claps' }
   | { t: 'time-signature' }
 export type Pulse = { name: string; groups: number[]; beats: number }
-export type Card = { title: string; text: string[]; demo: Demo; listen?: Snippet[] }
+/** The title and the paragraphs are in the language file: see `cardsOf`. */
+export type Card = { demo: Demo; listen?: Snippet[] }
 export type TheoryLesson = {
-  id: string; title: string; summary: string; icon: IconName; patch: PatchShape
-  cards: Card[]
-  /** O nome de cada pergunta vai para o histórico de treino: nunca troque nem reaproveite, só acrescente. */
+  id: string; icon: IconName; patch: PatchShape
+  /** A function because the names of the snippets are read in the language in use. */
+  cards: () => Card[]
+  /** The key of each question goes into the practice history: never change or reuse one, only add. */
   questions: Record<string, (r: Rng) => Question>
 }
-export type Theme = { id: string; name: string; objective: string; color: string; lessons: TheoryLesson[] }
+export type ThemeId = 'notes' | 'distances' | 'scales' | 'keys' | 'chords' | 'progressions' | 'rhythm' | 'ear'
+export type Theme = { id: ThemeId; color: string; lessons: TheoryLesson[] }
 
 export type Rng = () => number

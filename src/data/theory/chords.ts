@@ -1,60 +1,71 @@
-import { chordOffsets, DEGREES, FLATS, harmonicField, mod12, pitch, SEVENTHS, spellChord, spellScale, type ChordTail } from '../../music/scales'
+import { t } from '../../i18n'
+import * as say from '../../i18n/say'
+import { chordOffsets, DEGREES, FLATS, harmonicField, mod12, pitch, SEVENTHS, spellChord, spellScale } from '../../music/scales'
 import { blockChord, choice, chordClips, withShowcase, int, KEYS, pick, rootMidi, shuffle } from './helpers'
 import type { Theme } from './types'
 
+const texts = () => t.theory.chords.lessons
+
 export const chordsTheme: Theme = {
-  id: 'chords', name: 'Acordes', color: '#ff8a2a', objective: 'Empilhar notas e descobrir quais acordes moram juntos.',
+  id: 'chords', color: '#ff8a2a',
   lessons: [
     {
-      id: 't-triads', title: 'Tríades', summary: '4 mais 3 é alegre, 3 mais 4 é triste', icon: 'amp', patch: 'diamond',
-      cards: [
-        { title: 'Três notas empilhadas', text: ['Acorde maior: 4 semitons e depois 3. Dó maior é 0, 4, 7: C E G.', 'Troque a ordem, 3 e depois 4, e vira menor: 0, 3, 7. Uma nota desce um semitom e o clima muda.', 'Com 3 e 3 é o diminuto, tenso. Com 4 e 4 é o aumentado, estranho.'], demo: { t: 'stack', options: [{ name: 'Maior', tail: '', line: '4 e 3: alegre, aberto.' }, { name: 'Menor', tail: 'm', line: '3 e 4: triste, fechado.' }, { name: 'Diminuto', tail: '°', line: '3 e 3: tenso, encolhido.' }, { name: 'Aumentado', tail: '+', line: '4 e 4: estranho, sem chão.' }] } },
-      ],
+      id: 't-triads', icon: 'amp', patch: 'diamond',
+      cards: () => {
+        const x = texts()['t-triads'].cards
+        const o = x.first.options
+        return [{ demo: { t: 'stack', options: [{ ...o[0], tail: '' }, { ...o[1], tail: 'm' }, { ...o[2], tail: '°' }, { ...o[3], tail: '+' }] } }]
+      },
       questions: {
-        build: (r) => { const a = int(r, 0, 11); const m = r() < 0.5; return { t: 'keyboard', question: `Monte o acorde de ${FLATS[a]} ${m ? 'minor' : 'major'}`, target: [a, a + (m ? 3 : 4), a + 7].map(mod12), order: false, explain: `Da tônica, ${m ? '3 e depois 4' : '4 e depois 3'} semitons.` } },
-        listen: (r) => { const [name, d] = pick(r, [['Maior', [0, 4, 7]], ['Menor', [0, 3, 7]], ['Diminuto', [0, 3, 6]]] as [string, number[]][]); const a = int(r, 52, 63); return choice(r, 'Que tipo de acorde é este?', name, ['Maior', 'Menor', 'Diminuto'], { Maior: 'Terça de 4 semitons: aberto.', Menor: 'Terça de 3 semitons: fechado.', Diminuto: 'A quinta também encolheu: instável.' }[name]!, [d.map((x) => a + x), ...d.map((x) => [a + x]), d.map((x) => a + x)]) },
-        clock: (r) => { const a = int(r, 0, 11); return { t: 'clock', question: `Marque as notas de ${FLATS[a]} maior no relógio`, target: [a, a + 4, a + 7].map(mod12), given: [a], explain: `${a}, ${a} + 4 e ${a} + 7. O triângulo é sempre o mesmo, só gira.` } },
-        'major-to-minor': (r) => withShowcase(choice(r, 'O que muda de um acorde maior para o menor?', 'A nota do meio desce um semitom', ['A nota de cima sobe um tom', 'A tônica muda', 'Entra uma quarta nota'], 'Só a terça muda: de 4 para 3 semitons.'), { clip: [[60, 64, 67], [60, 63, 67]], step: 0.8, names: ['major', 'minor'] }),
+        build: (r) => { const x = texts()['t-triads'].questions.build; const a = int(r, 0, 11); const m = r() < 0.5; return { t: 'keyboard', question: x.ask(FLATS[a], m), target: [a, a + (m ? 3 : 4), a + 7].map(mod12), order: false, explain: x.explain(m) } },
+        listen: (r) => { const x = texts()['t-triads'].questions.listen; const [id, d] = pick(r, [['major', [0, 4, 7]], ['minor', [0, 3, 7]], ['diminished', [0, 3, 6]]] as ['major' | 'minor' | 'diminished', number[]][]); const a = int(r, 52, 63); return choice(r, x.ask, x.options[id], [x.options.major, x.options.minor, x.options.diminished], x.explain[id], [d.map((n) => a + n), ...d.map((n) => [a + n]), d.map((n) => a + n)]) },
+        clock: (r) => { const x = texts()['t-triads'].questions.clock; const a = int(r, 0, 11); return { t: 'clock', question: x.ask(FLATS[a]), target: [a, a + 4, a + 7].map(mod12), given: [a], explain: x.explain(a) } },
+        'major-to-minor': (r) => { const x = texts()['t-triads'].questions['major-to-minor']; return withShowcase(choice(r, x.ask, x.right, x.wrong, x.explain), { clip: [[60, 64, 67], [60, 63, 67]], step: 0.8, names: x.names }) },
       },
     },
     {
-      id: 't-diatonic', title: 'Campo harmônico', summary: 'Os sete acordes que combinam', icon: 'ticket', patch: 'hexagon',
-      cards: [
-        { title: 'Um acorde por degrau', text: ['Monte uma tríade em cada nota da escala, usando só notas dela. Sai sempre a mesma ordem: maior, menor, menor, maior, maior, menor, diminuto.', 'Em Dó: C Dm Em F G Am B°. Em Sol: G Am Bm C D Em F♯°.', 'Por isso, olhando os acordes, dá para adivinhar o tom.'], demo: { t: 'field' } },
-      ],
+      id: 't-diatonic', icon: 'ticket', patch: 'hexagon',
+      cards: () => [{ demo: { t: 'field' } }],
       questions: {
-        degree: (r) => { const k = pick(r, KEYS); const f = harmonicField(k); const i = pick(r, [1, 2, 3, 4, 5]); return withShowcase(choice(r, `Em ${k} maior, qual acorde é o ${DEGREES[i]}?`, f[i], [f[(i + 1) % 6], f[(i + 2) % 6], f[i].endsWith('m') ? f[i].slice(0, -1) : `${f[i]}m`, f[0]], `Campo de ${k}: ${f.join(' ')}.`), chordClips([k, f[i], k])) },
-        'which-key': (r) => { const k = pick(r, ['C', 'G', 'D', 'A', 'E']); const f = harmonicField(k); const p = pick(r, [[0, 4, 5, 3], [0, 3, 4, 0], [5, 3, 0, 4], [0, 5, 3, 4]]); return withShowcase(choice(r, `Uma música usa ${p.map((i) => f[i]).filter((x, i, a) => a.indexOf(x) === i).join(', ')}. Em que tom maior ela está?`, k, ['C', 'G', 'D', 'A', 'E', 'F'].filter((x) => { const g = harmonicField(x); return !p.every((i) => g.includes(f[i])) }), `Todos moram no campo de ${k}: ${f.join(' ')}.`), chordClips(p.map((i) => f[i]), { step: 0.6 })) },
-        intruder: (r) => { const k = pick(r, KEYS.slice(0, 6)); const f = harmonicField(k); const out = pick(r, KEYS.slice(0, 6).flatMap(harmonicField).filter((x) => !f.includes(x) && !x.endsWith('°'))); return withShowcase(choice(r, `Qual acorde não pertence ao tom de ${k} maior?`, out, f.slice(0, 6), `O campo de ${k} é ${f.join(' ')}. ${out} é de fora.`), chordClips([k, f[3], out, k])) },
-        types: (r) => withShowcase({ t: 'build', question: 'Monte a ordem dos tipos de acorde no campo maior', pieces: shuffle(r, ['major', 'major', 'major', 'minor', 'minor', 'minor', 'diminuto']), answer: ['major', 'minor', 'minor', 'major', 'major', 'minor', 'diminuto'], explain: 'I, IV e V são maiores. ii, iii e vi são menores. O vii é diminuto.' }, chordClips(harmonicField('C'), { step: 0.5 })),
+        degree: (r) => { const x = texts()['t-diatonic'].questions.degree; const k = pick(r, KEYS); const f = harmonicField(k); const i = pick(r, [1, 2, 3, 4, 5]); return withShowcase(choice(r, x.ask(k, DEGREES[i]), f[i], [f[(i + 1) % 6], f[(i + 2) % 6], f[i].endsWith('m') ? f[i].slice(0, -1) : `${f[i]}m`, f[0]], x.explain(k, f.join(' '))), chordClips([k, f[i], k])) },
+        'which-key': (r) => { const x = texts()['t-diatonic'].questions['which-key']; const k = pick(r, ['C', 'G', 'D', 'A', 'E']); const f = harmonicField(k); const p = pick(r, [[0, 4, 5, 3], [0, 3, 4, 0], [5, 3, 0, 4], [0, 5, 3, 4]]); return withShowcase(choice(r, x.ask(p.map((i) => f[i]).filter((c, i, a) => a.indexOf(c) === i).join(', ')), k, ['C', 'G', 'D', 'A', 'E', 'F'].filter((other) => { const g = harmonicField(other); return !p.every((i) => g.includes(f[i])) }), x.explain(k, f.join(' '))), chordClips(p.map((i) => f[i]), { step: 0.6 })) },
+        intruder: (r) => { const x = texts()['t-diatonic'].questions.intruder; const k = pick(r, KEYS.slice(0, 6)); const f = harmonicField(k); const out = pick(r, KEYS.slice(0, 6).flatMap(harmonicField).filter((c) => !f.includes(c) && !c.endsWith('°'))); return withShowcase(choice(r, x.ask(k), out, f.slice(0, 6), x.explain(k, f.join(' '), out)), chordClips([k, f[3], out, k])) },
+        types: (r) => { const x = texts()['t-diatonic'].questions.types; return withShowcase({ t: 'build', question: x.ask, pieces: shuffle(r, [x.major, x.major, x.major, x.minor, x.minor, x.minor, x.diminished]), answer: [x.major, x.minor, x.minor, x.major, x.major, x.minor, x.diminished], explain: x.explain }, chordClips(harmonicField('C'), { step: 0.5 })) },
       },
     },
     {
-      id: 't-seventh', title: 'Acordes com sétima', summary: 'A quarta nota da pilha', icon: 'ticket', patch: 'shield',
-      cards: [
-        { title: 'Mais uma terça em cima', text: ['A tríade tem três notas, de terça em terça. Ponha mais uma terça em cima e nasce o acorde com sétima, de quatro notas.', 'São três receitas, em semitons. 4 3 4: maior e macio. 3 4 3: menor e relaxado. 4 3 3: maior e impaciente, com vontade de ir embora.'], demo: { t: 'stack', options: [{ name: 'maj7: 4 3 4', tail: 'maj7', line: 'Maior e macio.' }, { name: 'm7: 3 4 3', tail: 'm7', line: 'Menor e relaxado.' }, { name: '7: 4 3 3', tail: '7', line: 'Maior e impaciente: quer ir embora.' }] } },
-        { title: 'C7 não é Cmaj7', text: ['Na cifra, o 7 sozinho é a sétima menor, a 10 semitons da tônica. O maj7 é a sétima maior, a 11, e às vezes aparece como maj7.', 'No campo harmônico cada degrau ganha a sua: Imaj7, ii7, iii7, IVmaj7, V7, vi7 e vii7(♭5). Só o V sai maior com sétima menor. Por isso ele tem nome próprio: dominante.'], demo: { t: 'voices' }, listen: [{ name: 'Cmaj7 descansa', names: ['Cmaj7', 'F', 'Cmaj7'], clip: [[48, 60, 64, 71], [53, 60, 65, 69], [48, 60, 64, 71]], step: 0.9 }, { name: 'C7 empurra', names: ['C', 'C7', 'F'], clip: [[48, 60, 64, 67], [48, 60, 64, 70], [53, 60, 65, 69]], step: 0.9 }, { name: 'Os sete em Dó', names: ['Cmaj7', 'Dm7', 'Em7', 'Fmaj7', 'G7', 'Am7', 'Bm7♭5'], clip: ([[60, 'maj7'], [62, 'm7'], [64, 'm7'], [65, 'maj7'], [67, '7'], [69, 'm7'], [71, 'm7♭5']] as const).map(([m, x]) => blockChord(m, x)), step: 0.7, band: { beats: 2, style: 'slow', tone: 'clean' } }] },
-      ],
+      id: 't-seventh', icon: 'ticket', patch: 'shield',
+      cards: () => {
+        const x = texts()['t-seventh'].cards
+        const o = x.first.options
+        return [
+          { demo: { t: 'stack', options: [{ ...o[0], tail: 'maj7' }, { ...o[1], tail: 'm7' }, { ...o[2], tail: '7' }] } },
+          { demo: { t: 'voices' }, listen: [{ name: x.second.listen[0], names: ['Cmaj7', 'F', 'Cmaj7'], clip: [[48, 60, 64, 71], [53, 60, 65, 69], [48, 60, 64, 71]], step: 0.9 }, { name: x.second.listen[1], names: ['C', 'C7', 'F'], clip: [[48, 60, 64, 67], [48, 60, 64, 70], [53, 60, 65, 69]], step: 0.9 }, { name: x.second.listen[2], names: ['Cmaj7', 'Dm7', 'Em7', 'Fmaj7', 'G7', 'Am7', 'Bm7♭5'], clip: ([[60, 'maj7'], [62, 'm7'], [64, 'm7'], [65, 'maj7'], [67, '7'], [69, 'm7'], [71, 'm7♭5']] as const).map(([m, tail]) => blockChord(m, tail)), step: 0.7, band: { beats: 2, style: 'slow', tone: 'clean' } }] },
+        ]
+      },
       questions: {
-        build: (r) => { const k = pick(r, KEYS); const x = pick(r, ['maj7', '7', 'm7'] as const); return { t: 'keyboard', question: `Monte o acorde ${k}${x}`, target: spellChord(k, x).map(pitch), order: false, explain: `${k}${x} é ${spellChord(k, x).join(' ')}. A pilha de semitons é ${{ 'maj7': '4 3 4', '7': '4 3 3', m7: '3 4 3' }[x]}.` } },
-        stack: (r) => { const [x, answer] = pick(r, [['7', ['4', '3', '3']], ['m7', ['3', '4', '3']], ['m7♭5', ['3', '3', '4']]] as [string, string[]][]); const k = pick(r, ['C', 'D', 'G', 'A', 'E']); return withShowcase({ t: 'build', question: `Empilhe os semitons de ${k}${x}, de baixo para cima`, pieces: ['3', '3', '4'], answer, explain: `${{ '7': 'Tríade maior, 4 e 3, e mais uma terça menor', m7: 'Tríade menor, 3 e 4, e mais uma terça menor', 'm7♭5': 'Duas terças menores fazem a tríade diminuta, e por cima vai uma terça maior' }[x]}: ${answer.join(' ')}.` }, { clip: [...chordOffsets(x as ChordTail).map((d) => [rootMidi(k) + d]), chordOffsets(x as ChordTail).map((d) => rootMidi(k) + d)], step: 0.4 }) },
-        semitones: (r) => { const k = pick(r, KEYS); const x = pick(r, ['7', 'maj7'] as const); const n = chordOffsets(x)[3]; return withShowcase({ t: 'number', question: `Quantos semitons há da tônica até a sétima de ${k}${x}?`, answer: n, explain: `${x === '7' ? 'O 7 sozinho é a sétima menor' : 'O M avisa que a sétima é maior'}: ${n} semitons, de ${k} até ${spellChord(k, x)[3]}.` }, chordClips([k, k + x])) },
-        field: (r) => { const k = pick(r, KEYS); const i = int(r, 0, 5); const n = spellScale(k, 'major')[i]; const x = SEVENTHS[i]; return withShowcase(choice(r, `Em ${k} maior, qual acorde com sétima nasce no grau ${DEGREES[i]}?`, n + x, SEVENTHS.map((y) => n + y), `Só com notas de ${k} maior: ${spellChord(n, x).join(' ')}. É ${n}${x}.`), chordClips([k, n + x])) },
-        listen: (r) => { const x = pick(r, ['maj7', '7', 'm7'] as const); const names = { 'maj7': 'Maior com sétima maior (maj7)', '7': 'Dominante (7)', m7: 'Menor com sétima (m7)' }; return choice(r, 'Que acorde com sétima é este?', names[x], Object.values(names), { 'maj7': 'Aberto e macio, quase sonhando.', '7': 'Maior, mas inquieto: pede o próximo acorde.', m7: 'A terça é menor, e a sétima deixa mais leve que o menor puro.' }[x], [blockChord(int(r, 53, 62), x)]) },
+        build: (r) => { const x = texts()['t-seventh'].questions.build; const k = pick(r, KEYS); const tail = pick(r, ['maj7', '7', 'm7'] as const); const c = say.chord(k + tail); return { t: 'keyboard', question: x.ask(c), target: spellChord(k, tail).map(pitch), order: false, explain: x.explain(c, spellChord(k, tail).join(' '), { maj7: '4 3 4', '7': '4 3 3', m7: '3 4 3' }[tail]) } },
+        stack: (r) => { const x = texts()['t-seventh'].questions.stack; const [tail, answer] = pick(r, [['7', ['4', '3', '3']], ['m7', ['3', '4', '3']], ['m7♭5', ['3', '3', '4']]] as ['7' | 'm7' | 'm7♭5', string[]][]); const k = pick(r, ['C', 'D', 'G', 'A', 'E']); return withShowcase({ t: 'build', question: x.ask(say.chord(k + tail)), pieces: ['3', '3', '4'], answer, explain: x.explain[tail](answer.join(' ')) }, { clip: [...chordOffsets(tail).map((d) => [rootMidi(k) + d]), chordOffsets(tail).map((d) => rootMidi(k) + d)], step: 0.4 }) },
+        semitones: (r) => { const x = texts()['t-seventh'].questions.semitones; const k = pick(r, KEYS); const tail = pick(r, ['7', 'maj7'] as const); const n = chordOffsets(tail)[3]; return withShowcase({ t: 'number', question: x.ask(say.chord(k + tail)), answer: n, explain: x.explain[tail](n, k, spellChord(k, tail)[3]) }, chordClips([k, k + tail])) },
+        field: (r) => { const x = texts()['t-seventh'].questions.field; const k = pick(r, KEYS); const i = int(r, 0, 5); const n = spellScale(k, 'major')[i]; const tail = SEVENTHS[i]; return withShowcase(choice(r, x.ask(k, DEGREES[i]), say.chord(n + tail), SEVENTHS.map((y) => say.chord(n + y)), x.explain(k, spellChord(n, tail).join(' '), say.chord(n + tail))), chordClips([k, n + tail])) },
+        listen: (r) => { const x = texts()['t-seventh'].questions.listen; const tail = pick(r, ['maj7', '7', 'm7'] as const); return choice(r, x.ask, x.options[tail], (['7', 'maj7', 'm7'] as const).map((y) => x.options[y]), x.explain[tail], [blockChord(int(r, 53, 62), tail)]) },
       },
     },
     {
-      id: 't-inversions', title: 'Inversões e baixo trocado', summary: 'O que quer dizer C/E', icon: 'rust', patch: 'circle',
-      cards: [
-        { title: 'As mesmas notas, outra ordem', text: ['Dó maior é C E G. Ponha o Mi embaixo e continua Dó maior, com outra cara: E G C. Isso é uma inversão.', 'Tônica embaixo é a posição fundamental. Terça embaixo é a 1ª inversão. Quinta embaixo é a 2ª. No relógio o triângulo nem se mexe.'], demo: { t: 'inversion' } },
-        { title: 'A barra da cifra', text: ['C/E se lê Dó com baixo em Mi. Antes da barra vem o acorde, depois dela a nota mais grave.', 'Serve para o baixo andar de degrau em degrau. Em C, G/B, Am ele desce Dó, Si, Lá, como quem desce uma escada, em vez de pular.'], demo: { t: 'voices', bass: true }, listen: [{ name: 'C G Am: o baixo pula', names: ['C', 'G', 'Am'], clip: [[48, 60, 64, 67], [43, 59, 62, 67], [45, 60, 64, 69]], step: 0.8 }, { name: 'C G/B Am: o baixo desce', names: ['C', 'G/B', 'Am'], clip: [[48, 60, 64, 67], [47, 59, 62, 67], [45, 60, 64, 69]], step: 0.8 }] },
-      ],
+      id: 't-inversions', icon: 'rust', patch: 'circle',
+      cards: () => {
+        const x = texts()['t-inversions'].cards
+        return [
+          { demo: { t: 'inversion' } },
+          { demo: { t: 'voices', bass: true }, listen: [{ name: x.second.listen[0], names: ['C', 'G', 'Am'], clip: [[48, 60, 64, 67], [43, 59, 62, 67], [45, 60, 64, 69]], step: 0.8 }, { name: x.second.listen[1], names: ['C', 'G/B', 'Am'], clip: [[48, 60, 64, 67], [47, 59, 62, 67], [45, 60, 64, 69]], step: 0.8 }] },
+        ]
+      },
       questions: {
-        role: (r) => { const k = pick(r, KEYS); const c = spellChord(k, ''); const i = pick(r, [1, 2]); return withShowcase(choice(r, `Em ${k}/${c[i]}, o baixo toca qual parte do acorde?`, ['A tônica', 'A terça', 'A quinta'][i], ['A tônica', 'A terça', 'A quinta', 'Uma nota de fora'], `${k} maior é ${c.join(' ')}: tônica, terça e quinta. O ${c[i]} é a ${['', 'terça', 'fifth-symphony'][i]}, então é a ${i}ª inversão.`), chordClips([k, `${k}/${c[i]}`])) },
-        symbol: (r) => { const k = pick(r, KEYS); const c = spellChord(k, ''); const i = pick(r, [1, 2]); return withShowcase(choice(r, `Como se escreve ${k} maior na ${i}ª inversão?`, `${k}/${c[i]}`, [`${k}/${c[3 - i]}`, `${c[i]}/${k}`, `${c[3 - i]}/${k}`], `Na ${i}ª inversão a ${['', 'terça', 'fifth-symphony'][i]} vai para o baixo. O acorde fica antes da barra: ${k}/${c[i]}.`), chordClips([k, `${k}/${c[i]}`])) },
-        play: (r) => { const k = pick(r, KEYS); const c = spellChord(k, ''); const i = pick(r, [1, 2]); const s = [...c.slice(i), ...c.slice(0, i)]; return { t: 'keyboard', question: `Toque ${k}/${c[i]} do grave para o agudo, sem pular nota do acorde`, target: s.map(pitch), order: true, explain: `Começa no baixo e segue o ciclo ${c.join(' ')}: ${s.join(' ')}.` } },
-        'bass-line': (r) => { const s = spellScale(pick(r, ['C', 'G', 'D', 'F', 'A']), 'major'); const bass = [s[0], s[6], s[5], s[4]]; return withShowcase({ t: 'build', question: `Que linha o baixo faz em ${s[0]}, ${s[4]}/${s[6]}, ${s[5]}m, ${s[0]}/${s[4]}?`, pieces: shuffle(r, bass), answer: bass, explain: `Sem barra, o baixo é a tônica. Com barra, é a nota depois dela: ${bass.join(' ')}, uma escada descendo.` }, chordClips([s[0], `${s[4]}/${s[6]}`, `${s[5]}m`, `${s[0]}/${s[4]}`])) },
-        listen: (r) => { const m = int(r, 57, 63); const moves = r() < 0.5; const upper = blockChord(m); return choice(r, 'O acorde é o mesmo nas duas vezes. E o baixo, mudou?', moves ? 'Mudou' : 'Ficou igual', ['Mudou', 'Ficou igual'], moves ? 'Na segunda vez a terça foi para o baixo: é a 1ª inversão.' : 'A tônica ficou embaixo nas duas vezes.', [[m - 12, ...upper], [moves ? m - 8 : m - 12, ...upper]], 0.9) },
+        role: (r) => { const x = texts()['t-inversions'].questions.role; const k = pick(r, KEYS); const c = spellChord(k, ''); const i = pick(r, [1, 2] as const); return withShowcase(choice(r, x.ask(`${k}/${c[i]}`), [x.root, x.third, x.fifth][i], [x.root, x.third, x.fifth, x.outside], x.explain(k, c.join(' '), c[i], i)), chordClips([k, `${k}/${c[i]}`])) },
+        symbol: (r) => { const x = texts()['t-inversions'].questions.symbol; const k = pick(r, KEYS); const c = spellChord(k, ''); const i = pick(r, [1, 2] as const); return withShowcase(choice(r, x.ask(k, i), `${k}/${c[i]}`, [`${k}/${c[3 - i]}`, `${c[i]}/${k}`, `${c[3 - i]}/${k}`], x.explain(i, `${k}/${c[i]}`)), chordClips([k, `${k}/${c[i]}`])) },
+        play: (r) => { const x = texts()['t-inversions'].questions.play; const k = pick(r, KEYS); const c = spellChord(k, ''); const i = pick(r, [1, 2]); const s = [...c.slice(i), ...c.slice(0, i)]; return { t: 'keyboard', question: x.ask(`${k}/${c[i]}`), target: s.map(pitch), order: true, explain: x.explain(c.join(' '), s.join(' ')) } },
+        'bass-line': (r) => { const x = texts()['t-inversions'].questions['bass-line']; const s = spellScale(pick(r, ['C', 'G', 'D', 'F', 'A']), 'major'); const bass = [s[0], s[6], s[5], s[4]]; const chords = [s[0], `${s[4]}/${s[6]}`, `${s[5]}m`, `${s[0]}/${s[4]}`]; return withShowcase({ t: 'build', question: x.ask(chords.join(', ')), pieces: shuffle(r, bass), answer: bass, explain: x.explain(bass.join(' ')) }, chordClips(chords)) },
+        listen: (r) => { const x = texts()['t-inversions'].questions.listen; const m = int(r, 57, 63); const moves = r() < 0.5; const upper = blockChord(m); return choice(r, x.ask, moves ? x.moved : x.same, [x.moved, x.same], moves ? x.explainMoved : x.explainSame, [[m - 12, ...upper], [moves ? m - 8 : m - 12, ...upper]], 0.9) },
       },
     },
   ],

@@ -5,13 +5,13 @@ import { snapshot } from './detect'
 import { slip, type Slip } from './slip'
 
 type Frame = { samples: Float32Array; rate: number; onset: boolean; at: number }
-/** `valeu`: o acorde pedido soou de verdade, mesmo com uma corda falhando. */
-export type Column = { right: true; slip: Slip | null; counted: boolean } | { right: false; heardAs: string }
+/** `counted`: the chord asked for really sounded, even with a string failing. */
+export type HeardStrum = { right: true; slip: Slip | null; counted: boolean } | { right: false; heardAs: string }
 
 const tonesOf = (name: string) => chordTones(parseChordName(name)!)
 const isIncomplete = (heardAs: string, wanted: string) => tonesOf(heardAs).every((t) => tonesOf(wanted).includes(t))
 
-/** Ouve um acorde por batida: primeiro se é o pedido, depois qual corda falhou. */
+/** Listens to one chord per strum: first whether it is the one asked for, then which string failed. */
 export class StrumEar {
   private ear = new ChordEar()
   private before: Float32Array | null = null
@@ -24,7 +24,7 @@ export class StrumEar {
     this.right = false
   }
 
-  hear(f: Frame, name: string, notes: Pick<Note, 'string' | 'fret'>[], others: string[]): Column | null {
+  hear(f: Frame, name: string, notes: Pick<Note, 'string' | 'fret'>[], others: string[]): HeardStrum | null {
     if (f.onset) {
       this.before = snapshot(f.samples.subarray(0, f.samples.length - Math.round(f.rate * 0.028)))
       this.struckAt = f.at
@@ -32,10 +32,11 @@ export class StrumEar {
     }
     const r = this.ear.feed(f, name, others)
     if (r?.ok) this.right = this.whole = true
-    // Faltando uma corda o Em vira E5: não é outro acorde, é este incompleto. Dizer qual corda falhou ajuda mais.
+    // With a string missing, Em turns into E5: it is not another chord, it is this one, incomplete. Telling which
+    // string failed helps more.
     else if (r && isIncomplete(r.name, name)) this.right = true
     else if (r) return { right: false, heardAs: r.name }
-    // Só depois que a janela tem apenas o som desta batida dá para olhar corda por corda.
+    // Only once the window holds nothing but the sound of this strum can each string be looked at.
     if (!this.right || !this.before || f.at - this.struckAt < f.samples.length / f.rate + 0.015) return null
     this.right = false
     const d = slip(notes, this.before, snapshot(f.samples), f.rate)

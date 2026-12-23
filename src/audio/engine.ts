@@ -6,7 +6,7 @@ import { amp } from './amp'
 const NORMAL: Volumes = { recording: 1, guide: 1, drums: 1, click: 1 }
 type Voice = { src: AudioBufferSourceNode; gain: GainNode }
 
-/** Corda dedilhada por Karplus-Strong. Gerada uma vez por nota e guardada. */
+/** A string plucked with Karplus-Strong. Made once per note and kept. */
 export function pluckSamples(midi: number, rate: number, seconds = 3.6): Float32Array<ArrayBuffer> {
   const freq = midiToFreq(midi)
   const n = Math.floor(rate * seconds)
@@ -15,11 +15,11 @@ export function pluckSamples(midi: number, rate: number, seconds = 3.6): Float32
   const len = Math.floor(period - 0.5)
   const frac = period - 0.5 - len
   const line = new Float32Array(len + 1)
-  // Ruído com semente fixa: a mesma nota soa sempre igual.
+  // Noise with a fixed seed: the same note always sounds the same.
   let seed = midi * 7919 + 17
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1
   for (let i = 0; i <= len; i++) line[i] = rnd()
-  // Suaviza o ataque nas graves e simula a palheta perto da ponte.
+  // Softens the attack on the low ones and mimics picking near the bridge.
   const smooth = midi < 52 ? 3 : midi < 60 ? 2 : 1
   for (let k = 0; k < smooth; k++) for (let i = len; i > 0; i--) line[i] = (line[i] + line[i - 1]) / 2
   const pick = Math.max(1, Math.floor(len * 0.16))
@@ -52,7 +52,7 @@ class AudioEngine {
   private recordingOut!: GainNode
   private recordingSources: AudioBufferSourceNode[] = []
   private clickOut!: GainNode
-  /** Quanto a banda do app e a gravação tocam antes do volume que a pessoa escolheu. */
+  /** How loud the app's band and the recording play before the volume the person chose. */
   private bandLevel = 0.75
   private ducked = false
   private volumes = NORMAL
@@ -61,11 +61,14 @@ class AudioEngine {
   private buffers = new Map<number, AudioBuffer>()
   private voices: (Voice | null)[] = [null, null, null, null, null, null]
   private clipOut: GainNode | null = null
-  /** Pede ao navegador o menor atraso possível, para quem ouve a própria guitarra por aqui. Só vale antes do primeiro som. */
+  /**
+   * Asks the browser for the lowest delay it can give, for those who hear their own guitar through here. Only takes
+   * effect before the first sound.
+   */
   live = false
   tone: Tone = 'crunch'
 
-  /** Precisa ser chamado dentro de um toque ou clique (regra dos navegadores). */
+  /** Has to be called inside a tap or a click (a browser rule). */
   start(): AudioContext {
     if (!this.ctx) this.build()
     if (this.ctx!.state !== 'running') void this.ctx!.resume()
@@ -76,7 +79,7 @@ class AudioEngine {
     return this.ctx?.currentTime ?? 0
   }
 
-  /** Tempo entre agendar um som e ele sair no alto-falante, em segundos. */
+  /** Time between scheduling a sound and it coming out of the speaker, in seconds. */
   get latency() {
     return Math.min(0.35, this.ctx?.outputLatency || this.ctx?.baseLatency || 0)
   }
@@ -98,7 +101,7 @@ class AudioEngine {
     this.recordingOut.connect(this.master)
     this.applyVolumes()
 
-    // Um pouco de sala.
+    // A bit of room.
     const ir = ctx.createBuffer(2, ctx.sampleRate * 1.1, ctx.sampleRate)
     for (let ch = 0; ch < 2; ch++) {
       const d = ir.getChannelData(ch)
@@ -177,7 +180,7 @@ class AudioEngine {
     list.forEach((n, i) => this.pluck(n.string, n.fret, { ...o, at: at + i * (o.spread ?? 0.011), vel }))
   }
 
-  /** Piano elétrico simples, para teoria: som neutro, sem cara de guitarra. */
+  /** A simple electric piano, for theory: a neutral sound that does not feel like a guitar. */
   key(midi: number, o: { at?: number; dur?: number; vel?: number; output?: AudioNode } = {}) {
     const ctx = this.start()
     const at = Math.max(o.at ?? 0, ctx.currentTime)
@@ -199,7 +202,7 @@ class AudioEngine {
     })
   }
 
-  /** Toca grupos de notas em sequência, no lugar do trecho anterior, e devolve a duração em segundos. */
+  /** Plays groups of notes in sequence, in place of the previous clip, and returns the length in seconds. */
   clip(groups: number[][], step = 0.42): number {
     const ctx = this.start()
     this.stopClip()
@@ -210,7 +213,7 @@ class AudioEngine {
     return groups.length * step + 1
   }
 
-  /** Cala o trecho que estiver tocando, inclusive as notas que ainda não soaram. */
+  /** Silences the clip that is playing, including the notes that have not sounded yet. */
   stopClip() {
     const previous = this.clipOut
     if (!this.ctx || !previous) return
@@ -229,8 +232,8 @@ class AudioEngine {
   }
 
   /**
-   * Os volumes de quem está tocando uma música; sem nada, tudo volta ao normal. A guia sai pelo mesmo caminho das notas
-   * das lições e do afinador, que não podem sumir porque alguém calou a guia.
+   * The volumes of whoever is playing a song; with nothing, everything goes back to normal. The guide comes out through
+   * the same path as the notes of the lessons and the tuner, which cannot disappear because someone silenced the guide.
    */
   mix(v: Volumes = NORMAL) {
     this.volumes = v
@@ -238,12 +241,12 @@ class AudioEngine {
   }
   private applyVolumes() {
     if (!this.ctx) return
-    const { recording: playRecording, guide, drums, click } = this.volumes
+    const { recording, guide, drums, click } = this.volumes
     const put = (node: GainNode, v: number) => node.gain.setTargetAtTime(v, this.ctx!.currentTime, 0.02)
     put(this.guitarOut, guide)
     put(this.drumOut, this.bandLevel * drums)
     put(this.clickOut, click)
-    put(this.recordingOut, 0.8 * (this.ducked ? 0.35 : 1) * playRecording)
+    put(this.recordingOut, 0.8 * (this.ducked ? 0.35 : 1) * recording)
   }
   setDrumVolume(v: number) {
     this.bandLevel = v
@@ -251,16 +254,16 @@ class AudioEngine {
   }
 
   /**
-   * Toca um pedaço da gravação. `de` e `dura` são segundos do buffer; `ritmo` é a taxa de leitura.
-   * O que cairia antes de agora, ou antes do começo do arquivo, é pulado sem atrasar o resto.
+   * Plays a piece of the recording. `from` and `duration` are seconds of the buffer; `rate` is the reading rate.
+   * Whatever would fall before now, or before the start of the file, is skipped without delaying the rest.
    */
-  playRecording(buffer: AudioBuffer, at: number, from: number, duration: number, rhythm = 1) {
+  playRecording(buffer: AudioBuffer, at: number, from: number, duration: number, rate = 1) {
     const ctx = this.start()
-    const missing = Math.max(0, -from, (ctx.currentTime - at) * rhythm)
+    const missing = Math.max(0, -from, (ctx.currentTime - at) * rate)
     if (missing >= duration || from + missing >= buffer.duration) return
-    const src = new AudioBufferSourceNode(ctx, { buffer, playbackRate: rhythm })
+    const src = new AudioBufferSourceNode(ctx, { buffer, playbackRate: rate })
     src.connect(this.recordingOut)
-    src.start(at + missing / rhythm, from + missing, duration - missing)
+    src.start(at + missing / rate, from + missing, duration - missing)
     this.recordingSources.push(src)
     src.onended = () => {
       src.disconnect()
@@ -271,7 +274,7 @@ class AudioEngine {
     for (const s of this.recordingSources) s.stop()
     this.recordingSources = []
   }
-  /** No microfone aberto a gravação baixa, para o app não avaliar a banda no lugar da pessoa. */
+  /** With an open microphone the recording goes down, so the app does not judge the band instead of the person. */
   duckRecording(yes: boolean) {
     this.ducked = yes
     this.applyVolumes()
@@ -325,7 +328,7 @@ class AudioEngine {
     this.hiss(at, 'highpass', 7500, 0.2 * v, 0.045)
   }
 
-  /** Bateria em passos de 1/4 de tempo. `step` conta dentro do compasso. */
+  /** Drums in steps of 1/4 of a beat. `step` counts within the bar. */
   drum(style: Drums, step: number, at: number) {
     this.start()
     if (style === 'none') return
@@ -352,7 +355,7 @@ class AudioEngine {
     }
   }
 
-  /** Sinal curto de acerto, conquista ou lição concluída. */
+  /** A short signal for a hit, an achievement or a finished lesson. */
   jingle(kind: 'hit' | 'victory') {
     const ctx = this.start()
     const t = ctx.currentTime + 0.02

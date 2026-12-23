@@ -33,7 +33,7 @@ The tape is too clean: no mains hum, no hand noise, no string that starts out of
 
 - Start the file with `// @vitest-environment happy-dom`.
 - There is no Web Audio in happy-dom: replace `src/audio/engine` with `vi.mock`. For the input, use `tests/device.ts`: a fake sound card that connects, plays and loses its cable, underneath the real `Mic`. There is an example in `cable-unplugged.test.tsx`.
-- `tests/setup.ts` puts the app in Portuguese, the language the screen tests were written in. Use `setLanguage` in a test that needs another one.
+- `tests/setup.ts` puts the app in English. Use `setLanguage` in a test that needs another language.
 - Look for the text the person reads, not for a CSS class.
 - Reset the progress with `useStore.getState().restore({ ...EMPTY, started: true })`.
 

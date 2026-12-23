@@ -1,4 +1,5 @@
 import type { Card } from '../../data/theory'
+import { t } from '../../i18n'
 import { mod12 } from '../../music/scales'
 import { VibratingString } from '../VibratingString'
 import { Piano } from '../Piano'
@@ -17,16 +18,16 @@ function Keyboard({ c, id }: P) {
   const { playing } = useSnippet(id, c.listen ?? [])
   const d = c.demo
   if (d.t !== 'piano') return null
-  return <Piano marks={toMarks(d.notes)} labels={d.labels && Object.fromEntries(d.notes.map((p, i) => [mod12(p), d.labels![i]]))} lit={playing?.notes} onSound={playNote} label="Notas em destaque no teclado" />
+  return <Piano marks={toMarks(d.notes)} labels={d.labels && Object.fromEntries(d.notes.map((p, i) => [mod12(p), d.labels![i]]))} lit={playing?.notes} onSound={playNote} label={t.theoryUi.keyboard.marked} />
 }
 function MelodyDemo({ c, id }: P) {
   const { snippet, playing } = useSnippet(id, c.listen!)
-  return <Melody key={snippet.name} clip={snippet.clip} i={playing?.i ?? -1} names={snippet.names} label={`Desenho de ${snippet.name}`} />
+  return <Melody key={snippet.name} clip={snippet.clip} i={playing?.i ?? -1} names={snippet.names} label={t.theoryUi.melody(snippet.name)} />
 }
 
-/** Demonstrações em que o timbre não muda nada: o som já é parte da explicação. */
+/** Demos where the tone changes nothing: the sound is already part of the explanation. */
 const NO_TONE = new Set(['distortion', 'pulses', 'values', 'dot', 'tempo', 'claps', 'time-signature', 'improv', 'transpose'])
-/** O lado vivo do cartão: o desenho, os trechos para ouvir e o timbre. */
+/** The live side of the card: the drawing, the snippets to listen to and the tone. */
 export function DemoStage({ c, id }: P) {
   const { demo: d } = c
   const snippets = c.listen ?? []

@@ -1,4 +1,4 @@
-/* Treino */
+/* Practice */
 .setlist { display: grid; }
 .setlist a { display: flex; align-items: center; gap: 1.1rem; padding: 0.6rem 0.4rem; text-decoration: none; border-bottom: 2px dashed var(--jeans-3); }
 .setlist a:hover strong { color: var(--sulfur); }
@@ -19,7 +19,7 @@
 .pair-pick { display: flex; gap: 1rem; }
 .pair-pick label { display: grid; gap: 0.3rem; width: 8rem; }
 
-/* Pontos fracos */
+/* Weak spots */
 .weak { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 0.6rem 1.4rem; }
 .weak a { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.1rem 1rem; padding: 0.7rem 0; border-bottom: 2px dashed var(--jeans-3); text-decoration: none; }
 .weak a:hover strong { color: var(--sulfur); }

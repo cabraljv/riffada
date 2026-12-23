@@ -1,8 +1,9 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { t } from '../i18n'
 import { Glyph } from './Glyph'
 import { useLatest } from './hooks'
 
-/** Janela modal: sobe de baixo no celular, fica no centro no computador. */
+/** Modal window: it comes up from the bottom on a phone and sits in the center on a computer. */
 export function Sheet({ children, onClose, label }: { children: ReactNode; onClose: () => void; label: string }) {
   const ref = useRef<HTMLDialogElement>(null)
   const close = useLatest(onClose)
@@ -16,7 +17,7 @@ export function Sheet({ children, onClose, label }: { children: ReactNode; onClo
   return (
     <dialog ref={ref} className="sheet" aria-label={label} onClick={(e) => e.target === e.currentTarget && ref.current?.close()}>
       <div className="sheet-body">
-        <button className="round sheet-close" onClick={() => ref.current?.close()} aria-label="Fechar"><Glyph name="close" /></button>
+        <button className="round sheet-close" onClick={() => ref.current?.close()} aria-label={t.common.close}><Glyph name="close" /></button>
         {children}
       </div>
     </dialog>

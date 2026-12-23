@@ -1,9 +1,11 @@
 import type { MonitorSettings, AmpTone, Tone } from '../types/sound'
+import type { MicProblem } from './mic'
 import { BEFORE_AMP, chain, activePedals, DIRTY, type Chain } from './pedals'
 
 /**
- * Cala o chiado entre as notas e nivela a entrada, porque cada pedaleira manda um volume e a distorção
- * depende dele. Com `nivela` em 0 o som passa intocado. Roda na thread de áudio, sem guardar som: não acrescenta atraso.
+ * Silences the hiss between notes and levels the input, because each multi-effects unit sends its own volume and the
+ * distortion depends on it. With `leveling` at 0 the sound goes through untouched. It runs on the audio thread without
+ * holding any sound back: it adds no delay.
  */
 export const GATE = `registerProcessor('gate', class extends AudioWorkletProcessor {
   static get parameterDescriptors() {
@@ -47,10 +49,10 @@ export const GATE = `registerProcessor('gate', class extends AudioWorkletProcess
   }
 })`
 
-/** Com muita distorção o chiado cresce junto: a porta fecha mais cedo. */
+/** With a lot of distortion the hiss grows along: the gate closes earlier. */
 const THRESHOLD: Record<Tone, number> = { clean: 0.003, crunch: 0.004, metal: 0.007 }
 
-/** O som da própria guitarra, de volta para o fone de quem toca. */
+/** The sound of the player's own guitar, back into their headphones. */
 class Monitor {
   private ctx: AudioContext | null = null
   private gate: AudioWorkletNode | null = null
@@ -59,17 +61,17 @@ class Monitor {
   private channel: { key: string; sound: Chain; mix: GainNode } | null = null
   private songTone: Tone = 'crunch'
   private settings: MonitorSettings = { on: false, tone: 'auto', volume: 0.8 }
-  /** Por que a guitarra não está saindo, para mostrar nos ajustes. */
-  error = ''
-  /** Atraso que a entrada diz ter, em segundos. */
+  /** Why the guitar is not coming out, to show in the settings. */
+  error: MicProblem | null = null
+  /** Delay the input claims to have, in seconds. */
   private inputDelay = 0
 
-  /** Qual timbre está valendo agora. */
+  /** Which tone applies right now. */
   get tone() {
     return this.settings.tone === 'auto' ? this.songTone : this.settings.tone
   }
 
-  /** Atraso aproximado da corda até o fone, em ms. null enquanto não há som passando. */
+  /** Approximate delay from the string to the headphones, in ms. null while no sound is going through. */
   get delay() {
     return this.ctx && this.gate ? Math.round((this.inputDelay + this.ctx.baseLatency + (this.ctx.outputLatency || 0)) * 1000) : null
   }
@@ -78,13 +80,13 @@ class Monitor {
     this.settings = a
     this.apply()
   }
-  /** A música aberta pede este som. */
+  /** The open song asks for this sound. */
   play(tone: Tone) {
     this.songTone = tone
     this.apply()
   }
 
-  /** Chamado pela entrada de áudio quando abre, com o módulo da porta já carregado. */
+  /** Called by the audio input when it opens, with the gate module already loaded. */
   connect(ctx: AudioContext, source: AudioNode, latency = 0) {
     this.release()
     this.ctx = ctx
@@ -98,7 +100,7 @@ class Monitor {
     this.ctx = this.source = this.output = null
   }
 
-  /** Desmonta o caminho do som. O processador só morre quando avisado. */
+  /** Takes the sound path apart. The processor only dies when told to. */
   private mute() {
     if (this.gate) this.source?.disconnect(this.gate)
     this.gate?.port.postMessage('end')
@@ -116,7 +118,8 @@ class Monitor {
       this.gate = new AudioWorkletNode(ctx, 'gate', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] })
       source.connect(this.gate)
     }
-    // Direto na saída: o limitador do resto do app olha o som antes de soltar, e isso atrasaria a guitarra.
+    // Straight to the output: the limiter of the rest of the app looks at the sound before letting it go, and that
+    // would delay the guitar.
     this.output ??= new GainNode(ctx, { gain: 0 })
     this.output.connect(ctx.destination)
     this.output.gain.setTargetAtTime(this.settings.volume, ctx.currentTime, 0.02)
@@ -127,14 +130,14 @@ class Monitor {
     const pedals = this.settings.pedals ?? {}
     const used = activePedals(pedals)
     const key = [tone, ...used].join()
-    // Os mesmos pedais: só giraram um botão, e remontar tudo cortaria o som.
+    // The same pedals: only a knob was turned, and rebuilding everything would cut the sound.
     if (this.channel?.key === key) return this.channel.sound.adjust(pedals)
     const previous = this.channel
     const mix = new GainNode(ctx, { gain: 0 })
     mix.connect(this.output!)
     const sound = chain(ctx, tone, pedals, mix)
     gate.connect(sound.input)
-    // Os pedais de antes do amplificador também dependem do volume que chega.
+    // The pedals before the amp also depend on the volume that arrives.
     const untouched = tone === 'direct' && !used.some((p) => BEFORE_AMP.includes(p))
     gate.parameters.get('leveling')!.value = untouched ? 0 : 1
     const clean = tone === 'direct' ? 'clean' : tone
@@ -142,12 +145,12 @@ class Monitor {
     mix.gain.setTargetAtTime(tone === 'direct' ? 0.7 : 1, ctx.currentTime, 0.01)
     this.channel = { key, sound, mix }
     if (!previous) return
-    // Some devagar para não estalar; depois a porta deixa de alimentar o canal velho.
+    // Fades out slowly so it does not pop; then the gate stops feeding the old channel.
     previous.mix.gain.setTargetAtTime(0, ctx.currentTime, 0.01)
     setTimeout(() => {
       previous.mix.disconnect()
       previous.sound.stop()
-      // Se nesse meio tempo o som foi desligado, a porta já soltou tudo.
+      // If the sound was turned off in the meantime, the gate already let go of everything.
       if (this.gate === gate) gate.disconnect(previous.sound.input)
     }, 120)
   }

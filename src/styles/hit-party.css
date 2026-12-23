@@ -1,4 +1,4 @@
-/* Acertou na guitarra: clarão na borda, raios e o nome do acorde, por cima do braço. */
+/* A hit on the guitar: a flash on the edge, rays and the name of the chord, over the neck. */
 .hit-party { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; pointer-events: none; border-radius: inherit; overflow: hidden; animation: hp-fade 1.1s ease-in both; }
 .hit-party-glow { position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 5px var(--green), inset 0 0 6rem rgb(44 197 165 / 0.75); animation: hp-glow 0.9s ease-out both; }
 .hit-party:not(.full) .hit-party-glow { box-shadow: inset 0 0 0 3px var(--green), inset 0 0 2.5rem rgb(44 197 165 / 0.4); }
@@ -11,10 +11,10 @@
 @keyframes hp-glow { 0% { opacity: 0; } 12% { opacity: 1; } to { opacity: 0; } }
 @keyframes hp-rays { from { transform: scale(0.35); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
 @keyframes hp-pop { from { transform: scale(1.9) rotate(-5deg); opacity: 0; } }
-/* Sem movimento, o aviso fica parado o mesmo tempo e some de uma vez. */
+/* With reduced motion, the notice stays still for the same time and disappears at once. */
 @media (prefers-reduced-motion: reduce) { .hit-party { animation: hp-fade 1.1s step-end both !important; } .hit-party-rays { display: none; } }
 
-/* Qual dedo vai onde: mesma cor e número da bolinha na guitarra. */
+/* Which finger goes where: same color and number as the dot on the guitar. */
 .finger-list { display: flex; flex-wrap: wrap; gap: 0.6rem 1.4rem; }
 .finger-list li { display: flex; align-items: center; gap: 0.7rem; }
 .finger-list i { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; display: grid; place-items: center; font: 800 1.35rem/1 var(--text-font); color: var(--ink); }
@@ -27,8 +27,8 @@
   .stage-view .finger-list i { width: 1.6rem; height: 1.6rem; font-size: 1rem; }
   .stage-view .finger-list strong { display: none; }
 }
-/* Um acorde pode ter cinco linhas de dedos: o público encolhe para as duas coisas caberem na mesma coluna.
-   A pista horizontal tem o próprio arranjo, em pista.css. */
+/* A chord can have five lines of fingers: the crowd shrinks so both fit in the same column. The horizontal highway
+   has its own layout, in highway.css. */
 @media (min-width: 900px) {
   .stage-view:not(.horizontal-mode) .finger-list { top: 33.5%; gap: 0.45rem; padding: 0.6rem 1rem; }
   .stage-view:not(.horizontal-mode) .finger-list i { width: 2.1rem; height: 2.1rem; font-size: 1.15rem; }

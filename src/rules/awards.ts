@@ -1,12 +1,12 @@
 import { LESSONS } from '../data/curriculum'
-import { GUITARS, rankFor, TROPHIES, type Trophy } from '../data/rewards'
+import { GUITARS, rankFor, TROPHIES, type GuitarId, type Trophy } from '../data/rewards'
 import { THEORY } from '../data/theory'
 import type { Save } from '../types/save'
 import { streak, totalSeconds } from './days'
 
-export type Award = { type: 'trophy'; trophy: Trophy } | { type: 'level'; name: string } | { type: 'guitar'; name: string } | { type: 'goal'; fans: number }
+export type Award = { type: 'trophy'; trophy: Trophy } | { type: 'level'; level: number } | { type: 'guitar'; guitar: GuitarId } | { type: 'goal'; fans: number }
 
-/** Quais troféus o progresso já merece. A chave é o `id` em data/rewards.ts. */
+/** Which trophies the progress already deserves. The key is the `id` in data/rewards.ts. */
 export function earnedTrophies(s: Save, now: number): Record<string, boolean> {
   const days = streak(s.days, now)
   const chords = Object.keys(s.chords).length
@@ -26,13 +26,13 @@ export function earnedTrophies(s: Save, now: number): Record<string, boolean> {
   }
 }
 
-/** Soma fãs e confere troféus, nível e guitarras novas. Troféu ganho não se perde nem muda de data. */
+/** Adds fans and checks trophies, level and new guitars. A trophy once won is never lost and keeps its date. */
 export function grantAwards(s: Save, fans: number, now: number): { changes: Pick<Save, 'fans' | 'trophies'>; awards: Award[] } {
   const total = s.fans + fans
   const awards: Award[] = []
   const level = rankFor(total)
-  if (level.level > rankFor(s.fans).level) awards.push({ type: 'level', name: level.name })
-  for (const g of GUITARS) if (g.fans > s.fans && g.fans <= total) awards.push({ type: 'guitar', name: g.name })
+  if (level.level > rankFor(s.fans).level) awards.push({ type: 'level', level: level.level })
+  for (const g of GUITARS) if (g.fans > s.fans && g.fans <= total) awards.push({ type: 'guitar', guitar: g.id })
   const has = earnedTrophies(s, now)
   const trophies = { ...s.trophies }
   for (const t of TROPHIES) {

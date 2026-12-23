@@ -1,4 +1,4 @@
-/** Aviso leve para o que muda a cada quadro, sem passar pelo React. Quem chega depois recebe o último valor. */
+/** A light notice for what changes on every frame, without going through React. Whoever arrives later gets the last value. */
 export class Signal<T extends unknown[]> {
   private subs = new Set<(...a: T) => void>()
   last: T | null = null

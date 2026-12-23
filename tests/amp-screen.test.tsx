@@ -11,14 +11,14 @@ import { Amp, AmpButton } from '../src/ui/Amp'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 let root: Root
 let box: HTMLElement
-/** Como estava guardado antes de os pedais existirem. */
-const OLD_ADDRESS: MonitorSettings = { on: true, tone: 'crunch', volume: 0.8 }
+/** How it was saved before the pedals existed. */
+const BEFORE_PEDALS: MonitorSettings = { on: true, tone: 'crunch', volume: 0.8 }
 const button = (text: string) => [...box.querySelectorAll('button')].find((b) => b.textContent!.startsWith(text))!
 const click = (text: string) => act(() => button(text).click())
 const monitor = () => useStore.getState().monitor
 
 beforeEach(() => {
-  useStore.getState().restore({ ...EMPTY, started: true, cable: true, input: { id: 'cube', name: 'Cube Baby' }, monitor: OLD_ADDRESS })
+  useStore.getState().restore({ ...EMPTY, started: true, cable: true, input: { id: 'cube', name: 'Cube Baby' }, monitor: BEFORE_PEDALS })
   box = document.body.appendChild(document.createElement('div'))
   root = createRoot(box)
   act(() => root.render(<><AmpButton /><Amp pedalboard /></>))
@@ -28,28 +28,29 @@ afterEach(() => {
   box.remove()
 })
 
-describe('pedaleira na tela', () => {
-  it('escolher uma pronta liga o amplificador e os pedais dela, sem mexer no volume', () => {
+describe('pedalboard on the screen', () => {
+  it('choosing a ready-made one turns on its amp and pedals, without touching the volume', () => {
     click('Surf')
-    const surf = PEDALBOARDS.find((p) => p.name === 'Surf')!
+    const surf = PEDALBOARDS.find((p) => p.id === 'surf')!
     expect(monitor()).toEqual({ on: true, volume: 0.8, tone: surf.tone, pedals: surf.pedals })
     expect(button('Surf').getAttribute('aria-pressed')).toBe('true')
     expect(button('Tremolo').getAttribute('aria-pressed')).toBe('true')
-    expect(box.textContent).toContain('Fone: Surf')
+    expect(box.textContent).toContain('Headphones: Surf')
   })
-  it('pisar liga e desliga um pedal, e o botão do som conta quantos', () => {
+  it('stomping turns a pedal on and off, and the sound button counts how many', () => {
     click('Chorus')
     expect(monitor().pedals).toEqual({ chorus: 0.5 })
     expect(box.textContent).toContain('+ 1 pedal')
+    expect(box.textContent).not.toContain('+ 1 pedals')
     click('Fuzz')
-    expect(box.textContent).toContain('+ 2 pedais')
+    expect(box.textContent).toContain('+ 2 pedals')
     click('Chorus')
     expect(monitor().pedals).toEqual({ fuzz: 0.5 })
-    click('Desligar todos')
+    click('Turn off all pedals')
     expect(monitor().pedals).toEqual({})
   })
-  it('trocar o amplificador mantém os pedais', () => {
-    click('Eco')
+  it('changing the amp keeps the pedals', () => {
+    click('Echo')
     click('Metal')
     expect(monitor()).toMatchObject({ tone: 'metal', pedals: { echo: 0.5 } })
   })

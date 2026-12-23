@@ -2,12 +2,12 @@ import type { Chart } from '../music/chart'
 import { secondsAt, beatAt } from '../music/clock'
 import type { engine } from './engine'
 
-/** O que a banda usa do motor de som. `now` é o relógio de tudo. */
+/** What the band uses of the sound engine. `now` is the clock of everything. */
 export type Engine = Pick<typeof engine, 'now' | 'start' | 'tone' | 'click' | 'drum' | 'strum' | 'silence'>
 
-/** A gravação que toca junto, vista pela banda. */
+/** The recording that plays along, as the band sees it. */
 export type RecordingTrack = {
-  /** Toca a partir do segundo `seg` dela, por `dura` segundos dela, quando o relógio do áudio chegar em `at`. */
+  /** Plays from second `sec` of it, for `duration` seconds of it, when the audio clock reaches `at`. */
   play: (at: number, sec: number, duration: number) => void
   silence: () => void
 }
@@ -16,7 +16,7 @@ export type TransportOpts = {
   chart: Chart
   speed: number
   loop: boolean
-  /** Som da guitarra-guia. */
+  /** Sound of the guide guitar. */
   guide: boolean
   drums: boolean
   click: boolean
@@ -25,32 +25,35 @@ export type TransportOpts = {
 }
 
 /**
- * Toca um Chart com bateria, guia e, se houver, a gravação. A posição sai do relógio do áudio, então nunca desvia.
- * Com gravação, o andamento é o dela, batida a batida.
+ * Plays a Chart with drums, guide and, if there is one, the recording. The position comes from the audio clock, so it
+ * never drifts. With a recording, the tempo is the one it has, beat by beat.
  */
 export class Transport {
   private timer: ReturnType<typeof setInterval> | undefined
   private anchorTime = 0
   private anchorBeat = 0
-  /** Voltas do loop em que a gravação já foi agendada. */
+  /** Laps of the loop for which the recording has already been scheduled. */
   private laps = 0
   private nextEvent = 0
   private nextStep = 0
-  /** De onde esta largada parte. Antes disso é contagem de entrada. */
+  /** Where this start leaves from. Anything before it is the count-in. */
   from = 0
   playing = false
   constructor(public o: TransportOpts, private engine: Engine) {}
 
-  /** Segundo da música em cada tempo. A contagem anda sempre no andamento dela, haja o que houver antes da largada. */
+  /**
+   * Second of the song at each beat. The count-in always goes at the song's own tempo, whatever there is before the
+   * start.
+   */
   private sec(beat: number) {
     const { chart } = this.o
     return beat < this.from ? secondsAt(chart, this.from) - ((this.from - beat) * 60) / chart.bpm : secondsAt(chart, beat)
   }
-  /** Quanto dura, em segundos de relógio, o pedaço de música entre dois tempos. */
+  /** How long, in clock seconds, the piece of the song between two beats lasts. */
   private duration(from: number, to: number) {
     return (this.sec(to) - this.sec(from)) / this.o.speed
   }
-  /** Tempo atual; antes de `from` durante a contagem de entrada. Não zera ao dar a volta no loop. */
+  /** Current beat; before `from` during the count-in. It does not reset when the loop goes around. */
   get beat() {
     if (!this.playing) return this.anchorBeat
     const { chart, speed } = this.o
@@ -83,13 +86,13 @@ export class Transport {
     this.engine.silence()
     this.o.recording?.silence()
   }
-  /** Agenda a gravação dali até o fim da volta. */
+  /** Schedules the recording from there to the end of the lap. */
   private scheduleRecording(from: number) {
     const { chart, recording } = this.o
     if (!recording || !chart.beatTimes) return
     const lap = Math.floor(from / chart.beats)
     const sec = secondsAt(chart, from - lap * chart.beats)
-    // Do começo, o que a gravação tem antes do primeiro compasso soa por baixo da contagem.
+    // From the start, what the recording has before the first bar plays under the count-in.
     const before = from ? 0 : Math.max(0, Math.min(sec, (chart.meter * 60) / chart.bpm))
     recording.play(this.timeOf(from) - before / this.o.speed, sec - before, chart.beatTimes[chart.beats] - sec + before)
   }
