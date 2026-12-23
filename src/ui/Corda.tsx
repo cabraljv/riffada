@@ -1,3 +1,4 @@
+import { Formula } from './teoria/Formula'
 import { useRef, useState } from 'react'
 import { mod12, SHARPS } from '../music/escalas'
 import { Lona, traca } from './teoria/Lona'
@@ -52,7 +53,7 @@ export function Corda({ id }: { id: string }) {
         }
         return vivo
       }} />
-      <p><strong>{BASE} × {k} = {BASE * k} Hz, {SHARPS[mod12(Math.round(altura(k)))]}</strong></p>
+      <p><strong><Formula tex={String.raw`${BASE} \times ${k} = \dest{${BASE * k}}\,\text{ Hz}`} />, {SHARPS[mod12(Math.round(altura(k)))]}</strong></p>
       <div className="harmonics" role="group" aria-label="Harmônicos">
         {[1, 2, 3, 4, 5, 6].map((n) => <button key={n} type="button" className="pill" aria-pressed={n === k} aria-label={`${n}º harmônico`} onClick={() => puxa(n)}>{n}º</button>)}
       </div>

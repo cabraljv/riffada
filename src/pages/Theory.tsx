@@ -12,6 +12,7 @@ import { Icon } from '../ui/Icon'
 import { Patch, Picks } from '../ui/Patch'
 import { Piano } from '../ui/Piano'
 import { Exercicio } from '../ui/teoria/Exercicio'
+import { Formula, Paragrafo } from '../ui/teoria/Formula'
 import { Palco } from '../ui/teoria/Palco'
 import { marcas, Timbre, Tocar, useGiro } from '../ui/teoria/partes'
 import { escalaComChao, Regua } from '../ui/teoria/Relogios'
@@ -39,7 +40,7 @@ function CardView({ c, id, volta, onNext, last }: { c: Card; id: string; volta: 
       <Palco c={c} id={id} />
       <div className="lesson-side">
         <h2>{c.titulo}</h2>
-        {c.texto.map((t) => <p key={t}>{t}</p>)}
+        {c.texto.map((t) => <Paragrafo key={t}>{t}</Paragrafo>)}
         <button className="btn" onClick={onNext}>{last ? 'Ir para os exercícios' : 'Continuar'}</button>
         <p className="muted atalhos"><kbd>espaço</kbd> toca, <kbd>→</kbd> continua</p>
       </div>
@@ -164,7 +165,7 @@ export function ScaleLab() {
           <h2>{root} {SCALES[id].nome.toLowerCase()}</h2>
           <p>{clima}</p>
           <Regua root={root} id={id} aceso={toque?.notas} fim={toque?.i === pitches.length} />
-          <p className="formula">{passos.join(' + ')} = {passos.reduce((a, b) => a + b)}</p>
+          <p className="formula"><Formula tex={`${passos.join(' + ')} = \\dest{${passos.reduce((a, b) => a + b)}}`} /></p>
           <Piano marks={marcas(pitches, pitch(root))} labels={labels} aceso={toque?.notas} onSom={tocaNota} label="Escala no teclado" />
           {id === 'maior' && <div className="field"><h3>Campo harmônico</h3><ol>{harmonicField(root).map((c, i) => <li key={c}><small>{DEGREES[i]}</small><strong>{c}</strong></li>)}</ol></div>}
         </div>

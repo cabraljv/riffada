@@ -1,3 +1,4 @@
+import { Texto } from './Formula'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { engine } from '../../audio/engine'
 import { efeito, ouvido, tocador, type Som } from '../../audio/teoria-sons'
@@ -288,7 +289,7 @@ export function Exercicio({ q, onResposta, onNext, last, seguidas }: { q: Questi
       <div className={`why ${verdict ?? ''}`} role="status">
         {verdict && (
           <>
-            <p><strong>{verdict === 'errado' ? 'Não foi dessa vez.' : seguidas >= 3 ? `${seguidas} seguidas.` : 'Isso.'}</strong> {q.explica}</p>
+            <p><strong>{verdict === 'errado' ? 'Não foi dessa vez.' : seguidas >= 3 ? `${seguidas} seguidas.` : 'Isso.'}</strong> <Texto>{q.explica}</Texto></p>
             {m && q.t !== 'teclado' && q.t !== 'relogio' && <Revela m={m} grafia={q.explica.match(/[A-G][♯♭]*/g) ?? []} />}
             <div className="row centro">
               {m && <Tocar id={MOSTRA} faz={() => (tocador.estado?.id === MOSTRA ? tocador.parar() : toca())}>Ouvir</Tocar>}
