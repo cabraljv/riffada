@@ -1,5 +1,6 @@
 import type { IconName } from './icone'
 import type { Juiz, Mode } from './modo'
+import type { Pista } from './pista'
 import type { Ajuste, AudioInput } from './som'
 
 /*
@@ -58,4 +59,6 @@ export type Save = {
   /** Som da guitarra de volta no fone do computador. */
   retorno: Ajuste
   avaliar: Mode
+  /** Como as notas aparecem na tela de tocar. */
+  pista: Pista
 }

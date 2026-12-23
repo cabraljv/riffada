@@ -56,4 +56,6 @@ export type HudState = {
   }
 }
 
+/** Notas em cheio seguidas para a pista pegar fogo. */
+export const FOGO = 10
 export const multiplier = (combo: number) => (combo >= 30 ? 4 : combo >= 20 ? 3 : combo >= 10 ? 2 : 1)
