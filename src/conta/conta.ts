@@ -46,7 +46,7 @@ async function api<T>(metodo: string, rota: string, corpo?: unknown): Promise<T>
 }
 
 /** Existe servidor neste endereço? O app também roda como site puro, sem API. */
-export const temServidor = () => api('GET', 'eu').then(() => true, (e: ErroDaApi) => e.status === 401 && e.codigo === 'login')
+export const temServidor = () => api<{ nome: string | null } | null>('GET', 'eu').then((r) => r !== null && 'nome' in r, () => false)
 
 const LOTE = 400
 let rodando: Promise<void> | null = null

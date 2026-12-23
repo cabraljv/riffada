@@ -101,7 +101,14 @@ func notaDe(id string, i int, acorde, anterior, v, soou string) map[string]any {
 func TestConta(t *testing.T) {
 	_, db, novo := preparar(t)
 	a := novo("1.1.1.1")
-	a.pedir("GET", "/api/eu", nil, 401)
+	fora := func(c cliente) {
+		t.Helper()
+		if n := c.pedir("GET", "/api/eu", nil, 200)["nome"]; n != nil {
+			t.Fatal("devia estar fora:", n)
+		}
+	}
+	fora(a)
+	a.pedir("GET", "/api/progresso", nil, 401)
 	a.pedir("POST", "/api/conta", map[string]string{"nome": "Jo", "senha": "segredo123"}, 400)
 	a.pedir("POST", "/api/conta", map[string]string{"nome": "joao", "senha": "curta"}, 400)
 	a.pedir("POST", "/api/conta", map[string]string{"nome": " Joao ", "senha": "segredo123"}, 201)
@@ -114,8 +121,10 @@ func TestConta(t *testing.T) {
 	b.pedir("POST", "/api/entrar", map[string]string{"nome": "ninguem", "senha": "errada12345"}, 401)
 	b.pedir("POST", "/api/entrar", map[string]string{"nome": "JOAO", "senha": "segredo123"}, 200)
 	b.pedir("POST", "/api/sair", map[string]string{}, 204)
-	b.pedir("GET", "/api/eu", nil, 401)
-	a.pedir("GET", "/api/eu", nil, 200) // sair num aparelho não derruba o outro
+	fora(b)
+	if a.pedir("GET", "/api/eu", nil, 200)["nome"] != "joao" {
+		t.Fatal("sair num aparelho derrubou o outro")
+	}
 
 	// Nada de senha ou token em claro no banco
 	var ruins int
@@ -127,7 +136,7 @@ func TestConta(t *testing.T) {
 	a.pedir("PUT", "/api/progresso", map[string]any{"versao": 0, "dados": map[string]any{"fas": 1}}, 200)
 	a.pedir("POST", "/api/conta/apagar", map[string]string{"senha": "errada12345"}, 403)
 	a.pedir("POST", "/api/conta/apagar", map[string]string{"senha": "segredo123"}, 204)
-	a.pedir("GET", "/api/eu", nil, 401)
+	fora(a)
 	for _, tab := range []string{"contas", "logins", "progresso", "eventos", "tentativas", "notas"} {
 		var n int
 		if err := db.QueryRow(context.Background(), "SELECT count(*) FROM "+tab).Scan(&n); err != nil || n != 0 {
