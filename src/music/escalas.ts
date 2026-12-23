@@ -5,7 +5,7 @@ const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B']
 const NATURAL = [0, 2, 4, 5, 7, 9, 11]
 export const SPOKEN: Record<string, string> = { C: 'Dó', D: 'Ré', E: 'Mi', F: 'Fá', G: 'Sol', A: 'Lá', B: 'Si' }
 
-export const pitch = (name: string) => mod12(NATURAL[LETTERS.indexOf(name[0])] + [...name.slice(1)].reduce((s, c) => s + (c === '♯' ? 1 : -1), 0))
+export const pitch = (name: string) => mod12(NATURAL[LETTERS.indexOf(name[0])] + [...name].slice(1).reduce((s, c) => s + (c === '♯' ? 1 : -1), 0))
 export const spoken = (name: string) => SPOKEN[name[0]] + (name.slice(1).includes('♯') ? ' sustenido' : name.slice(1).includes('♭') ? ' bemol' : '')
 
 export type ScaleId = 'maior' | 'menor' | 'penta-maior' | 'penta-menor' | 'harmonica' | 'melodica' | 'dorico' | 'frigio' | 'lidio' | 'mixolidio' | 'locrio' | 'blues'
