@@ -11,9 +11,10 @@ import { EMPTY_TALLY, Judge, type Outcome } from '../src/audio/judge'
 import { chordChart } from '../src/music/chart'
 import { EMPTY, readBackup } from '../src/state/progress'
 import { useStore } from '../src/state/store'
+import { Signal } from '../src/tocar/sinal'
 import { AjustesPista } from '../src/ui/hud/AjustesPista'
 import { Estrada } from '../src/ui/hud/Estrada'
-import { FOGO, Signal, type HudState } from '../src/ui/hud/types'
+import { FOGO, type HudState } from '../src/ui/hud/types'
 
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 const chart = chordChart('Em|G|D|C', 'baixo4', { bpm: 60 })
