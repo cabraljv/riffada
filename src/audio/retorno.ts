@@ -32,7 +32,8 @@ export const PORTA = `registerProcessor('porta', class extends AudioWorkletProce
       this.abre += (alvo - this.abre) * (alvo ? abre : fecha)
       if (alvo) this.pico = Math.max(a, 0.02, this.pico * lento)
       this.ganho += (Math.min(12, 0.6 / this.pico) - this.ganho) * 0.0005
-      out[i] = x * this.ganho * this.abre
+      // O ganho demora um instante para baixar: a palhetada mais forte que as anteriores não pode estourar no fone.
+      out[i] = Math.max(-1, Math.min(1, x * this.ganho * this.abre))
     }
     return true
   }
