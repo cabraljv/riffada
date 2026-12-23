@@ -1,0 +1,82 @@
+/* Músicas */
+.import-cta { display: flex; align-items: center; gap: 1.2rem; padding: 0.9rem 1.6rem 0.9rem 1rem; border-radius: 1.3rem; background: var(--verde); color: var(--tinta); text-decoration: none; }
+.import-cta > span { display: grid; gap: 0.3rem; flex: 1; font-weight: 520; }
+.import-cta strong { font: 660 2.1rem/1 var(--titulo); }
+.import-cta:hover { background: #45d6b8; }
+.shelf { display: grid; gap: 0.5rem !important; }
+.songs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 0.4rem 1.6rem; margin-top: 0.4rem; }
+.song { display: flex; align-items: center; gap: 0.9rem; text-decoration: none; padding: 0.4rem 0; }
+.song > span { display: grid; gap: 0.1rem; min-width: 0; }
+.song strong { font-size: 1.15rem; line-height: 1.2; }
+.song:hover strong { color: var(--enxofre); }
+.song small { color: var(--giz); }
+.song em { font-style: normal; font-size: 0.95rem; color: var(--giz); }
+.song .ready { color: var(--verde); font-weight: 620; }
+.strip { display: flex; gap: 0.6rem; overflow-x: auto; padding: 0.3rem 0 0.6rem; }
+.strip a, .chord-grid a { display: grid; justify-items: center; gap: 0.2rem; text-decoration: none; padding: 0.7rem 0.6rem 0.6rem; border-radius: 1rem; background: var(--jeans-2); flex: none; }
+.strip a:hover, .chord-grid a:hover { background: var(--jeans-3); }
+.strip strong, .chord-grid strong { font: 650 1.9rem/1 var(--titulo); }
+.strip small, .chord-grid small { color: var(--giz); }
+.strip .known small, .chord-grid .known small { color: var(--verde); }
+.chord-grid .rust small { color: #ffab6b; }
+.chord-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.2rem, 1fr)); gap: 0.6rem; }
+.chord-grid .sel { outline: 3px solid var(--enxofre); }
+.chord-view { grid-template-columns: minmax(0, 8fr) minmax(18rem, 5fr) !important; align-items: center; gap: 2rem !important; margin-top: 0 !important; }
+.chord-stage { height: 26rem; }
+.chord-info { display: grid; gap: 0.8rem; justify-items: start; }
+
+/* Cifra: papel, letra grande, acorde preso na sílaba */
+.cifra { background: var(--osso); color: var(--tinta); border-radius: 1.1rem; padding: 1.4em 1.5em 2em; line-height: 1.3; }
+.cifra h2 { font-size: 1.5em; margin: 1.1em 0 0.35em; }
+.cifra h2:first-child { margin-top: 0; }
+.lyric { max-width: none; margin: 0 0 0.55em; font-size: 1.12em; font-weight: 500; }
+.lyric.with-chords { line-height: 1.15; }
+.word { display: inline-block; white-space: pre; vertical-align: bottom; }
+.unit { display: inline-flex; flex-direction: column; align-items: flex-start; }
+.unit > :is(b, button) { font: 700 1.02em/1.5 var(--texto); height: 1.5em; padding-right: 0.4em; }
+.unit > button { color: #a81f16; border-radius: 0.3em; }
+.unit > button:hover { background: var(--tinta); color: var(--enxofre); padding-inline: 0.25em; margin-left: -0.25em; }
+.only-chords .unit { padding-right: 0.9em; }
+.cifra-tab { display: grid; gap: 0.6rem; justify-items: start; margin: 0.4rem 0 1rem; grid-template-columns: minmax(0, 1fr); }
+.cifra-tab pre { margin: 0; overflow-x: auto; max-width: 100%; font: 500 0.88em/1.3 ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace; }
+.cifra :focus-visible { outline-color: #a81f16; }
+.song-read { display: grid; grid-template-columns: 17.5rem minmax(0, 1fr); gap: 1.8rem; align-items: start; }
+.song-read aside { position: sticky; top: 1rem; display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); max-height: calc(100dvh - 2rem); overflow-y: auto; }
+.song-read aside .strip { flex-wrap: wrap; }
+.arrange { display: grid; gap: 0.7rem; justify-items: start; }
+.tool { display: grid; gap: 0.3rem; font-weight: 620; }
+.under { display: grid; grid-template-columns: minmax(15rem, auto) minmax(0, 1fr); gap: 1.6rem; align-items: start; margin-top: 0.6rem; }
+.read-bar { position: sticky; bottom: 0.8rem; z-index: 4; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.6rem 1.2rem; margin-top: 1rem; padding: 0.6rem 0.8rem; border-radius: 1.3rem; background: #0c0e1a; box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); }
+.read-bar > div { display: flex; align-items: center; gap: 0.4rem; }
+.read-bar .stepper span { min-width: 3.5rem; }
+.read-bar .pill { padding: 0 0.95rem; }
+.arrange .segmented button { padding-inline: 0.7rem; font-size: 0.98rem; }
+.arrange .segmented { flex-wrap: nowrap; }
+.read-bar .pill { display: inline-flex; align-items: center; gap: 0.5rem; }
+.read-size { display: flex; justify-content: flex-end; gap: 0.6rem; margin-bottom: 0.7rem; }
+.tiny-leds { display: inline-flex; gap: 4px; }
+.tiny-leds i { width: 9px; height: 9px; border-radius: 50%; background: currentColor; opacity: 0.3; }
+.tiny-leds .on { opacity: 1; background: var(--sangue); }
+.karaoke { display: grid; gap: 0.4rem; min-height: 7rem; justify-items: center; text-align: center; }
+.karaoke .lyric { font-size: 1.9rem; text-align: left; }
+.karaoke .lyric + .lyric { font-size: 1.3rem; color: var(--giz); }
+.karaoke .unit > b { color: var(--enxofre); font-family: var(--titulo); }
+.karaoke .unit > .now { background: var(--enxofre); color: var(--tinta); border-radius: 0.3em; padding-inline: 0.25em; margin-left: -0.25em; }
+.chord-peek, .ask { display: grid; gap: 0.8rem; justify-items: center; text-align: center; }
+.chord-peek h2 { font-size: 4rem; }
+.chord-peek .fingers { text-align: left; }
+.ask .row, .chord-peek .row { justify-content: center; }
+.cifraclub { display: grid; gap: 0.8rem; width: 100%; padding: 1.2rem 1.4rem; border-radius: 1.2rem; background: var(--jeans-2); }
+.cifraclub ol { display: flex; flex-wrap: wrap; gap: 0.8rem 2rem; }
+.cifraclub li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; }
+.cifraclub .chip { display: inline-block; padding: 0.25rem 0.9rem; border-radius: 2rem; background: var(--enxofre); color: var(--tinta); font-weight: 700; text-decoration: none; cursor: grab; }
+.more-fields { width: 100%; }
+.more-fields summary { cursor: pointer; font-weight: 650; min-height: 2.6rem; }
+@media (hover: none) { .only-mouse { display: none; } }
+.page-import form { display: grid; gap: 1.3rem; grid-template-columns: minmax(0, 1fr); justify-items: start; }
+.page-import label { display: grid; gap: 0.35rem; font-weight: 600; }
+.page-import :is(input, select) { font-weight: 450; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; width: 100%; }
+.paste { width: 100%; }
+.paste textarea { font: 450 1rem/1.4 ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace; white-space: pre; overflow: auto; resize: vertical; }
+.import-result { display: grid; gap: 0.7rem; width: 100%; grid-template-columns: minmax(0, 1fr); }
