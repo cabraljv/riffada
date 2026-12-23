@@ -135,6 +135,13 @@ describe('catálogo de exercícios', () => {
       if (e.tipo === 'escada') expect(e.ouve).toBeGreaterThanOrEqual(e.medida.meta)
     }
   })
+  it('aranha é uma nota por clique, como a lição ensina, com o metrônomo no lugar da bateria', () => {
+    const treino = chartDe(EXERCICIOS.find((e) => e.id === 'aranha') as Parameters<typeof chartDe>[0])
+    const passo = lessonById('aranha')!.steps.find((s) => s.t === 'tocar')!
+    expect(treino.events.map((e) => e.beat)).toEqual(treino.events.map((_, i) => i))
+    expect(treino.drums).toBe('nenhuma')
+    expect(passo.t === 'tocar' && passo.chart.events.map((e) => [e.beat, e.notes])).toEqual(treino.events.map((e) => [e.beat, e.notes]))
+  })
   it('os cinco desenhos só têm notas da pentatônica de Lá menor', () => {
     const e = EXERCICIOS.find((x) => x.id === 'pentatonica')!
     for (const v of e.variantes!) for (const ev of v.chart!.events) expect([9, 0, 2, 4, 7], `${v.nome} ${JSON.stringify(ev.notes)}`).toContain(noteMidi(ev.notes[0]) % 12)
