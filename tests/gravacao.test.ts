@@ -67,6 +67,17 @@ describe('pista do tamanho da gravação', () => {
   })
 })
 
+it('em toda música pronta, cada acorde é palhetado na hora em que entra', () => {
+  for (const { id, chart: c } of SONGS) {
+    if (c.kind !== 'acordes') continue
+    let tempo = 0
+    for (const t of trechosDe(c)) {
+      expect(c.events.find((e) => Math.abs(e.beat - tempo) < 1e-6)?.chord, `${id}, tempo ${tempo}`).toBe(t.acorde)
+      tempo += t.tempos
+    }
+  }
+})
+
 describe('tocador com gravação', () => {
   const audio = { now: 0, cliques: [] as number[] }
   const som: Som = { get now() { return audio.now }, tone: 'limpo', start: () => null as never, click: (at) => void audio.cliques.push(at), drum() {}, strum() {}, silence() {} }
