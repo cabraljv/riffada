@@ -163,15 +163,14 @@ export function usePlayer(chart: Chart, { onEvent, trecho, onPlay }: Opcoes = {}
         const off = await mic.listen((f) => {
           if (f.onset) touchActivity()
           listen?.(f)
+        }, () => {
+          if (id !== run.current) return
+          rewind()
+          setError('A entrada de áudio foi desconectada. Ligue o cabo e toque de novo.')
         })
         // A pessoa pode ter saído da tela enquanto o navegador pedia permissão.
         if (id !== run.current) return off()
         stopMic.current = off
-        mic.onLost = () => {
-          if (id !== run.current) return
-          rewind()
-          setError('A entrada de áudio foi desconectada. Ligue o cabo e toque de novo.')
-        }
       } catch (e) {
         if (id !== run.current) return
         setError(micError(e))

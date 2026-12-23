@@ -1,28 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { detectPitch } from '../audio/detect'
-import { inputs, mic, micError, nomeCurto, pareceCabo, type AudioInput } from '../audio/mic'
+import { inputs, nomeCurto, pareceCabo, type AudioInput } from '../audio/mic'
 import { freqToMidi, noteName } from '../music/theory'
 import { useStore } from '../state/store'
 import { Ampli } from './Ampli'
 import { Icon } from './Icon'
 import { Sheet } from './Sheet'
+import { useEscuta } from './useEscuta'
 
 /** Barrinhas de volume, movidas direto no DOM a cada quadro. */
 export function LevelBars({ active }: { active: boolean }) {
   const box = useRef<HTMLSpanElement>(null)
-  useEffect(() => {
-    if (!active) return
-    let stop: (() => void) | null = null
-    let gone = false
-    mic.listen((f) => {
-      const v = Math.min(1, Math.sqrt(f.level) * 2.4)
-      box.current?.childNodes.forEach((b, i) => (b as HTMLElement).style.setProperty('--on', v * 8 > i ? '1' : '0'))
-    }).then((s) => (gone ? s() : (stop = s)), () => {})
-    return () => {
-      gone = true
-      stop?.()
-    }
-  }, [active])
+  useEscuta(active, (f) => {
+    const v = Math.min(1, Math.sqrt(f.level) * 2.4)
+    box.current?.childNodes.forEach((b, i) => (b as HTMLElement).style.setProperty('--on', v * 8 > i ? '1' : '0'))
+  }, () => {})
   return <span className="level" ref={box} aria-hidden>{[8, 13, 18, 22, 17, 12, 9, 7].map((h, i) => <i key={i} style={{ height: h }} />)}</span>
 }
 
@@ -34,46 +26,31 @@ export function InputSheet({ onClose }: { onClose: () => void }) {
   const set = useStore((s) => s.set)
   const [list, setList] = useState<AudioInput[]>([])
   const [error, setError] = useState('')
-  const [ready, setReady] = useState(false)
   const [note, setNote] = useState('')
   const [quiet, setQuiet] = useState(true)
 
+  const medida = useRef({ ultima: 0, quietos: 0 })
+  useEffect(() => setError(''), [chosen])
+  const ready = useEscuta(true, (f) => {
+    const m = medida.current
+    if (f.at - m.ultima < 0.08) return
+    m.ultima = f.at
+    m.quietos = f.level < 0.004 ? m.quietos + 1 : 0
+    setQuiet(m.quietos > 12)
+    const p = detectPitch(f.samples.subarray(4096), f.rate)
+    if (p && p.clarity > 0.9) setNote(noteName(freqToMidi(p.freq)))
+  }, setError, { entrada: chosen })
+  // Os nomes só aparecem depois da permissão, e a lista muda quando um cabo entra ou sai.
   useEffect(() => {
-    let stop: (() => void) | null = null
     let gone = false
-    let last = 0
-    let silent = 0
     const refresh = () => void inputs().then((l) => !gone && setList(l))
-    setError('')
-    void (async () => {
-      try {
-        await mic.select(chosen.id ? chosen : null)
-        const off = await mic.listen((f) => {
-          if (f.at - last < 0.08) return
-          last = f.at
-          silent = f.level < 0.004 ? silent + 1 : 0
-          setQuiet(silent > 12)
-          const p = detectPitch(f.samples.subarray(4096), f.rate)
-          if (p && p.clarity > 0.9) setNote(noteName(freqToMidi(p.freq)))
-        })
-        if (gone) return off()
-        stop = off
-        setReady(true)
-        refresh()
-      } catch (e) {
-        if (gone) return
-        setReady(false)
-        setError(micError(e))
-        refresh()
-      }
-    })()
+    if (ready || error) refresh()
     navigator.mediaDevices?.addEventListener?.('devicechange', refresh)
     return () => {
       gone = true
-      stop?.()
       navigator.mediaDevices?.removeEventListener?.('devicechange', refresh)
     }
-  }, [chosen])
+  }, [ready, error])
 
   const named = list.filter((d) => d.nome)
   // O id muda de um endereço para outro; o nome, não.

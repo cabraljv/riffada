@@ -58,6 +58,11 @@ describe('arquitetura', () => {
   it('toda pasta de src tem lugar nas camadas', () => {
     expect(arquivos.filter((f) => f.includes('/')).map(camada).filter((c) => !CAMADAS[c])).toEqual([])
   })
+  it('tela só ouve a guitarra por useEscuta', () => {
+    // As duas exceções estão explicadas em docs/adr/0008-um-caminho-para-o-microfone.md.
+    const PODE = ['ui/useEscuta.ts', 'ui/usePlayer.ts', 'ui/useRetorno.ts']
+    expect(arquivos.filter((f) => texto(f).includes('mic.listen(') && !PODE.includes(f))).toEqual([])
+  })
   it('regra de música não conhece React, navegador nem Zustand', () => {
     // cifraclub.ts escreve o código de um favorito, que roda no site do Cifra Club e não aqui.
     const PROIBIDO = /from '(react|zustand|three)|\b(document|localStorage|navigator|indexedDB)\./

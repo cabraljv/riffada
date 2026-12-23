@@ -12,7 +12,8 @@ import { Glyph } from '../Glyph'
 import { InputButton } from '../InputPicker'
 import { Braco, type Sinal } from './Braco'
 import { Avaliador, Fim, Preparo } from './Moldura'
-import { useBaralho, useEscuta, useGuardar, useLista, useOuvir, useRelogio } from './rodada'
+import { useBaralho, useGuardar, useLista, useRelogio } from './rodada'
+import { useEscuta, useOuvir } from '../useEscuta'
 
 const VAZIO: never[] = []
 const NATURAIS = NOTES.filter((n) => n.length === 1)

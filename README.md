@@ -61,6 +61,8 @@ Todo push passa pelo `verificar.yml` (testes, build e as imagens, num runner do 
 
 ## Onde mexer
 
+Como o código se organiza está em [docs/arquitetura.md](docs/arquitetura.md), os termos no [glossário](docs/glossario.md) e o porquê das escolhas nas [decisões](docs/adr/README.md). Antes de abrir um PR, rode `npm run verificar`.
+
 | Quero | Arquivo |
 | --- | --- |
 | Criar ou editar lições | `src/data/curriculum` (um arquivo por palco) |

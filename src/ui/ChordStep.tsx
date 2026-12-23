@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { CHORD_OK, chordMatch, chroma, NoteEar } from '../audio/detect'
-import { oQueSoou } from '../audio/afinador'
-import { mic, micError } from '../audio/mic'
+import { OuvidoDeCorda } from '../audio/corda'
+import { CHORD_OK, chordMatch, chroma } from '../audio/detect'
 import { chordNotes, noteMidi } from '../music/chart'
 import { fingerSteps, voicingFor } from '../music/chords'
-import { posicaoProvavel } from '../music/braco'
-import { noteName, spokenChord } from '../music/theory'
+import { noteName, spokenChord, stringNumber } from '../music/theory'
 import { log } from '../log/log'
 import { useStore } from '../state/store'
 import { FINGER_COLORS } from './fingers'
@@ -14,8 +12,11 @@ import { Dedos } from './Dedos'
 import { Glyph } from './Glyph'
 import { Acerto, useAcerto } from './Acerto'
 import { InputButton } from './InputPicker'
-import { useOuvir } from './treino/rodada'
+import { useEscuta, useOuvir } from './useEscuta'
 import { chordMarks, fretRange, Guitar3D, type GuitarHandle } from './Guitar3D'
+
+/** O que o ouvido guarda de um quadro para o outro. */
+const comeca = () => ({ ear: new OuvidoDeCorda(), t0: Date.now(), ultimo: 0, seguidos: 0, acabou: false })
 
 /** Monta um acorde dedo por dedo, toca, e confere cada corda pelo microfone. */
 export function ChordStep({ chord, tips, onDone }: { chord: string; tips: string[]; onDone: (score: number) => void }) {
@@ -42,69 +43,55 @@ export function ChordStep({ chord, tips, onDone }: { chord: string; tips: string
   const calado = useRef(0)
   const fim = useRef(0)
   useEffect(() => () => clearTimeout(fim.current), [])
-  // Dedos no lugar: já dá para tocar de verdade, sem procurar botão.
-  useEffect(() => {
-    if (!full || !ouvir) return
+  const confere = () => {
+    setError('')
     setHeard({})
     setPhase('cordas')
+  }
+  // Dedos no lugar: já dá para tocar de verdade, sem procurar botão.
+  useEffect(() => {
+    if (full && ouvir) confere()
   }, [full]) // eslint-disable-line react-hooks/exhaustive-deps
   const target = phase === 'cordas' ? notes.find((n) => !heard[n.string]) : undefined
 
+  const [escuta] = useState(() => ({ current: comeca() }))
+  // Cada corda começa com o ouvido limpo.
   useEffect(() => {
-    if (phase === 'montar') return
-    let stop: (() => void) | null = null
-    let gone = false
-    let good = 0
-    let last = 0
-    const ear = new NoteEar()
-    const t0 = Date.now()
-    mic.listen((f) => {
-      if (gone || f.at < calado.current) return
-      if (phase === 'cordas') {
-        const n = notes.find((x) => !heard[x.string])
-        const ouviu = n && ear.feed(f, noteMidi(n))
-        // A 6ª e a 1ª são as duas Mi: com o som claro, a oitava diz qual delas soou.
-        const som = ouviu && oQueSoou(f, ouviu.midi)
-        const got = ouviu && som && { ok: som.exata ? som.midi === noteMidi(n) : ouviu.ok, midi: som.midi, exata: som.exata }
-        if (got) log.ev({ tipo: 'acorde', acorde: chord, como: 'ouvido', ok: got.ok, corda: 6 - n!.string, ...(got.ok ? {} : { soou: noteName(got.midi) }), ms: Date.now() - t0 })
-        if (got?.ok) {
-          setWrong('')
-          guitar.current?.strum([n!])
-          calado.current = acertou(noteName(noteMidi(n!)), false, Object.keys(heard).length)
-          setHeard((h) => ({ ...h, [n!.string]: true }))
-        } else if (got) {
-          if (!got.exata && (got.midi - noteMidi(n!)) % 12 === 0) return
-          setWrong(noteName(got.midi))
-          const onde = posicaoProvavel(got.midi, n!, got.exata) ?? posicaoProvavel(got.midi, n!)
-          if (onde) guitar.current?.erra(onde.string, onde.fret)
-        }
+    escuta.current = comeca()
+  }, [phase, heard, chord, escuta])
+  useEscuta(phase !== 'montar', (f) => {
+    const e = escuta.current
+    if (e.acabou || f.at < calado.current) return
+    const r = target && e.ear.ouve(f, target)
+    if (r) {
+      log.ev({ tipo: 'acorde', acorde: chord, como: 'ouvido', ok: r.ok, corda: stringNumber(target.string), ...(r.ok ? {} : { soou: noteName(r.midi) }), ms: Date.now() - e.t0 })
+      if (r.ok) {
+        setWrong('')
+        guitar.current?.strum([target])
+        calado.current = acertou(noteName(noteMidi(target)), false, Object.keys(heard).length)
+        setHeard((h) => ({ ...h, [target.string]: true }))
+      } else {
+        setWrong(noteName(r.midi))
+        if (r.onde) guitar.current?.erra(r.onde.string, r.onde.fret)
       }
-      if (f.at - last < 0.06) return
-      last = f.at
-      setLevel(Math.min(1, f.level * 8))
-      if (f.level < 0.008) return void (good = 0)
-      if (phase === 'cheio') {
-        good = chordMatch(chroma(f.samples, f.rate), chord) >= CHORD_OK ? good + 1 : 0
-        if (good >= 4) {
-          gone = true
-          stop?.()
-          acertou(`${chord}!`)
-          guitar.current?.strum(notes)
-          log.ev({ tipo: 'acorde', acorde: chord, como: 'ouvido', ok: true, ms: Date.now() - t0 })
-          practiced(chord, true)
-          // Um instante para ver que acertou, antes de a lição seguir.
-          fim.current = window.setTimeout(() => onDone(1), 1100)
-        }
-      }
-    }).then((s) => (gone ? s() : (stop = s)), (e) => {
-      setError(micError(e))
-      setPhase('montar')
-    })
-    return () => {
-      gone = true
-      stop?.()
     }
-  }, [phase, heard, chord, notes]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (f.at - e.ultimo < 0.06) return
+    e.ultimo = f.at
+    setLevel(Math.min(1, f.level * 8))
+    if (phase !== 'cheio') return
+    e.seguidos = f.level >= 0.008 && chordMatch(chroma(f.samples, f.rate), chord) >= CHORD_OK ? e.seguidos + 1 : 0
+    if (e.seguidos < 4) return
+    e.acabou = true
+    acertou(`${chord}!`)
+    guitar.current?.strum(notes)
+    log.ev({ tipo: 'acorde', acorde: chord, como: 'ouvido', ok: true, ms: Date.now() - e.t0 })
+    practiced(chord, true)
+    // Um instante para ver que acertou, antes de a lição seguir.
+    fim.current = window.setTimeout(() => onDone(1), 1100)
+  }, (msg) => {
+    setError(msg)
+    setPhase('montar')
+  })
 
   useEffect(() => {
     if (phase === 'cordas' && notes.every((n) => heard[n.string])) setPhase('cheio')
@@ -151,7 +138,7 @@ export function ChordStep({ chord, tips, onDone }: { chord: string; tips: string
                 <div className="row">
                   <button className="btn btn-line" onClick={() => guitar.current?.strum(notes, true)}><Glyph name="som" /> Ouvir</button>
                   <button className="btn btn-line" onClick={() => notes.forEach((n, i) => setTimeout(() => guitar.current?.strum([n], true), i * 420))}>Corda por corda</button>
-                  <button data-precisa="aparelho" className="btn btn-line" onClick={() => { setHeard({}); setPhase('cordas') }}><Glyph name="mic" /> Conferir tocando</button>
+                  <button data-precisa="aparelho" className="btn btn-line" onClick={confere}><Glyph name="mic" /> Conferir tocando</button>
                 </div>
                 <div className="rate">
                   <p>Toque algumas vezes na sua guitarra. Como saiu?</p>
