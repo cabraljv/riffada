@@ -62,7 +62,10 @@ export function ChordStep({ chord, tips, onDone }: { chord: string; tips: string
       if (gone || f.at < calado.current) return
       if (phase === 'cordas') {
         const n = notes.find((x) => !heard[x.string])
-        const got = n && ear.feed(f, noteMidi(n))
+        const ouviu = n && ear.feed(f, noteMidi(n))
+        // A 6ª e a 1ª são as duas Mi: com o som claro, a oitava diz qual delas soou.
+        const som = ouviu && oQueSoou(f, ouviu.midi)
+        const got = ouviu && som && { ok: som.exata ? som.midi === noteMidi(n) : ouviu.ok, midi: som.midi, exata: som.exata }
         if (got) log.ev({ tipo: 'acorde', acorde: chord, como: 'ouvido', ok: got.ok, corda: 6 - n!.string, ...(got.ok ? {} : { soou: noteName(got.midi) }), ms: Date.now() - t0 })
         if (got?.ok) {
           setWrong('')
@@ -70,10 +73,9 @@ export function ChordStep({ chord, tips, onDone }: { chord: string; tips: string
           calado.current = acertou(noteName(noteMidi(n!)), false, Object.keys(heard).length)
           setHeard((h) => ({ ...h, [n!.string]: true }))
         } else if (got) {
-          const som = oQueSoou(f, got.midi)
-          if ((som.midi - noteMidi(n!)) % 12 === 0) return
-          setWrong(noteName(som.midi))
-          const onde = posicaoProvavel(som.midi, n!, som.exata) ?? posicaoProvavel(som.midi, n!)
+          if (!got.exata && (got.midi - noteMidi(n!)) % 12 === 0) return
+          setWrong(noteName(got.midi))
+          const onde = posicaoProvavel(got.midi, n!, got.exata) ?? posicaoProvavel(got.midi, n!)
           if (onde) guitar.current?.erra(onde.string, onde.fret)
         }
       }

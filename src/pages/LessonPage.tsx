@@ -105,6 +105,7 @@ function ondeFoi(midi: number, alvo: { string: number; fret: number }): string {
   const igual = (m: number) => (((midi - m) % 12) + 12) % 12
   const solta = TUNING.findIndex((m, i) => i !== alvo.string && !igual(m))
   const casa = igual(TUNING[alvo.string])
+  if (casa === alvo.fret) return `É ${nota}, mas em outra corda${solta >= 0 ? `: a ${stringNumber(solta)}ª solta` : ''}. ${procure}`
   if (solta >= 0) return `Ouvi ${nota}, a nota da ${stringNumber(solta)}ª corda solta. ${procure}`
   return `Ouvi ${nota}. Na ${stringNumber(alvo.string)}ª corda, ela é ${casa ? `a casa ${casa}` : 'a corda solta'}. ${procure}`
 }
@@ -134,11 +135,12 @@ function Find({ step, onDone }: { step: Extract<Step, { t: 'ache' }>; onDone: Do
     if (over || f.at < calado.current) return
     const midi = TUNING[target.string] + target.fret
     const r = ear.feed(f, midi)
-    if (r?.ok) achou()
-    else if (r) {
-      const som = oQueSoou(f, r.midi)
-      // A medida exata pode mostrar que era a nota pedida, só fraca demais para valer.
-      if ((som.midi - midi) % 12 === 0) return
+    if (!r) return
+    const som = oQueSoou(f, r.midi)
+    // O nome da nota não basta: a 3ª solta também é G, e aqui a lição é justamente achar a corda.
+    if (som.exata ? som.midi === midi : r.ok) achou()
+    else {
+      if (!som.exata && (som.midi - midi) % 12 === 0) return
       setMsg(ondeFoi(som.midi, target))
       const onde = posicaoProvavel(som.midi, target, som.exata) ?? posicaoProvavel(som.midi, target)
       if (onde) guitar.current?.erra(onde.string, onde.fret)
