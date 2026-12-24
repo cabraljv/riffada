@@ -93,7 +93,7 @@ With an account, `account.ts` does a three-way merge of the progress (last commo
 
 ## Landing page
 
-`landing/` is a second page of the same build, served at `/landing/`. It has no React and borrows the real pieces of the app: the 3D guitar, the sound, the highway and the icons. Its texts are in `landing/copy.ts`, so nothing it imports may read `t`: `tests/landing.test.ts` checks that, and that the numbers it states match the content.
+`landing/` is a second page of the same build, served at `/landing/`. It has no React and borrows the real pieces of the app: the 3D guitar, the sound, the highway, the microphone and the icons. Visitors can play their own guitar there: `landing/ear.ts` names the note or chord without knowing what to expect, and stays quiet when in doubt. Its texts are in `landing/copy.ts`, so nothing it imports may read `t`: `tests/landing.test.ts` checks that, and that the numbers it states match the content.
 
 ## API
 

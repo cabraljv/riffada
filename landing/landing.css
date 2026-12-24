@@ -72,6 +72,21 @@ main > section { position: relative; padding-inline: var(--edge); }
 .amp [aria-checked='true'] i { background: #a3121c; border-color: #f0453a; box-shadow: 0 0 22px rgb(240 69 58 / 0.7); }
 .amp [aria-checked='true'] i::after { transform: translateX(1.3rem); background: var(--bone); }
 
+.listen { min-height: 130svh; padding-block: 44svh 7svh; display: grid; align-content: end; gap: clamp(0.8rem, 2.4vh, 2rem); }
+/* The stitching becomes the visitor's string, and the name of what they played stands on it. */
+.listen-line { position: relative; margin-inline: calc(-1 * var(--edge)); height: clamp(7rem, 19svh, 12rem); }
+.listen-line canvas { width: 100%; height: 100%; display: block; }
+#heard { position: absolute; right: var(--edge); top: 50%; translate: 0 -54%; font: 700 clamp(7.5rem, 24svh, 16rem)/0.8 var(--title); color: var(--sulphur); text-shadow: 0 0 0.12em var(--jeans-1), 0 0 0.3em var(--jeans-1); }
+.listen-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(2rem, 6vw, 7rem); align-items: start; }
+.listen h2 { max-width: 11em; font-size: clamp(2.7rem, 1.6rem + 3vw, 5rem); }
+.listen-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.5rem; }
+#listen-status { flex: 1 1 15rem; min-height: 3em; align-content: center; max-width: 24em; font-weight: 620; }
+.ways { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(1.6rem, 4vh, 2.8rem); }
+.ways li { display: grid; grid-template-columns: 8rem minmax(0, 1fr); column-gap: 1.6rem; row-gap: 0.5rem; align-content: center; }
+.ways canvas { width: 8rem; height: 8rem; grid-row: 1 / span 2; filter: drop-shadow(0 12px 16px rgb(0 0 0 / 0.4)); }
+.ways h3 { align-self: end; }
+.ways p { font-size: 1.12rem; line-height: 1.42; color: var(--chalk); }
+
 .chords { min-height: 125svh; display: grid; align-items: end; padding-block: 60svh 14svh; }
 .chord-picker { display: flex; flex-wrap: wrap; gap: 0.4rem 0.5rem; margin-left: -0.9rem; }
 .chord-picker button { font: 660 clamp(2.6rem, 2rem + 2vw, 4.4rem)/1 var(--title); padding: 0.35rem 0.9rem 0.5rem; border-radius: 0.8rem; color: var(--chalk); border: 2px dashed transparent; }
@@ -134,6 +149,10 @@ footer { position: relative; display: flex; flex-wrap: wrap; justify-content: sp
   #stages::before { display: none; }
 }
 @media (max-width: 899px) {
+  /* The answer has to be next to the button: on a phone nobody sees both ends of the section at once. */
+  .listen { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; padding-top: 58svh; background: linear-gradient(transparent 38svh, var(--jeans-1) 56svh, var(--jeans-1) calc(100% - 12svh), transparent); }
+  .listen-body, .listen .words { display: contents; }
+  .listen h2 { order: 1; } .listen .words > p { order: 2; } .listen-line { order: 3; } .listen-controls { order: 4; } .ways { order: 5; }
   .inside-body { grid-template-columns: minmax(0, 1fr); }
   .inside-list { display: flex; flex-wrap: wrap; gap: 0 1.3rem; }
   .open { height: auto; }
@@ -148,7 +167,10 @@ footer { position: relative; display: flex; flex-wrap: wrap; justify-content: sp
   #stages { grid-template-columns: minmax(0, 1fr); }
   #stages li { grid-template-columns: 7rem minmax(0, 1fr); column-gap: 1rem; }
   #stages canvas { width: 7rem; height: 7rem; grid-row: 1 / span 4; margin: 0; }
-  .actions, .actions .button { width: 100%; }
+  .actions, .actions .button, #listen { width: 100%; }
+  #listen-status { flex-basis: 100%; }
+  .ways li { grid-template-columns: 5.5rem minmax(0, 1fr); column-gap: 1rem; }
+  .ways canvas { width: 5.5rem; height: 5.5rem; }
   .languages [aria-pressed='true'] { display: none; }
   .bar { gap: 0.9rem; }
 }
