@@ -1,6 +1,9 @@
 import { useSyncExternalStore } from 'react'
+import { newRoute } from './legacy/words'
 
-/** Endereço digitado pela metade ("#/100%") não pode derrubar o app. */
+export const href = (...parts: string[]) => `#/${parts.map(encodeURIComponent).join('/')}`
+
+/** An address typed halfway ("#/100%") must not break the app. */
 const decode = (s: string) => {
   try {
     return decodeURIComponent(s)
@@ -8,7 +11,13 @@ const decode = (s: string) => {
     return s
   }
 }
-const read = () => location.hash.replace(/^#\/?/, '').split('/').map(decode)
+const read = () => {
+  const typed = location.hash.replace(/^#\/?/, '').split('/').map(decode)
+  const route = newRoute(typed)
+  // A link saved when the addresses were in Portuguese, like the Cifra Club bookmark.
+  if (route !== typed) history.replaceState(null, '', href(...route))
+  return route
+}
 let current = read()
 const subs = new Set<() => void>()
 addEventListener('hashchange', () => {
@@ -23,9 +32,8 @@ export const useRoute = () =>
     return () => subs.delete(f)
   }, () => current)
 
-export const href = (...parts: string[]) => `#/${parts.map(encodeURIComponent).join('/')}`
 export const go = (...parts: string[]) => {
   location.hash = href(...parts)
 }
-/** Vai sem deixar rastro no botão de voltar, para quando o app muda de tela sozinho. */
-export const troca = (...parts: string[]) => location.replace(href(...parts))
+/** Goes without leaving a trace in the back button, for when the app changes screens by itself. */
+export const replace = (...parts: string[]) => location.replace(href(...parts))

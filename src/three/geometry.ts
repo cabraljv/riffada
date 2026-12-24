@@ -2,7 +2,7 @@ import * as THREE from 'three'
 
 export type P = [number, number]
 
-/** Polígono com cantos arredondados. */
+/** Polygon with rounded corners. */
 export function roundedPolygon(pts: P[], r: number | number[]): THREE.Shape {
   const s = new THREE.Shape()
   const n = pts.length
@@ -33,7 +33,7 @@ export function extrude(shape: THREE.Shape, depth: number, bevel = 0.04, segment
   })
 }
 
-/** Solta geometrias, materiais e texturas de uma árvore inteira. */
+/** Frees the geometries, materials and textures of a whole tree. */
 export function disposeTree(root: THREE.Object3D) {
   root.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return

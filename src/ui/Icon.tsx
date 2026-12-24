@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import type { Handle } from '../three/icon-renderer'
-import type { IconName } from '../tipos/icone'
+import type { IconName } from '../types/icon'
 import { useLatest, useReducedMotion } from './hooks'
 
 const renderer = () => import('../three/icon-renderer')
@@ -8,8 +8,8 @@ const renderer = () => import('../three/icon-renderer')
 type Props = { name: IconName; size?: number; loop?: boolean; playOnMount?: boolean; className?: string; style?: CSSProperties }
 
 /**
- * Ícone 3D animado. Mexe quando o ponteiro passa, no toque ou no foco do botão/link em volta;
- * `loop` repete com pausas (use só no item que pede atenção).
+ * Animated 3D icon. It moves when the pointer passes, on touch or on focus of the button or link around it;
+ * `loop` repeats with pauses (only for the item that asks for attention).
  */
 export function Icon({ name, size = 48, loop = false, playOnMount = false, className, style }: Props) {
   const ref = useRef<HTMLCanvasElement>(null)

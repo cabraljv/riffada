@@ -1,0 +1,142 @@
+[
+ {
+  "k": "change:C>F",
+  "n": 2,
+  "right": 0,
+  "almost": 0,
+  "reasons": {
+   "note": 1,
+   "silence": 1
+  },
+  "heard": {
+   "Fm": 1
+  },
+  "offset": 0,
+  "measured": 0,
+  "recent": "00"
+ },
+ {
+  "k": "chord:C",
+  "n": 2,
+  "right": 2,
+  "almost": 1,
+  "reasons": {
+   "partial": 1
+  },
+  "heard": {},
+  "offset": 7,
+  "measured": 2,
+  "recent": "11"
+ },
+ {
+  "k": "chord:F",
+  "n": 5,
+  "right": 1,
+  "almost": 1,
+  "reasons": {
+   "note": 1,
+   "late": 1,
+   "silence": 1
+  },
+  "heard": {
+   "Fm": 1,
+   "Am": 1
+  },
+  "offset": 90,
+  "measured": 1,
+  "recent": "01000"
+ },
+ {
+  "k": "fret:5/2",
+  "n": 1,
+  "right": 0,
+  "almost": 0,
+  "reasons": {
+   "note": 1
+  },
+  "heard": {
+   "A": 1
+  },
+  "offset": 0,
+  "measured": 0,
+  "recent": "0"
+ },
+ {
+  "k": "fret:6/0",
+  "n": 1,
+  "right": 1,
+  "almost": 0,
+  "reasons": {},
+  "heard": {},
+  "offset": -20,
+  "measured": 1,
+  "recent": "1"
+ },
+ {
+  "k": "note:6/G",
+  "n": 2,
+  "right": 1,
+  "almost": 0,
+  "reasons": {},
+  "heard": {
+   "F": 1
+  },
+  "offset": 0,
+  "measured": 0,
+  "recent": "01"
+ },
+ {
+  "k": "rhythm:guitar",
+  "n": 8,
+  "right": 5,
+  "almost": 2,
+  "reasons": {
+   "note": 2,
+   "late": 1,
+   "silence": 1,
+   "partial": 1
+  },
+  "heard": {
+   "Fm": 1,
+   "A": 1
+  },
+  "offset": 16.8,
+  "measured": 5,
+  "recent": "10101011"
+ },
+ {
+  "k": "rhythm:tap",
+  "n": 1,
+  "right": 1,
+  "almost": 1,
+  "reasons": {
+   "early": 1
+  },
+  "heard": {},
+  "offset": -80,
+  "measured": 1,
+  "recent": "1"
+ },
+ {
+  "k": "technique:pm",
+  "n": 1,
+  "right": 1,
+  "almost": 0,
+  "reasons": {},
+  "heard": {},
+  "offset": -20,
+  "measured": 1,
+  "recent": "1"
+ },
+ {
+  "k": "theory:t-major#recipe",
+  "n": 2,
+  "right": 1,
+  "almost": 0,
+  "reasons": {},
+  "heard": {},
+  "offset": 0,
+  "measured": 0,
+  "recent": "10"
+ }
+]

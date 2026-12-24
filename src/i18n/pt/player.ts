@@ -1,0 +1,87 @@
+import type { Texts } from '..'
+
+export const player: Texts['player'] = {
+  outcome: {
+    perfect: 'Em cheio',
+    almost: 'Quase',
+    early: 'Adiantou',
+    late: 'Atrasou',
+    missed: 'Passou',
+    notHeard: 'Não ouvi',
+    muffled: 'Saiu abafado',
+    itWas: (target) => `Era ${target}`,
+    heard: (note) => `Soou ${note}`,
+    slips: {
+      muted: (string) => `A ${string}ª corda não soou`,
+      extra: (string) => `A ${string}ª corda não entra`,
+      fret: (string) => `Confira a casa da ${string}ª corda`,
+    },
+    wrongFret: (played, wanted) => (played === 0 ? `Saiu solta, era a casa ${wanted}` : `Saiu a casa ${played}, era ${wanted ? `a ${wanted}` : 'a corda solta'}`),
+  },
+  modes: { label: 'Como avaliar', free: 'Só tocar', tap: 'Bater no ritmo', mic: 'Ouvir minha guitarra' },
+  tapPad: { text: 'Bata aqui no ritmo', mouse: ', ou use a barra de espaço' },
+  piece: {
+    only: (from, to) => `Treinando só os compassos ${from} e ${to}.`,
+    practice: (from, to) => `Treinar os compassos ${from} e ${to}, devagar`,
+    whole: 'Voltar para a música inteira',
+    why: (misses) => `Foi ali que você mais errou: ${misses} ${misses === 1 ? 'nota' : 'notas'}.`,
+  },
+  result: {
+    silent: {
+      title: 'Não ouvi nada',
+      mic: 'Nenhum som da guitarra chegou, então esta vez não conta. Confira o cabo, o volume e a entrada escolhida.',
+      tap: 'Nenhuma batida chegou, então esta vez não conta.',
+    },
+    how: { title: 'Como foi?', text: 'Responda com sinceridade. Isso decide o que volta para a revisão.', stuck: 'Travei bastante', close: 'Quase lá', clean: 'Saiu limpo' },
+    great: 'Demolidor',
+    good: 'Está ganhando corpo',
+    slowDown: 'Baixe a velocidade e tente de novo',
+    summary: (r) =>
+      `${r.pct}% no alvo: ${r.perfect} em cheio, ${r.almost} quase no tempo, ${r.partial > 0 ? `${r.partial} com uma corda falhando, ` : ''}${r.miss} ${r.miss === 1 ? 'errada' : 'erradas'}. Maior sequência: ${r.best}.${r.skipped ? ` Você pulou ${r.skipped} ${r.skipped === 1 ? 'nota, que ficou' : 'notas, que ficaram'} fora da conta.` : ''}`,
+    again: 'Tocar outra vez',
+  },
+  stopped: { input: 'Não estou ouvindo a guitarra', recording: 'A gravação não abriu', useBand: 'Tocar com a banda do app' },
+  finished: 'Terminei',
+  sounds: { recording: 'Gravação', click: 'Metrônomo', drums: 'Bateria', guide: 'Guitarra-guia', mine: 'Minha guitarra' },
+  volumes: { title: 'Volumes', label: 'Volume de cada som', off: 'não está tocando', reset: 'Voltar ao normal' },
+  stage: {
+    guitar: 'Guitarra mostrando onde apertar',
+    highway: 'Pista com as próximas notas',
+    preparing: 'Preparando a gravação...',
+    crowd: 'Público',
+    onFire: 'Pegando fogo!',
+    combo: (n) => `${n} seguidas`,
+    repeat: 'Repetir',
+    speed: 'Velocidade',
+    slower: 'Mais devagar',
+    faster: 'Mais rápido',
+    settings: 'Ajustes',
+  },
+  timeline: {
+    label: 'Linha do tempo da música',
+    bar: (n, chords) => `Compasso ${n}${chords ? `, ${chords}` : ''}`,
+    barOf: (n, chords, total) => `Compasso ${n}${chords ? `, ${chords}` : ''}, de ${total}`,
+  },
+  highway: {
+    title: 'Pista',
+    settings: 'Ajustes da pista',
+    direction: { title: 'Sentido da pista', horizontal: 'Horizontal', vertical: 'Vertical' },
+    directionAbout: {
+      horizontal: 'As notas vêm da direita, como numa tablatura: a corda mais fina fica em cima.',
+      vertical: 'As notas vêm de cima, na sua direção.',
+    },
+    chords: { title: 'Acordes na pista', name: 'Nome do acorde', frets: 'Número das casas' },
+    chordsAbout: {
+      name: 'Um bloco com o nome cobre as cordas do acorde, e a seta diz para que lado palhetar. Riff e solo continuam com números.',
+      frets: 'Cada corda mostra a casa que você aperta.',
+    },
+    effects: (streak) => `Efeitos: faíscas no acerto e fogo com ${streak} em cheio seguidas`,
+  },
+  guitar: {
+    broken: 'Este navegador não abriu o 3D. Ative a aceleração de hardware nas configurações e recarregue a página.',
+    camera: 'Câmera',
+    views: { hand: 'Casas', eyes: 'Meus olhos', whole: 'Inteira' },
+    hint: 'Arraste para girar, toque nas cordas para ouvir',
+  },
+  fullscreen: { enter: 'Tela cheia', exit: 'Sair da tela cheia', hint: 'Tela cheia (F)' },
+}

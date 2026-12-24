@@ -1,0 +1,133 @@
+/* 3D guitar */
+.guitar3d { position: relative; width: 100%; height: 100%; min-height: 0; }
+.guitar3d-canvas { position: absolute; inset: 0; }
+.guitar3d canvas { display: block; width: 100%; height: 100%; touch-action: inherit; }
+.guitar3d-broken { position: absolute; inset: 0; display: grid; place-content: center; padding: 2rem; text-align: center; }
+.guitar3d-views { position: absolute; top: 0.6rem; right: 0.6rem; display: flex; gap: 0.2rem; background: rgb(22 26 41 / 0.75); border-radius: 0.7rem; padding: 0.2rem; }
+.guitar3d-views button { padding: 0.35rem 0.75rem; min-height: 2.3rem; border-radius: 0.5rem; font-size: 0.95rem; font-weight: 600; color: var(--chalk); }
+.guitar3d-views button:hover { color: var(--bone); }
+.guitar3d-views [aria-pressed='true'] { background: var(--jeans-3); color: var(--bone); }
+.guitar3d-hint { position: absolute; left: 0.9rem; bottom: 0.6rem; font-size: 0.92rem; color: var(--bone); display: flex; gap: 0.4rem; align-items: center; pointer-events: none; background: rgb(22 26 41 / 0.7); padding: 0.2rem 0.8rem 0.2rem 0.6rem; border-radius: 2rem; }
+
+/* Diagram */
+.diagram .d-fret { stroke: #7f89aa; stroke-width: 1.5; }
+.diagram .d-string { stroke: var(--chalk); }
+.diagram .d-nut { fill: var(--bone); }
+.diagram .d-pos { fill: var(--bone); font-size: 13px; font-weight: 700; }
+.diagram .d-num { fill: var(--ink); font-size: 11.5px; font-weight: 800; text-anchor: middle; }
+.diagram .d-open { fill: none; stroke: var(--bone); stroke-width: 1.8; }
+.diagram .d-mute { stroke: #ff8f85; stroke-width: 2; stroke-linecap: round; }
+
+/* Stage: the playing screen */
+.player { display: grid; gap: 0.9rem; grid-template-columns: minmax(0, 1fr); }
+.stage-view { position: relative; height: clamp(33rem, 84dvh, 50rem); border-radius: 1.3rem; overflow: hidden; background: radial-gradient(60% 42% at 50% 34%, #4a3a86, transparent 75%), #12152a; }
+.stage-view-guitar { position: absolute; inset: 0 0 auto; height: 32%; }
+.stage-view-lane { position: absolute; inset: 28% 0 4.75rem; pointer-events: none; }
+.stage-view-lane canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.preparing { position: absolute; inset: 0; display: grid; place-items: center; font: 660 2.4rem/1 var(--title-font); text-shadow: 0 3px 0 var(--jeans-0); }
+.count-in { position: absolute; inset: 0; display: grid; place-items: center; font: 700 9rem/1 var(--title-font); animation: thump 0.4s ease-out; text-shadow: 0 4px 0 var(--jeans-0); }
+@keyframes thump { from { transform: scale(1.5); opacity: 0; } }
+.stage-view-crowd, .stage-view-combo { position: absolute; display: grid; justify-items: center; gap: 0.6rem; pointer-events: none; font-weight: 650; }
+.stage-view-crowd { left: clamp(1rem, 6vw, 5rem); bottom: 7rem; }
+.stage-view-combo { right: clamp(1rem, 5vw, 4rem); top: 45%; width: 13rem; }
+.crowd-bar { width: 1.6rem; height: clamp(6rem, 21dvh, 11rem); border-radius: 1rem; background: rgb(0 0 0 / 0.55); padding: 4px; overflow: hidden; }
+.crowd-bar i { display: block; height: 100%; border-radius: 1rem; transform-origin: bottom; transform: scaleY(var(--mood)); transition: transform 0.3s, background 0.3s; }
+.stage-view-combo > strong { font: 700 clamp(3.6rem, 8vw, 7.2rem)/0.8 var(--title-font); animation: thump 0.25s ease-out; }
+.stage-view-combo .x2 { color: var(--sulfur); } .stage-view-combo .x3 { color: #ff8a2a; } .stage-view-combo .x4 { color: var(--blood); }
+.combo-dots { display: grid; grid-template-columns: repeat(5, 0.95rem); gap: 0.32rem; }
+.combo-dots i { height: 0.95rem; border-radius: 50%; background: rgb(0 0 0 / 0.6); }
+.combo-dots .on { background: var(--sulfur); }
+.feedback { display: grid; justify-items: center; text-align: center; margin-top: 0.8rem; min-height: 4.6rem; align-content: start; line-height: 1.25; }
+.feedback strong { font: 680 2.1rem/1 var(--title-font); animation: rise 0.16s ease-out; }
+.feedback span { color: var(--chalk); font-weight: 500; }
+.feedback.perfect strong { color: var(--green); } .feedback.good strong { color: var(--sulfur); } .feedback.miss strong { color: #ff8f85; }
+.stage-view-bar { position: absolute; inset: auto 0 0; min-height: 4.75rem; padding: 0.5rem 1.4rem; background: #0c0e1a; display: flex; align-items: center; gap: 1rem; }
+.stage-view-input { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; }
+/* Timeline: resting on top of the bar, whatever height the bar has. */
+.stage-view:has(.timeline) .stage-view-lane { bottom: 7.9rem; }
+.stage-view:has(.timeline) .stage-view-crowd { bottom: 9.8rem; }
+.timeline { position: absolute; inset: auto 0 100%; display: flex; align-items: center; gap: 0.9rem; padding: 0.7rem 1.4rem 0.3rem; background: #0c0e1a; }
+.timeline-time { color: var(--chalk); font-weight: 650; font-variant-numeric: tabular-nums; min-width: 2.6rem; text-align: center; }
+.timeline-rail { position: relative; flex: 1; min-width: 0; height: 2.1rem; display: flex; gap: 2px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+.timeline-rail i { flex: 1 1 0; min-width: 0; overflow: hidden; display: grid; place-items: center start; padding-left: 0.35rem; font: 650 1.05rem/1 var(--title-font); white-space: nowrap; color: var(--bone); background: var(--jeans-2); border-bottom: 4px solid transparent; }
+.timeline-rail i:first-child { border-radius: 0.5rem 0 0 0.5rem; } .timeline-rail i:nth-last-child(1 of i) { border-radius: 0 0.5rem 0.5rem 0; }
+/* Long song: the divider is a shadow, which takes no width and does not push the blocks out. */
+.timeline-rail.many { gap: 0; } .timeline-rail.many i { padding: 0; box-shadow: inset -1px 0 #0c0e1a; }
+.timeline-rail .empty-mark:not(.here, .aim) { background: var(--jeans-0); }
+.timeline-rail .here { background: var(--jeans-3); }
+.timeline-rail .right { border-bottom-color: var(--green); } .timeline-rail .missed { border-bottom-color: var(--blood); }
+.timeline-rail .aim { background: #59658f; }
+.timeline-needle { position: absolute; inset: -4px auto -4px 0; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--sulfur); pointer-events: none; }
+.timeline-bubble { position: absolute; bottom: calc(100% + 0.5rem); translate: -50% 0; padding: 0.25rem 0.8rem; border-radius: 0.6rem; background: var(--bone); color: var(--ink); font-weight: 680; white-space: nowrap; pointer-events: none; z-index: 1; }
+.pills { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.pill { min-height: 2.75rem; padding: 0 1.1rem; border-radius: 1.5rem; font-weight: 650; background: var(--jeans-1); color: var(--chalk); }
+.pill:hover:not(:disabled) { color: var(--bone); }
+.pill[aria-pressed='true'], .pill[aria-pressed='true']:hover:not(:disabled) { background: var(--bone); color: var(--ink); }
+.stage-view-more summary { cursor: pointer; list-style: none; min-height: 2.75rem; padding: 0 1.1rem; border-radius: 1.5rem; background: var(--jeans-1); font-weight: 650; display: grid; place-items: center; }
+.stage-view-more summary::-webkit-details-marker { display: none; }
+.stage-view-more[open] .pills { position: absolute; inset: auto 0 100%; padding: 0.8rem 1rem; background: #0c0e1a; justify-content: center; }
+.input-button { display: flex; align-items: center; gap: 0.6rem; font-weight: 650; min-height: 2.75rem; padding: 0 0.6rem; border-radius: 1.5rem; }
+.input-button:hover:not(:disabled) { background: var(--jeans-1); }
+.input-button:disabled { opacity: 1; cursor: default; }
+.level { display: inline-flex; align-items: center; gap: 3px; height: 1.5rem; }
+.level i { width: 5px; border-radius: 3px; background: color-mix(in oklab, var(--green) calc(var(--on, 0) * 100%), var(--jeans-3)); }
+.piece { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.input-sheet { display: grid; gap: 0.9rem; justify-items: center; text-align: center; }
+.input-sheet label:not(.switch) { display: grid; gap: 0.35rem; width: 100%; text-align: left; font-weight: 600; }
+.input-test { display: grid; justify-items: center; gap: 0.35rem; padding: 1rem; border-radius: 1rem; background: var(--jeans-0); width: 100%; min-height: 9rem; align-content: center; }
+.input-test strong { font: 680 2.4rem/1 var(--title-font); }
+.input-test span:last-child { color: var(--chalk); }
+.play { width: 3.6rem; height: 3.6rem; border-radius: 50%; flex: none; background: var(--blood); color: #fff; display: grid; place-items: center; box-shadow: inset 0 0 0 4px var(--blood), inset 0 0 0 5.5px rgb(255 255 255 / 0.55); transition: transform 0.12s; }
+.play:hover { transform: scale(1.05); }
+.play:active { transform: scale(0.95); }
+.stepper { display: flex; align-items: center; gap: 0.3rem; background: var(--jeans-0); border-radius: 2rem; padding: 0.25rem; }
+.stepper button { width: 2.7rem; height: 2.7rem; border-radius: 50%; display: grid; place-items: center; background: var(--jeans-2); }
+.stepper span { display: grid; justify-items: center; min-width: 4.4rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stepper small { color: var(--chalk); }
+.tap-pad { width: 100%; min-height: 6rem; border-radius: 1rem; border: 3px dashed var(--sulfur); font-weight: 720; font-size: 1.25rem; background: rgb(255 198 41 / 0.09); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.tap-pad:active { background: rgb(255 198 41 / 0.28); }
+.player-result { display: grid; gap: 0.7rem; justify-items: start; }
+.player-result h3 { font-size: 2rem; }
+.drill-pair { display: flex; gap: 0.8rem; }
+.drill-pair > div { display: grid; justify-items: center; padding: 0.7rem 0.6rem 0.5rem; border-radius: 0.9rem; background: var(--jeans-2); transition: transform 0.12s; }
+.drill-pair strong { font: 650 1.7rem/1 var(--title-font); }
+.drill-pair .now { outline: 3px solid var(--sulfur); transform: scale(1.04); }
+.drill .meter { width: 100%; }
+.drill .meter i { transition: transform 0.1s linear; }
+.drill-score { display: flex; align-items: baseline; justify-content: space-between; width: 100%; }
+.drill-score strong { font: 700 5rem/0.9 var(--title-font); }
+.drill-score span { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+
+/* Metronome and amp */
+.metronome { display: grid; gap: 1.4rem; justify-items: center; max-width: 34rem; margin-inline: auto; width: 100%; }
+.metronome .row, .metronome .segmented { justify-content: center; justify-self: center; }
+.metronome-bpm { text-align: center; }
+.metronome-bpm strong { display: block; font: 700 7rem/0.9 var(--title-font); }
+.beats { display: flex; gap: 0.9rem; height: 4rem; align-items: center; }
+.beats i { width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--jeans-3); transition: transform 0.12s, background 0.12s; }
+.beats i.on { background: var(--sulfur); transform: scale(1.4); }
+.beats i.on:first-child { background: var(--blood); }
+.amp { display: grid; gap: 0.8rem; justify-items: center; width: 100%; max-width: 32rem; }
+.amp .segmented { flex-wrap: wrap; justify-content: center; justify-self: center; }
+.amp label:not(.switch) { display: grid; gap: 0.35rem; width: 100%; font-weight: 600; }
+.amp-wide { max-width: 72rem; }
+.sheet:has(.pedals) { max-width: 76rem; }
+.amp-wide > label:not(.switch) { max-width: 32rem; }
+.amp h3 { margin-top: 0.6rem; }
+/* Not using .pill: the dialog opens inside the playing bar, which hides and moves its own. */
+.presets { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
+.presets button { min-height: 2.75rem; padding: 0 0.9rem; border-radius: 1.5rem; font-weight: 650; background: var(--jeans-0); color: var(--chalk); }
+.presets button:hover { color: var(--bone); }
+.presets button[aria-pressed='true'] { background: var(--bone); color: var(--ink); }
+/* With the sound on, the invitation has done its job: the whole pedalboard fits on the screen. */
+.page-tool .lesson-single:has(.pedals) > :is(.icon, p) { display: none; }
+/* Each pedal is a box: step on the top to turn it on, turn the bottom to set how much. */
+.pedals { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11rem, calc(50% - 0.3rem)), 1fr)); gap: 0.6rem; width: 100%; }
+.pedal { display: grid; grid-template-rows: 1fr auto; background: var(--jeans-0); border-radius: 0.9rem; padding: 0.3rem 0.3rem 0.1rem; }
+.pedal button { display: grid; align-content: start; gap: 0.15rem; padding: 0.6rem 2rem 0.4rem 0.7rem; text-align: left; border-radius: 0.65rem; position: relative; }
+.pedal button:hover { background: var(--jeans-1); }
+.pedal button::after { content: ''; position: absolute; top: 0.95rem; right: 0.8rem; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--jeans-1); box-shadow: inset 0 0 0 1.5px var(--jeans-3); }
+.pedal button[aria-pressed='true']::after { background: var(--blood); box-shadow: 0 0 0.6rem var(--blood); }
+.pedal small { color: var(--chalk); line-height: 1.25; }
+.pedal input { width: calc(100% - 1.4rem); margin: 0 0.7rem; }
+.pedal input:disabled { opacity: 0.3; }

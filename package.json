@@ -2,6 +2,7 @@
   "name": "riffada",
   "private": true,
   "version": "0.1.0",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,8 +11,8 @@
     "test": "vitest run --dir tests",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint",
-    "gravacoes": "node dev/enviar-gravacoes.mjs",
-    "verificar": "npm run lint && npm run build && npm test"
+    "recordings": "node dev/upload-recordings.mjs",
+    "check": "npm run lint && npm run build && npm test"
   },
   "dependencies": {
     "@fontsource-variable/grenze-gotisch": "^5.3.1",

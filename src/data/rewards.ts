@@ -1,45 +1,40 @@
-import type { IconName } from '../tipos/icone'
+import type { IconName } from '../types/icon'
 
-export type Guitar = { id: string; nome: string; corpo: 'v' | 'raio' | 'strat'; cor: string; borda: string; brilho: 'metal' | 'verniz' | 'fosco'; fas: number }
+export type GuitarId = 'sangria' | 'midnight' | 'thunder' | 'venom' | 'amethyst' | 'doubloon'
+export type Guitar = { id: GuitarId; body: 'v' | 'bolt' | 'strat'; color: string; edge: string; finish: 'metal' | 'gloss' | 'matte'; fans: number }
 export const GUITARS: Guitar[] = [
-  { id: 'sangria', nome: 'Sangria', corpo: 'v', cor: '#a3121c', borda: '#efe7d2', brilho: 'verniz', fas: 0 },
-  { id: 'meia-noite', nome: 'Meia-noite', corpo: 'strat', cor: '#1b2a6b', borda: '#efe7d2', brilho: 'metal', fas: 400 },
-  { id: 'trovoada', nome: 'Trovoada', corpo: 'raio', cor: '#efe7d2', borda: '#15161c', brilho: 'verniz', fas: 1200 },
-  { id: 'peconha', nome: 'Peçonha', corpo: 'v', cor: '#2f8f3a', borda: '#0f1412', brilho: 'metal', fas: 2500 },
-  { id: 'ametista', nome: 'Ametista', corpo: 'strat', cor: '#5c2bb0', borda: '#ffc629', brilho: 'metal', fas: 4500 },
-  { id: 'dobrao', nome: 'Dobrão', corpo: 'raio', cor: '#d59a1e', borda: '#1c1206', brilho: 'metal', fas: 7000 },
+  { id: 'sangria', body: 'v', color: '#a3121c', edge: '#efe7d2', finish: 'gloss', fans: 0 },
+  { id: 'midnight', body: 'strat', color: '#1b2a6b', edge: '#efe7d2', finish: 'metal', fans: 400 },
+  { id: 'thunder', body: 'bolt', color: '#efe7d2', edge: '#15161c', finish: 'gloss', fans: 1200 },
+  { id: 'venom', body: 'v', color: '#2f8f3a', edge: '#0f1412', finish: 'metal', fans: 2500 },
+  { id: 'amethyst', body: 'strat', color: '#5c2bb0', edge: '#ffc629', finish: 'metal', fans: 4500 },
+  { id: 'doubloon', body: 'bolt', color: '#d59a1e', edge: '#1c1206', finish: 'metal', fans: 7000 },
 ]
 
-export const RANKS = [
-  { fas: 0, nome: 'Roadie' },
-  { fas: 150, nome: 'Banda de garagem' },
-  { fas: 500, nome: 'Atração do boteco' },
-  { fas: 1200, nome: 'Banda de abertura' },
-  { fas: 2500, nome: 'Nome no cartaz' },
-  { fas: 4500, nome: 'Atração principal' },
-  { fas: 7000, nome: 'Disco de ouro' },
-  { fas: 10000, nome: 'Lenda do metal' },
-]
-export function rankFor(fas: number) {
-  const i = RANKS.findLastIndex((r) => fas >= r.fas)
-  const next = RANKS[i + 1]
-  return { nome: RANKS[i].nome, nivel: i + 1, next, progress: next ? (fas - RANKS[i].fas) / (next.fas - RANKS[i].fas) : 1 }
+/** Fans needed for each level. The names are in the language files, in the same order. */
+export const RANKS = [0, 150, 500, 1200, 2500, 4500, 7000, 10000]
+export function rankFor(fans: number) {
+  const i = RANKS.findLastIndex((r) => fans >= r)
+  const next = RANKS[i + 1] as number | undefined
+  return { level: i + 1, next, progress: next ? (fans - RANKS[i]) / (next - RANKS[i]) : 1 }
 }
 
-export type Trophy = { id: string; nome: string; como: string; icon: IconName }
+export type TrophyId =
+  | 'first' | 'streak3' | 'streak7' | 'streak30' | 'five' | 'ten' | 'change30' | 'change60' | 'flawless' | 'theory5' | 'theory' | 'imported' | 'hours' | 'vest'
+export type Trophy = { id: TrophyId; icon: IconName }
 export const TROPHIES: Trophy[] = [
-  { id: 'primeiro', nome: 'Plugou', como: 'Conclua a primeira lição', icon: 'cabo' },
-  { id: 'fogo3', nome: 'Três noites seguidas', como: 'Treine 3 dias seguidos', icon: 'fogo' },
-  { id: 'fogo7', nome: 'Semana de turnê', como: 'Treine 7 dias seguidos', icon: 'van' },
-  { id: 'fogo30', nome: 'Imortal', como: 'Treine 30 dias seguidos', icon: 'caveira' },
-  { id: 'cinco', nome: 'Mão cheia', como: 'Aprenda 5 acordes', icon: 'chifres' },
-  { id: 'dez', nome: 'Dicionário ambulante', como: 'Aprenda 10 acordes', icon: 'braco' },
-  { id: 'troca30', nome: 'Dedos soltos', como: 'Faça 30 trocas em um minuto', icon: 'raio' },
-  { id: 'troca60', nome: 'Dedos possuídos', como: 'Faça 60 trocas em um minuto', icon: 'pedal' },
-  { id: 'perfeito', nome: 'Três palhetas', como: 'Termine uma lição com nota máxima', icon: 'palheta' },
-  { id: 'teoria5', nome: 'Sabe o porquê', como: 'Conclua 5 lições de teoria', icon: 'diapasao' },
-  { id: 'teoria', nome: 'Doutor do barulho', como: 'Conclua toda a teoria', icon: 'relogio' },
-  { id: 'importou', nome: 'Pirata de fita', como: 'Adicione uma música sua', icon: 'fita' },
-  { id: 'hora', nome: 'Dez horas de estrada', como: 'Some 10 horas de treino', icon: 'ampulheta' },
-  { id: 'colete', nome: 'Colete completo', como: 'Costure todos os patches', icon: 'colete' },
+  { id: 'first', icon: 'cable' },
+  { id: 'streak3', icon: 'fire' },
+  { id: 'streak7', icon: 'van' },
+  { id: 'streak30', icon: 'skull' },
+  { id: 'five', icon: 'horns' },
+  { id: 'ten', icon: 'neck' },
+  { id: 'change30', icon: 'bolt' },
+  { id: 'change60', icon: 'pedal' },
+  { id: 'flawless', icon: 'pick' },
+  { id: 'theory5', icon: 'tuningFork' },
+  { id: 'theory', icon: 'clock' },
+  { id: 'imported', icon: 'tape' },
+  { id: 'hours', icon: 'hourglass' },
+  { id: 'vest', icon: 'vest' },
 ]
