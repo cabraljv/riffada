@@ -139,7 +139,8 @@ export class Stage {
     this.wake()
   }
 
-  setMarks(marks: Marks) {
+  /** `label` goes on the dots in place of the number of the finger. */
+  setMarks(marks: Marks, label?: string) {
     this.marks = marks
     disposeTree(this.dots)
     this.dots.clear()
@@ -149,7 +150,7 @@ export class Stage {
       const color = FINGER_COLORS[n.finger] ?? FINGER_COLORS[0]
       const body = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.92, r, 0.08, 32), new THREE.MeshPhysicalMaterial({ color, roughness: 0.35, clearcoat: 1, emissive: color, emissiveIntensity: 0.35 }))
       body.rotation.x = Math.PI / 2
-      const cap = new THREE.Mesh(new THREE.CircleGeometry(r * 0.92, 32), new THREE.MeshBasicMaterial({ map: numberTexture(String(n.finger), color), toneMapped: false }))
+      const cap = new THREE.Mesh(new THREE.CircleGeometry(r * 0.92, 32), new THREE.MeshBasicMaterial({ map: numberTexture(label ?? String(n.finger), color), toneMapped: false }))
       cap.position.z = 0.041
       const dot = new THREE.Group()
       dot.add(body, cap)

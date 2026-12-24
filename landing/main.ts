@@ -5,16 +5,19 @@ import { GUITARS } from '../src/data/rewards'
 import { LANGUAGE_KEY } from '../src/i18n/languages'
 import { chordNotes } from '../src/music/chart'
 import { voicingFor } from '../src/music/chords'
+import { noteName } from '../src/music/theory'
 import type { Marks } from '../src/three/fingers'
 import type { IconName } from '../src/types/icon'
 import { COPY, fill, type Key, type Language } from './copy'
 import { FIRE, HighwayDemo } from './demo'
+import { placeOf, type Heard } from './ear'
 import type { Layer, Stage, View } from './stage'
 import practiceShot from './shots/practice.webp'
 import songsShot from './shots/songs.webp'
 import theoryShot from './shots/theory.webp'
 import toneShot from './shots/tone.webp'
 import tunerShot from './shots/tuner.webp'
+import { Wave } from './wave'
 
 const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector<T>(q)!
 const $$ = <T extends Element = HTMLElement>(q: string) => [...document.querySelectorAll<T>(q)]
@@ -68,6 +71,10 @@ const VIEWS: Record<string, [View, View]> = {
   hero: [
     { x0: -2.6, x1: 9.9, y: 0, height: 5.6, pitch: -0.36, yaw: -0.2, roll: -0.5, at: [0.36, 0.06], size: [0.76, 1.1] },
     { x0: -2.6, x1: 9.9, y: 0, height: 5.6, pitch: -0.3, yaw: -0.15, roll: -0.6, at: [0.08, 0.57], size: [1.1, 0.44] },
+  ],
+  listen: [
+    { x0: -0.7, x1: 5.6, y: 0, height: 1, pitch: -0.3, yaw: -0.05, roll: 0.01, at: [0, 0.64], size: [1, 0.36] },
+    { x0: -0.35, x1: 2.4, y: 0, height: 1, pitch: -0.36, yaw: 0, roll: 0, at: [0, 0.6], size: [1, 0.6] },
   ],
   chords: [
     { x0: -0.24, x1: 3.5, y: 0, height: 1, pitch: -0.42, yaw: 0.1, roll: -0.04, at: [0, 0.52], size: [0.99, 0.9] },
@@ -159,8 +166,21 @@ import('./stage').then(({ Stage }) => {
 new IntersectionObserver(([e]) => root.classList.toggle('opening', e.isIntersecting)).observe($('.open'))
 
 const over = (e: PointerEvent) => !(e.target as Element).closest('a, button, .highway, .inside-shot')
-addEventListener('pointermove', (e) => stage?.pointer(e.clientX, e.clientY, e.pointerType === 'touch', over(e) && !demo.playing), { passive: true })
-addEventListener('pointerdown', (e) => e.pointerType === 'touch' && stage?.pointer(e.clientX, e.clientY, true, over(e) && !demo.playing), { passive: true })
+addEventListener('pointermove', (e) => stage?.pointer(e.clientX, e.clientY, e.pointerType === 'touch', over(e) && !demo.playing && !hearing), { passive: true })
+addEventListener('pointerdown', (e) => e.pointerType === 'touch' && stage?.pointer(e.clientX, e.clientY, true, over(e) && !demo.playing && !hearing), { passive: true })
+
+/** The app's 3D icons, drawn when they are about to show up. */
+function mountIcon(canvas: HTMLCanvasElement, name: IconName, owner: HTMLElement) {
+  const wait = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return
+    wait.disconnect()
+    void import('../src/three/icon-renderer').then(({ icons }) => {
+      const icon = icons.mount(canvas, name, 190)
+      if (!reduced) owner.addEventListener('pointerenter', () => icon.play())
+    })
+  }, { rootMargin: '400px' })
+  wait.observe(canvas)
+}
 
 // Amp
 
@@ -178,7 +198,10 @@ const writeAmp = () => {
 write(writeAmp)
 $('#amp').addEventListener('click', () => {
   setAmp(!amp)
-  if (amp) strike(OPENING, true)
+  if (amp) {
+    stopListening()
+    strike(OPENING, true)
+  }
   else engine.silence()
 })
 
@@ -216,6 +239,89 @@ $('#chords').addEventListener('keydown', (e) => {
 })
 setChord(chord)
 
+// The visitor's own guitar
+
+const wave = new Wave($<HTMLCanvasElement>('#wave'))
+/** Listening, or waiting for permission. */
+let hearing = false
+let closeInput: (() => void) | null = null
+/** Changes every time it starts or stops: a permission that arrives late finds out nobody is waiting any more. */
+let listenTurn = 0
+let quiet = 0
+let listenStatus: () => string = () => t('listenAsk')
+const writeListen = () => {
+  $('#listen').textContent = t(hearing ? 'listenStop' : 'listenStart')
+  $('#listen-status').textContent = listenStatus()
+}
+write(writeListen)
+function stopListening(why: Key = 'listenAsk') {
+  listenTurn++
+  closeInput?.()
+  closeInput = null
+  hearing = false
+  clearTimeout(quiet)
+  wave.show(null)
+  $('#heard').textContent = ''
+  listenStatus = () => t(why)
+  writeListen()
+}
+/** Written as people write it, with a real sharp sign. */
+const pretty = (name: string) => name.replace('#', '♯')
+function showHeard(h: Heard) {
+  clearTimeout(quiet)
+  const name = pretty('chord' in h ? h.chord : noteName(h.midi))
+  if ('chord' in h) {
+    if (voicingFor(h.chord)) {
+      stage?.setMarks(marksOf(h.chord))
+      stage?.strum(chordNotes(h.chord))
+    }
+  } else {
+    const place = placeOf(h.midi)
+    if (place) {
+      stage?.setMarks({ notes: [{ ...place, finger: 1 }] }, name)
+      stage?.pluck(place.string, place.fret)
+    }
+  }
+  const big = $('#heard')
+  big.textContent = name
+  if (!reduced) big.animate([{ transform: 'scale(1.25)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.2, 1.4, 0.4, 1)' })
+  listenStatus = () => t('listenHeard', { name })
+  writeListen()
+}
+async function startListening() {
+  // The page must not hear itself.
+  setAmp(false)
+  engine.silence()
+  if (demo.playing) $('#play').click()
+  const turn = ++listenTurn
+  const mine = () => turn === listenTurn
+  hearing = true
+  listenStatus = () => t('listenWait')
+  writeListen()
+  stage?.setMarks({ notes: [] })
+  const { listen } = await import('./listen')
+  const close = await listen({
+    onFrame: (f) => mine() && wave.show(f.samples),
+    onHeard: (h) => mine() && showHeard(h),
+    onProblem: (why) => mine() && stopListening(why),
+  })
+  if (!mine()) return close?.()
+  closeInput = close
+  listenStatus = () => t('listenReady')
+  writeListen()
+  quiet = window.setTimeout(() => {
+    listenStatus = () => t('listenQuiet')
+    writeListen()
+  }, 9000)
+}
+$('#listen').addEventListener('click', () => {
+  if (hearing) stopListening()
+  else void startListening()
+})
+// Nobody expects to be heard after scrolling away.
+new IntersectionObserver(([e]) => !e.isIntersecting && hearing && stopListening(), { rootMargin: '-15%' }).observe($('.listen'))
+for (const canvas of $$<HTMLCanvasElement>('.ways canvas')) mountIcon(canvas, canvas.dataset.icon as IconName, canvas.parentElement!)
+
 // Highway
 
 const intro = () => t('playText')
@@ -247,6 +353,7 @@ $('#play').addEventListener('click', () => {
     demo.stop()
     status = intro
   } else {
+    stopListening()
     setAmp(true)
     demo.play()
     status = () => t(touch ? 'playHowTouch' : 'playHow')
@@ -264,12 +371,12 @@ for (const type of ['keydown', 'keyup'] as const) addEventListener(type, (e) => 
   if (e.code === 'Escape') $('#play').click()
   else if (!e.repeat) demo.hit()
 }, true)
-// Leaving the highway gives the fretboard its chord back.
+// Leaving the highway, or what the visitor played, gives the fretboard its chord back.
 let was = current
 addEventListener('scroll', () => {
-  if (was === 'play' && current !== 'play') {
+  if (was !== current && (was === 'play' || was === 'listen')) {
     setChord(chord)
-    if (!demo.playing) writePlay()
+    if (was === 'play' && !demo.playing) writePlay()
   }
   was = current
 }, { passive: true })
@@ -298,15 +405,7 @@ for (const s of STAGES) {
     goal.textContent = t(s.goal)
     lessons.textContent = t('tourLessons', { n: s.lessons })
   })
-  const wait = new IntersectionObserver(([e]) => {
-    if (!e.isIntersecting) return
-    wait.disconnect()
-    void import('../src/three/icon-renderer').then(({ icons }) => {
-      const icon = icons.mount(canvas, s.icon, 190)
-      if (!reduced) li.addEventListener('pointerenter', () => icon.play())
-    })
-  }, { rootMargin: '400px' })
-  wait.observe(canvas)
+  mountIcon(canvas, s.icon, li)
 }
 
 // What else is inside

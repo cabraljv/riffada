@@ -50,7 +50,7 @@ describe('landing page', () => {
         follow([`${base}.ts`, `${base}.tsx`, join(base, 'index.ts')].find((f) => existsSync(f))!)
       }
     }
-    for (const f of ['main.ts', 'stage.ts']) follow(join(LANDING, f))
+    for (const f of ['main.ts', 'stage.ts', 'listen.ts']) follow(join(LANDING, f))
     expect(seen.size).toBeGreaterThan(10)
     expect([...seen].filter((f) => f.endsWith(join('i18n', 'index.ts')))).toEqual([])
   })
