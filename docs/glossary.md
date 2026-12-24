@@ -25,6 +25,7 @@ The names below have one meaning in this code. Use them instead of a synonym. Th
 | Term | Portuguese | Means |
 | --- | --- | --- |
 | **Mode** | avaliar | How the person is judged: `free` (not at all), `tap` (tapping the rhythm) or `mic` (the app listens). |
+| **Judging**, `useJudging` | quem avalia | The mode chosen for songs (`judging`) and the one for practice (`judgingPractice`), which follows the songs while it is `auto`. |
 | **Judge** | juiz | What compares the sound with the chart. |
 | **Outcome** | resultado da nota | The answer for one note: `perfect`, `good` or `miss`, with the reason. |
 | **Slip** | deslize | One string failed in a strum that, overall, was right. |

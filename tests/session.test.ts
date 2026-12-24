@@ -43,7 +43,7 @@ function assemble() {
     now: Date.now,
     inputName: () => 'Line',
     notices: {
-      started: () => void x.notices.push('started'), activity() {}, mode: (m) => void x.notices.push(`mode:${m}`),
+      started: () => void x.notices.push('started'), activity() {},
       event: (i) => void x.notices.push(`event:${i}`), play() {}, markMiss: (string, fret) => void x.notices.push(`miss:${string}/${fret}`),
     },
   }
@@ -136,18 +136,18 @@ describe('audio input', () => {
     oldUnplug()
     expect(m.s.read()).toMatchObject({ playing: true, error: null })
   })
-  it('an input that does not open: without a cable goes on unjudged, with a cable does not start', async () => {
+  it('an input that does not open: explains and does not start, with or without a cable', async () => {
     const m = assemble()
     m.x.refuses = new DOMException('', 'NotFoundError')
+    for (const cable of [false, true]) {
+      await m.s.begin({ ...PLAY_SETTINGS, cable })
+      expect(m.s.read()).toMatchObject({ playing: false, error: { t: 'noInput' } })
+      expect(problem(m.s.read().error!)).toContain('No audio input found')
+    }
+    expect([m.notices, m.events]).toEqual([[], []])
+    m.x.refuses = null
     await m.s.begin(PLAY_SETTINGS)
-    expect([m.s.read().playing, m.notices]).toEqual([true, ['mode:free', 'started']])
-    advance(m.s, 22)
-    expect(m.s.read().result).toMatchObject({ score: null })
-    await m.s.begin({ ...PLAY_SETTINGS, cable: true })
-    expect(m.s.read().playing).toBe(false)
-    expect(m.s.read().error).toEqual({ t: 'noInput' })
-    expect(problem(m.s.read().error!)).toContain('No audio input found')
-    expect(m.events.filter((e) => e.type === 'attempt')).toHaveLength(1)
+    expect(m.s.read()).toMatchObject({ playing: true, error: null })
   })
   it('two starts in a row leave only one band and one input', async () => {
     const m = assemble()
@@ -264,7 +264,7 @@ describe('with the recording', () => {
     f.fail(new Error('404'))
     await settle()
     expect(s.read().error).toEqual({ t: 'recording' })
-    expect(problem(s.read().error!)).toContain('Turn off the Recording button')
+    expect(problem(s.read().error!)).toContain('the app\'s band')
     expect([s.read().playing, x.openInputs]).toEqual([false, 0])
   })
 })

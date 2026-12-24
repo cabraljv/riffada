@@ -1,4 +1,3 @@
-import * as say from '../../../i18n/say'
 import { blockLength, nameSpace, showsName } from '../../../music/highway'
 import { FINGER_COLORS } from '../../../three/fingers'
 import { LANES, writeName, arrow, TEXT_FONT, TITLE, V_COLOR, type HighwayStyle } from './shared'
@@ -38,7 +37,7 @@ export const vertical: HighwayStyle = {
       { from: [X(-0.7, 1), at(0).y], to: [X(5.7, 1), at(0).y], weight: 0.45 },
     ]
   },
-  draw: ({ g, W, H, beat, startBeat, now, chart, seen, label, colors, fire }) => {
+  draw: ({ g, W, H, beat, startBeat, now, chart, seen, label, nameOf, colors, fire }) => {
     const { lane, at, X, far, near } = metrics(W, H)
     const quad = (l0: number, l1: number, a: typeof far, b: typeof far) => {
       g.beginPath()
@@ -154,7 +153,7 @@ export const vertical: HighwayStyle = {
           // The name may climb over the next blocks, which are of the same chord. From afar, that is what keeps it readable.
           const p = at(ahead)
           const size = Math.min(lane * 0.66 * p.k, (p.y - at(ahead + nameSpace(events, i, meter)).y) * 0.95)
-          writeName(g, say.chord(e.chord), X((lo + hi) / 2 - (e.stroke ? 0.3 : 0), middle.k), Math.min(middle.y, p.y - size * 0.48), size, (hi - lo + 0.7 - (e.stroke ? 0.9 : 0)) * lane * middle.k)
+          writeName(g, nameOf(e.chord), X((lo + hi) / 2 - (e.stroke ? 0.3 : 0), middle.k), Math.min(middle.y, p.y - size * 0.48), size, (hi - lo + 0.7 - (e.stroke ? 0.9 : 0)) * lane * middle.k)
         }
         continue
       }
@@ -194,7 +193,7 @@ export const vertical: HighwayStyle = {
         g.fillStyle = '#efe7d2'
         g.textAlign = 'right'
         g.font = `650 ${lane * 0.62 * p.k}px ${TITLE}`
-        g.fillText(say.chord(e.chord), X(-0.95, p.k), p.y)
+        g.fillText(nameOf(e.chord), X(-0.95, p.k), p.y)
         g.textAlign = 'center'
       }
     }

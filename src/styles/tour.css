@@ -112,7 +112,7 @@
 
 /* First visit */
 .intro { min-height: calc(100dvh - 2rem); display: grid; grid-template-columns: minmax(18rem, 5fr) 8fr; align-items: center; gap: 1rem; }
-.intro-guitar { grid-column: 2; grid-row: 1; height: min(44rem, 86dvh); margin-right: calc(-1 * clamp(1rem, 3vw, 2.5rem)); background: radial-gradient(55% 60% at 58% 50%, rgb(240 69 58 / 0.28), transparent 72%); }
+.intro-guitar { grid-column: 2; grid-row: 1; height: calc(100dvh - 2rem); margin-right: calc(-1 * clamp(1rem, 3vw, 2.5rem)); background: radial-gradient(55% 60% at 58% 50%, rgb(240 69 58 / 0.28), transparent 72%); }
 .intro-text { grid-column: 1; grid-row: 1; display: grid; gap: 1.2rem; justify-items: start; }
 .intro-text h1 { font-size: clamp(3.2rem, 2rem + 5vw, 6rem); }
 .intro-text p { font-size: 1.2rem; }

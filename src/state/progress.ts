@@ -5,7 +5,7 @@ import type { Save } from '../types/save'
 
 export const EMPTY: Save = {
   v: 2, started: false, lessons: {}, chords: {}, changes: {}, fans: 0, days: {}, goalsMet: {}, trophies: {},
-  songs: [], theory: {}, setlist: { day: '', done: [] }, drills: {}, paces: {}, guitar: 'sangria', leftHanded: false, capo: false, goal: 15, input: { id: '', name: '' }, cable: false, monitor: { on: false, tone: 'auto', volume: 0.8, pedals: {} }, judging: 'mic',
+  songs: [], theory: {}, setlist: { day: '', done: [] }, drills: {}, paces: {}, guitar: 'sangria', leftHanded: false, capo: false, goal: 15, input: { id: '', name: '' }, cable: false, monitor: { on: false, tone: 'auto', volume: 0.8, pedals: {} }, judging: 'mic', judgingPractice: 'auto',
   highway: { direction: 'horizontal', chord: 'name', effects: true },
   volumes: { recording: 1, guide: 1, drums: 1, click: 1 },
 }

@@ -8,8 +8,8 @@ import type { Save, Attempt } from '../types/save'
  * What goes to the account. The audio input, the sound in the headphones, how playing is judged, the look of the highway, the
  * volumes and the plan of the day belong to this device: if they went along, two open devices would keep overwriting each other.
  */
-export type AccountDoc = Omit<Save, 'input' | 'cable' | 'monitor' | 'judging' | 'highway' | 'volumes' | 'setlist'> & { setlist: { day: string; done: string[] } }
-export function toAccountDoc({ input: _i, cable: _c, monitor: _m, judging: _j, highway: _h, volumes: _v, setlist: { day, done }, ...rest }: Save): AccountDoc {
+export type AccountDoc = Omit<Save, 'input' | 'cable' | 'monitor' | 'judging' | 'judgingPractice' | 'highway' | 'volumes' | 'setlist'> & { setlist: { day: string; done: string[] } }
+export function toAccountDoc({ input: _i, cable: _c, monitor: _m, judging: _j, judgingPractice: _p, highway: _h, volumes: _v, setlist: { day, done }, ...rest }: Save): AccountDoc {
   return { ...rest, setlist: { day, done } }
 }
 

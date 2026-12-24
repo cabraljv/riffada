@@ -113,7 +113,7 @@ export function App() {
   useEffect(() => {
     const adopt = (a?: AudioInput) => {
       const s = useStore.getState()
-      if (a && !s.input.id && a.id && a.id !== 'default' && surelyCable(a.name)) s.set({ input: a, cable: true, judging: 'mic' })
+      if (a && !s.input.id && a.id && a.id !== 'default' && surelyCable(a.name)) s.set({ input: a, cable: true, judging: 'mic', judgingPractice: 'auto' })
     }
     // Once access is granted the names show up without opening anything: the guitar gets in by itself, even if plugged in later.
     const lookForGuitar = () => void inputs().then((l) => adopt(guitarIn(l)), () => {})

@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { t } from '../i18n'
 import { sliceChart, type Chart } from '../music/chart'
 import { log } from '../log/log'
@@ -24,12 +24,36 @@ export function Player({ chart: full, onDone, onEvent, timeline, recording, chil
   const part = piece?.of === full ? piece : null
   const chart = useMemo(() => (part ? sliceChart(full, part.from, part.to) : full), [full, part])
   const cable = useStore((s) => s.cable)
-  const { hud, last, result, error, tap, start, setMode, setSpeed, stop } = usePlayer(chart, { ...(part ? { section: [part.from, part.to] } : { onEvent }), recording: recording?.sound })
+  const { hud, last, result, error, missing, tap, start, setMode, setSpeed, stop } = usePlayer(chart, { ...(part ? { section: [part.from, part.to] } : { onEvent }), recording: recording?.sound })
   const { tally, playing, c } = hud
-  const { piece: pieceWords, result: words } = t.player
+  const { piece: pieceWords, result: words, stopped: stoppedWords } = t.player
   const input = <>{c.mode === 'mic' && <InputButton listening={playing} />}<AmpButton /></>
   const again = <button className="link" onClick={() => void start()}><Glyph name="repeat" size={18} /> {words.again}</button>
   const spot = result?.spot
+  const switchTo = (mode: Mode) => {
+    setMode(mode)
+    void start(mode)
+  }
+  // The piece comes out slow. When it is over, whichever way, the song goes back to the speed it was at, unless turning
+  // the recording on or off has already chosen another one.
+  const before = useRef<{ speed: number; sound: unknown } | null>(null)
+  useEffect(() => {
+    if (part || !before.current) return
+    if (before.current.sound === recording?.sound) setSpeed(before.current.speed)
+    before.current = null
+  }, [part]) // eslint-disable-line react-hooks/exhaustive-deps
+  const practicePiece = (s: { from: number; to: number }) => {
+    before.current = { speed: c.speed, sound: recording?.sound }
+    setSpeed(0.6)
+    setPiece({ from: s.from, to: s.to, of: full })
+  }
+  // Whoever has already chosen another way to be judged no longer needs the input.
+  const stopped = !!error && !playing && (missing !== 'input' || c.mode === 'mic')
+  const notice = useRef<HTMLDivElement>(null)
+  // On a phone the notice comes after the highway, off the screen.
+  useEffect(() => {
+    if (stopped) notice.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [stopped])
   const done = (score: number) => onDone(score, { mode: c.mode, bpm: Math.round(chart.bpm * c.speed), ...(result?.score == null ? {} : { hits: [tally.perfect + tally.good, tally.perfect + tally.good + tally.miss] as [number, number] }) })
   return (
     <div className={`player ${playing ? 'playing' : ''}`}>
@@ -65,7 +89,7 @@ export function Player({ chart: full, onDone, onEvent, timeline, recording, chil
               <div className="row">
                 {part ? <button className="btn" onClick={() => setPiece(null)}>{pieceWords.whole}</button> : <button className="btn" onClick={() => done(result.score!)}>{t.common.continue}</button>}
                 {!part && spot && (
-                  <button className="btn btn-line" onClick={() => { setSpeed(0.6); setPiece({ ...spot, of: full }) }}>{pieceWords.practice(spot.from + 1, spot.to)}</button>
+                  <button className="btn btn-line" onClick={() => practicePiece(spot)}>{pieceWords.practice(spot.from + 1, spot.to)}</button>
                 )}
               </div>
               {!part && spot && <p className="muted">{pieceWords.why(spot.misses)}</p>}
@@ -75,7 +99,22 @@ export function Player({ chart: full, onDone, onEvent, timeline, recording, chil
         </div>
       )}
       {playing && c.loop && c.mode === 'free' && <button className="btn btn-line self-center player-stop" onClick={stop}>{t.player.finished}</button>}
-      {error && <p className="error" role="alert">{error}</p>}
+      {stopped && (
+        <div ref={notice} className="player-result" role="alert">
+          <h3>{missing === 'input' ? stoppedWords.input : stoppedWords.recording}</h3>
+          <p>{error}</p>
+          <div className="row">
+            <button className="btn" onClick={() => void start()}>{t.common.tryAgain}</button>
+            {missing === 'input' ? (
+              <>
+                <button className="btn btn-line" onClick={() => switchTo('tap')}>{t.player.modes.tap}</button>
+                <button className="btn btn-line" onClick={() => switchTo('free')}>{t.player.modes.free}</button>
+              </>
+            ) : <button className="btn btn-line" onClick={() => recording?.set(false)}>{stoppedWords.useBand}</button>}
+          </div>
+          {missing === 'input' && <InputButton listening={false} />}
+        </div>
+      )}
       {children}
     </div>
   )

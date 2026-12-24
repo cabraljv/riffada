@@ -235,17 +235,15 @@ describe('audio input', () => {
     await begin()
     expect([sound.volume.at(-1), eventsOf('attempt')[0]]).toMatchObject([0.75, { guide: true, cable: true, input: 'Line' }])
   })
-  it('an input that does not open: without a cable goes on unjudged, with a cable stops and keeps the choice', async () => {
+  it('an input that does not open: does not start and keeps the choice, with or without a cable', async () => {
     vi.spyOn(mic, 'listen').mockRejectedValue(new DOMException('', 'NotAllowedError'))
     await open('mic')
-    await begin()
-    expect([p.hud.playing, p.hud.c.mode, eventsOf('attempt')[0].mode]).toEqual([true, 'free', 'free'])
-    expect(p.error).toContain('The browser blocked the audio input')
-    await open('mic')
-    await act(async () => p.stop())
-    act(() => useStore.setState({ cable: true, judging: 'mic' }))
-    await begin()
-    expect([p.hud.playing, p.hud.c.mode, eventsOf('attempt').length]).toEqual([false, 'mic', 1])
+    for (const cable of [false, true]) {
+      act(() => useStore.setState({ cable }))
+      await begin()
+      expect([p.hud.playing, p.hud.c.mode, p.missing, types(), fullscreen.requests]).toEqual([false, 'mic', 'input', [], 0])
+      expect(p.error).toContain('The browser blocked the audio input')
+    }
   })
   it('giving up while the browser asks for permission neither leaves the input open nor starts', async () => {
     let releaseInput: (close: () => void) => void

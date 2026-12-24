@@ -23,6 +23,8 @@ export type DrawFrame = {
   chart: Chart
   seen: Map<number, { v: Verdict; at: number }>
   label: ChordLabelMode
+  /** Writes the name of a chord in the language of the person. It comes from outside: the landing page also draws the highway, without the texts of the app. */
+  nameOf: (chord: string) => string
   colors: Map<string, string>
   fire: Fire
 }

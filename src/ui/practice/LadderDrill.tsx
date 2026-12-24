@@ -14,6 +14,7 @@ import { Stage } from '../hud/Stage'
 import type { JudgedBy, Mode } from '../../types/mode'
 import { InputButton } from '../InputPicker'
 import { Picks } from '../Patch'
+import { useJudging } from '../useJudging'
 import { usePlayer } from '../usePlayer'
 import { JudgePicker, RoundEnd, Prep } from './frame'
 import { useSaveRound } from './round'
@@ -24,7 +25,7 @@ const EMPTY_LIST: never[] = []
 export function LadderDrill({ e, variant, onLeave }: { e: LadderExercise; variant?: string; onLeave: () => void }) {
   const chart = chartOf(e, variant)
   const key = drillKey(e.id, variant)
-  const mode = useStore((s) => s.judging)
+  const [mode] = useJudging('practice')
   const cable = useStore((s) => s.cable)
   const list = useStore((s) => s.drills[key]) ?? EMPTY_LIST
   const saveRound = useSaveRound(e, variant)
@@ -46,7 +47,7 @@ export function LadderDrill({ e, variant, onLeave }: { e: LadderExercise; varian
     setSilent(false)
     setQueue(true)
   }
-  const { hud, last: attempt, result, error, tap, start, setMode, setSpeed } = usePlayer(chart, { onPlay: go })
+  const { hud, last: attempt, result, error, tap, start, setMode, setSpeed } = usePlayer(chart, { onPlay: go, practice: true })
   const { playing, tally, c } = hud
   const speed = s.bpm / chart.bpm
   useEffect(() => setSpeed(speed), [speed]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -160,7 +161,8 @@ export function LadderDrill({ e, variant, onLeave }: { e: LadderExercise; varian
         </ol>
         <span className="lives" title={p.lives}><Picks n={MAX_MISSES - misses(s.laps)} size={24} /></span>
       </div>
-      <p className={`ladder-says ${last && !silent ? (last.clear ? 'ok' : 'no') : ''}`} aria-live="polite">{says}</p>
+      {error ? <p className="ladder-says no" role="alert">{error}</p>
+        : <p className={`ladder-says ${last && !silent ? (last.clear ? 'ok' : 'no') : ''}`} aria-live="polite">{says}</p>}
       <Stage canGuide={mode !== 'mic' || cable} input={<>{mode === 'mic' && <InputButton listening={playing} />}<AmpButton /></>}
         s={{ ...hud, c: { ...c, toggle: playing ? c.toggle : go, step: (d) => setS({ ...s, bpm: Math.min(ceiling, Math.max(BPM_MIN, s.bpm + d * STEP)) }), slowest: playing || s.bpm <= BPM_MIN, fastest: playing || s.bpm >= ceiling, loop: false, setLoop: () => {} } }} />
       {mode === 'tap' && playing && <button className="tap-pad" onPointerDown={tap}>{p.tap}<span className="only-mouse">{p.orSpace}</span></button>}
@@ -173,7 +175,6 @@ export function LadderDrill({ e, variant, onLeave }: { e: LadderExercise; varian
           </div>
         </div>
       )}
-      {error && <p className="error" role="alert">{error}</p>}
       <div className="row">
         {paused && <button className="btn" onClick={go}><Glyph name="play" /> {p.resume(s.bpm)}</button>}
         <button className="btn btn-line" onClick={quit}>{s.laps.length ? p.finish : t.common.cancel}</button>

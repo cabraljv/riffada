@@ -48,6 +48,8 @@ export const player = {
       `${r.pct}% on target: ${r.perfect} dead on, ${r.almost} almost in time, ${r.partial > 0 ? `${r.partial} with a string that failed, ` : ''}${r.miss} missed. Longest streak: ${r.best}.${r.skipped ? ` You skipped ${r.skipped} ${r.skipped === 1 ? 'note, which was' : 'notes, which were'} left out of the count.` : ''}`,
     again: 'Play it again',
   },
+  /** The song did not start, or stopped, because something it needs is missing. */
+  stopped: { input: 'I am not hearing the guitar', recording: 'The recording did not open', useBand: 'Play with the app\'s band' },
   finished: 'I am done',
   /** The switches and the volume of each sound. */
   sounds: { recording: 'Recording', click: 'Metronome', drums: 'Drums', guide: 'Guide guitar', mine: 'My guitar' },
