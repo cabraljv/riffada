@@ -1,17 +1,16 @@
+import { APP_ADDRESS, FIRST_ADDRESS, PAGE_ADDRESS } from './addresses'
 import { t } from './i18n'
 import { newLink } from './legacy/link'
 import { ACCOUNT_KEY, MOVED_KEY, SAVE_KEY } from './state/keys'
 import { keepSave, upgradeRecords, upgradeSkills, upgradeStored } from './take-old-data'
 
-const OLD_ADDRESS = 'https://guitar.cabraljv.dev'
-const NEW_ADDRESS = 'https://riffada.cabraljv.dev'
 type Obj = Record<string, unknown>
 /** What public/handover.js sends, still in the old words. `complete` is false when the log could not be read whole. */
-type Luggage = { type: 'luggage'; complete: boolean; save: string | null; account: string | null; events: [number, Obj][]; skills: Obj[] }
+type Luggage = { type: 'luggage'; complete: boolean; save: string | null; account: string | null; pass: string | null; moved: boolean; events: [number, Obj][]; skills: Obj[] }
 
-const request = () =>
+const request = (address: string) =>
   new Promise<Luggage | null>((done) => {
-    const frame = Object.assign(document.createElement('iframe'), { src: `${OLD_ADDRESS}/handover.html`, hidden: true })
+    const frame = Object.assign(document.createElement('iframe'), { src: `${address}/handover.html`, hidden: true })
     const settle = (l: Luggage | null) => {
       clearTimeout(deadline)
       removeEventListener('message', onArrival)
@@ -19,7 +18,7 @@ const request = () =>
       done(l)
     }
     const onArrival = (e: MessageEvent<Luggage | { type: 'hello' }>) => {
-      if (e.origin !== OLD_ADDRESS || e.source !== frame.contentWindow) return
+      if (e.origin !== address || e.source !== frame.contentWindow) return
       if (e.data.type === 'luggage') return settle(e.data)
       // It answered: reading a long history on a phone can take a while, so wait longer.
       clearTimeout(deadline)
@@ -58,20 +57,31 @@ async function store(l: Luggage) {
     localStorage.setItem(ACCOUNT_KEY, JSON.stringify(link))
   }
   if (l.save) keepSave(upgradeStored(l.save))
+  // Without a login of its own here, the app just asks the person to log in again.
+  if (l.pass) await fetch('./api/login-pass/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pass: l.pass, device: navigator.userAgent.slice(0, 120) }) }).catch(() => {})
+}
+
+/** Asks until it answers, or until the person gives up. */
+async function collect(address: string): Promise<Luggage | null> {
+  for (;;) {
+    const l = await request(address)
+    if (l || !(await askToRetry())) return l
+  }
 }
 
 /**
- * The browser keeps data per address. Fetches what stayed at the old one and only stops trying after it answers, even if
+ * The browser keeps data per address. Fetches what stayed at the old ones and only stops trying after they answer, even if
  * the answer is "I have nothing". It must run before the app loads, because the app reads the progress as soon as it is imported.
  */
 export async function bringFromOldAddress() {
-  if (location.origin !== NEW_ADDRESS || localStorage.getItem(MOVED_KEY)) return
-  for (;;) {
-    const l = await request()
-    if (l) {
-      await store(l)
-      return localStorage.setItem(MOVED_KEY, new Date().toISOString())
-    }
-    if (!(await askToRetry())) return
+  if (location.origin !== APP_ADDRESS || localStorage.getItem(MOVED_KEY)) return
+  // The most recent first. If it had already collected from the first one, what is still there is an old copy: bringing
+  // it again would bring back what the person has deleted since.
+  for (const address of [PAGE_ADDRESS, FIRST_ADDRESS]) {
+    const l = await collect(address)
+    if (!l) return
+    await store(l)
+    if (l.moved) break
   }
+  localStorage.setItem(MOVED_KEY, new Date().toISOString())
 }

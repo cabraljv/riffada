@@ -64,7 +64,7 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("QUOTA_MB: %w", err)
 	}
-	api := newAPI(db, env("ORIGINS", "ORIGENS", "https://riffada.cabraljv.dev"), quota<<20)
+	api := newAPI(db, env("ORIGINS", "ORIGENS", "https://app-riffada.cabraljv.dev"), quota<<20)
 	api.recordings = env("RECORDINGS_DIR", "GRAVACOES", api.recordings)
 	go api.cleanUp(ctx)
 	srv := &http.Server{

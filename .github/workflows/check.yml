@@ -75,8 +75,9 @@ jobs:
           docker run -d --network test --name web --read-only --tmpfs /tmp:size=64m -p 8081:8080 web
           for i in $(seq 20); do curl -sf localhost:8081/api/me && break; sleep 1; done
           curl -sf localhost:8081/ | grep -q '<title>Riffada'
-          curl -s -o /dev/null -w '%{redirect_url}' -H 'Host: guitar.cabraljv.dev' localhost:8081/ | grep -q 'https://riffada.cabraljv.dev/'
-          curl -sfI -H 'Host: guitar.cabraljv.dev' localhost:8081/handover.html | grep -q 'frame-ancestors https://riffada.cabraljv.dev'
+          curl -s -o /dev/null -w '%{redirect_url}' -H 'Host: guitar.cabraljv.dev' localhost:8081/ | grep -q 'https://app-riffada.cabraljv.dev/'
+          for h in guitar riffada; do curl -sfI -H "Host: $h.cabraljv.dev" localhost:8081/handover.html | grep -q 'frame-ancestors https://app-riffada.cabraljv.dev'; done
+          curl -sf -H 'Host: riffada.cabraljv.dev' localhost:8081/ | grep -q 'id="listen"'
           curl -s localhost:8081/api/me | grep -q '"name":null' || { docker logs guitar-api; docker logs web; exit 1; }
 
           # A big body only gets in where it is needed

@@ -1,5 +1,6 @@
 import '@fontsource-variable/grenze-gotisch'
 import '@fontsource-variable/sofia-sans'
+import { APP_ADDRESS, PAGE_ADDRESS } from '../src/addresses'
 import { engine } from '../src/audio/engine'
 import { GUITARS } from '../src/data/rewards'
 import { LANGUAGE_KEY } from '../src/i18n/languages'
@@ -24,6 +25,12 @@ const $$ = <T extends Element = HTMLElement>(q: string) => [...document.querySel
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const touch = matchMedia('(hover: none)').matches
 const root = document.documentElement
+
+// The app used to live at this address. Links to its screens, and the icon people installed, go on to the new one.
+
+if (location.origin === PAGE_ADDRESS) {
+  if (location.hash.startsWith('#/') || matchMedia('(display-mode: standalone)').matches) location.replace(`${APP_ADDRESS}/${location.hash}`)
+} else for (const a of $$<HTMLAnchorElement>('[data-app]')) a.href = '../'
 
 // Language
 

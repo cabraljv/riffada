@@ -6,7 +6,7 @@
 
 Riffada is a free, open alternative to paid apps like Yousician and Rocksmith. It listens to a real guitar, through the microphone or a cable, and there is nothing to install. In English and Portuguese.
 
-**[Play now at riffada.cabraljv.dev](https://riffada.cabraljv.dev)** · [Contribute](CONTRIBUTING.md) · [Translate](docs/i18n.md)
+**[Play now](https://app-riffada.cabraljv.dev)** · [See what it does](https://riffada.cabraljv.dev) · [Contribute](CONTRIBUTING.md) · [Translate](docs/i18n.md)
 
 ![The highway on fire: chords coming from the right, with their names, and the fingers shown on a 3D guitar](docs/images/play.webp)
 
@@ -71,7 +71,7 @@ DATABASE_URL="postgres://guitar:guitar@localhost:5432/guitar?sslmode=disable" OR
 | Variable | What it is | Default |
 | --- | --- | --- |
 | `DATABASE_URL` | The Postgres to use | Required |
-| `ORIGINS` | Addresses of the app, separated by commas | `https://riffada.cabraljv.dev` |
+| `ORIGINS` | Other addresses that may call the API, separated by commas | `https://app-riffada.cabraljv.dev` |
 | `PORT` | Port of the API | `8080` |
 | `QUOTA_MB` | Practice log each account can store | `512` |
 | `RECORDINGS_DIR` | Folder with the audio of the songs | `/gravacoes` |
@@ -108,7 +108,7 @@ React 19, TypeScript, three.js, Zustand and Vite. The sound is Web Audio, and th
 | Pedals and amp | `src/audio/pedals.ts`, `src/data/pedalboards.ts` |
 | The 3D guitar and icons | `src/three` |
 | Accounts and sync | `src/account`, `api` |
-| The landing page, served at `/landing/` | `landing` |
+| The landing page, at `/landing/` in development | `landing` |
 
 More in [architecture](docs/architecture.md), [glossary](docs/glossary.md), [testing](docs/testing.md) and [decisions](docs/adr/README.md).
 
@@ -126,7 +126,7 @@ Code, lessons, songs and translations are welcome, and so are people who play an
 
 ## Releases
 
-Every push goes through `check.yml`. A release publishes the app at riffada.cabraljv.dev, through `deploy.yml` and a runner on the maintainer's server. In a fork, only the checks run.
+Every push goes through `check.yml`. A release publishes the landing page at riffada.cabraljv.dev and the app at app-riffada.cabraljv.dev, through `deploy.yml` and a runner on the maintainer's server. In a fork, only the checks run.
 
 ## Credits
 

@@ -155,6 +155,35 @@ func TestAccount(t *testing.T) {
 	}
 }
 
+// The app moved to another address: the login goes along without the password, once, and only for a moment.
+func TestLoginPass(t *testing.T) {
+	api, _, join := prepare(t)
+	old, moved, thief := join("1.1.1.1"), join("1.1.1.1"), join("2.2.2.2")
+	old.ask("POST", "/api/login-pass", map[string]string{}, 401)
+	old.ask("POST", "/api/account", map[string]string{"name": "mover", "password": "secret1234"}, 201)
+	pass := old.ask("POST", "/api/login-pass", map[string]string{}, 200)["pass"]
+	if n := moved.ask("POST", "/api/login-pass/use", map[string]any{"pass": pass, "device": "new"}, 200)["name"]; n != "mover" {
+		t.Fatal(n)
+	}
+	if n := moved.ask("GET", "/api/me", nil, 200)["name"]; n != "mover" {
+		t.Fatal(n)
+	}
+	thief.ask("POST", "/api/login-pass/use", map[string]any{"pass": pass}, 401)
+	thief.ask("POST", "/api/login-pass/use", map[string]any{"pass": "made-up"}, 401)
+	thief.ask("POST", "/api/login-pass/use", map[string]any{"pass": pass}, 403, "Origin", "https://evil-site.com")
+	// Logging out here does not log the other address out: they are two logins.
+	moved.ask("POST", "/api/sign-out", map[string]string{}, 204)
+	if n := old.ask("GET", "/api/me", nil, 200)["name"]; n != "mover" {
+		t.Fatal(n)
+	}
+	late := old.ask("POST", "/api/login-pass", map[string]string{}, 200)["pass"]
+	for k, x := range api.passes.all {
+		x.until = time.Now().Add(-time.Second)
+		api.passes.all[k] = x
+	}
+	thief.ask("POST", "/api/login-pass/use", map[string]any{"pass": late}, 401)
+}
+
 func TestDefenses(t *testing.T) {
 	api, _, join := prepare(t)
 	api.byName.max = 10
