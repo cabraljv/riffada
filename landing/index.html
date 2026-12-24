@@ -4,11 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title data-t="title">Riffada: learn rock and metal guitar in your browser</title>
-    <meta name="description" content="A free, open source guitar trainer that listens to your real guitar. 3D fretboard, note highway, lessons and songs, all in the browser." />
+    <meta name="description" content="A free, open source guitar trainer that listens to your own guitar, through the microphone or an audio interface. Lessons, songs and a 3D fretboard, all in the browser." />
     <meta name="theme-color" content="#161a29" />
     <meta property="og:title" content="Riffada: your guitar is the controller" />
-    <meta property="og:description" content="A free, open source guitar trainer for rock and metal, in the browser." />
+    <meta property="og:description" content="It listens to your own guitar, through the microphone or an audio interface. Free and open source, in the browser." />
     <meta property="og:type" content="website" />
+    <link rel="canonical" href="https://riffada.cabraljv.dev/" />
     <link rel="icon" href="../icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./landing.css" />
   </head>
@@ -22,7 +23,7 @@
         <button lang="en" data-language="en">English</button>
         <button lang="pt-BR" data-language="pt">Português</button>
       </div>
-      <a class="bar-play" data-app href="../" data-t="playNow">Play now</a>
+      <a class="bar-play" data-app href="https://app-riffada.cabraljv.dev/" data-t="playNow">Play now</a>
     </header>
 
     <main id="content">
@@ -31,13 +32,28 @@
           <h1 data-t="heroTitle">Your guitar is the controller</h1>
           <p data-t="heroText"></p>
           <div class="actions">
-            <a class="button" data-app href="../" data-t="playNow">Play now</a>
+            <a class="button" data-app href="https://app-riffada.cabraljv.dev/" data-t="playNow">Play now</a>
             <a class="button quiet" data-repo href="https://github.com/cabraljv/riffada"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z" /></svg><span data-t="star">Star on GitHub</span></a>
           </div>
           <div class="amp">
             <button id="amp" role="switch" aria-checked="false"><i></i><span data-t="ampOff">Turn on the amp</span></button>
             <span id="amp-hint"></span>
           </div>
+        </div>
+      </section>
+
+      <section class="listen" data-view="listen">
+        <div class="listen-line"><canvas id="wave" aria-hidden="true"></canvas><strong id="heard" aria-hidden="true"></strong></div>
+        <div class="listen-body">
+          <div class="words">
+            <h2 data-t="listenTitle">It hears the guitar in your hands</h2>
+            <p data-t="listenText"></p>
+            <div class="listen-controls"><button class="button" id="listen"></button><p id="listen-status" role="status"></p></div>
+          </div>
+          <ul class="ways">
+            <li><canvas data-icon="microphone"></canvas><h3 data-t="micTitle"></h3><p data-t="micText"></p></li>
+            <li><canvas data-icon="cable"></canvas><h3 data-t="cableTitle"></h3><p data-t="cableText"></p></li>
+          </ul>
         </div>
       </section>
 
@@ -99,7 +115,7 @@
           <h2 data-t="endTitle">Your neighbors will hear about this</h2>
           <p data-t="endText"></p>
           <div class="actions">
-            <a class="button" data-app href="../" data-t="playNow">Play now</a>
+            <a class="button" data-app href="https://app-riffada.cabraljv.dev/" data-t="playNow">Play now</a>
             <a class="button quiet" data-repo href="https://github.com/cabraljv/riffada"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z" /></svg><span data-t="star">Star on GitHub</span></a>
           </div>
         </div>

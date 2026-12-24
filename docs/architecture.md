@@ -89,11 +89,11 @@ The store reads the clock once per action, calls the rules and saves. `rules/ear
 
 With an account, `account.ts` does a three-way merge of the progress (last common copy, the one here, the one on the server) and sends the events in batches. The server refuses whoever has not read the latest version, and the app merges again ([ADR 1](adr/0001-works-without-a-server.md)).
 
-`take-old-data.ts` converts what was stored in Portuguese, and `old-address.ts` brings the practice from the old address. Both run before the app loads.
+`take-old-data.ts` converts what was stored in Portuguese, and `old-address.ts` brings the practice and the login from the addresses where the app used to be ([ADR 16](adr/0016-app-at-its-own-address.md)). Both run before the app loads.
 
 ## Landing page
 
-`landing/` is a second page of the same build, served at `/landing/`. It has no React and borrows the real pieces of the app: the 3D guitar, the sound, the highway and the icons. Its texts are in `landing/copy.ts`, so nothing it imports may read `t`: `tests/landing.test.ts` checks that, and that the numbers it states match the content.
+`landing/` is a second page of the same build. nginx serves it at riffada.cabraljv.dev, and in development it is at `/landing/`. It has no React and borrows the real pieces of the app: the 3D guitar, the sound, the highway, the microphone and the icons. Visitors can play their own guitar there: `landing/ear.ts` names the note or chord without knowing what to expect, and stays quiet when in doubt. Its texts are in `landing/copy.ts`, so nothing it imports may read `t`: `tests/landing.test.ts` checks that, and that the numbers it states match the content.
 
 ## API
 

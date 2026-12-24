@@ -28,6 +28,8 @@ type API struct {
 	volume   *limiter // events a day, by account
 	weight   *limiter // bytes of events a day, by account
 
+	passes passes
+
 	hashes    queue
 	writes    queue
 	reads     queue
@@ -66,6 +68,8 @@ func (a *API) routes() http.Handler {
 	m.HandleFunc("POST /api/sign-in", a.signIn)
 	m.HandleFunc("POST /api/sign-out", a.withAccount(a.signOut))
 	m.HandleFunc("GET /api/me", a.me)
+	m.HandleFunc("POST /api/login-pass", a.withAccount(a.issuePass))
+	m.HandleFunc("POST /api/login-pass/use", a.usePass)
 	m.HandleFunc("POST /api/account/delete", a.withAccount(a.deleteAccount))
 	m.HandleFunc("GET /api/progress", a.withAccount(a.readProgress))
 	m.HandleFunc("PUT /api/progress", a.withAccount(a.writeProgress))
