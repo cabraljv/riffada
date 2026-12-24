@@ -18,7 +18,7 @@ import { Icon } from '../ui/Icon'
 import { LanguagePicker } from '../ui/LanguagePicker'
 import { Patch } from '../ui/Patch'
 import { dayKey, shiftDay, streak, totalSeconds } from '../rules/days'
-import { APP_VERSION } from '../ui/version'
+import { APP_VERSION, SOURCE_URL } from '../ui/version'
 
 const WEEKS = 16
 
@@ -162,7 +162,7 @@ export function Vest() {
         </div>
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { void load(e.target.files?.[0]); e.target.value = '' }} />
         {msg && <p role="status">{msg}</p>}
-        <p className="muted">Riffada {APP_VERSION}</p>
+        <p className="muted">Riffada {APP_VERSION}. {set.license} <a href={SOURCE_URL} target="_blank" rel="noreferrer">{set.source}</a></p>
         {ask && <Confirm ask={ask} onClose={() => setAsk(null)} />}
         {audio && <InputSheet onClose={() => setAudio(false)} />}
       </section>

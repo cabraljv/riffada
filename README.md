@@ -132,8 +132,12 @@ Every push goes through `check.yml`. A release publishes the app at riffada.cabr
 
 - Songs by bands have only a simplified sequence of chords, with no lyrics or solos. Melodies are in the public domain or original.
 - Test recordings are from [Guitar-TECHS](https://zenodo.org/records/14963133), CC BY 4.0.
-- Fonts: Grenze Gotisch and Sofia Sans, from [Fontsource](https://fontsource.org).
+- Fonts: Grenze Gotisch and Sofia Sans, from [Fontsource](https://fontsource.org), under the SIL Open Font License 1.1.
 
 ## License
 
-Not chosen yet. Until there is a `LICENSE` file, you can read the code, but there is no permission to reuse it.
+Copyright (C) 2026 João Victor Cabral and the Riffada contributors.
+
+Riffada is free software under the [GNU Affero General Public License, version 3](LICENSE). You can use it, change it and share it. If you give someone a changed version, or let people use one over the network, you have to offer them its source code under the same license. In a fork, point `SOURCE_URL`, in `src/ui/version.ts`, and the links in `landing/` to your own repository.
+
+The fonts and the test recordings, listed in the credits, keep their own licenses. The reasons for the choice are in [ADR 15](docs/adr/0015-agpl-license.md).

@@ -113,6 +113,8 @@ export const home = {
 
   settings: {
     title: 'Settings',
+    license: 'Free software, under the AGPL-3.0 license.',
+    source: 'See the source code',
     leftHanded: 'I play left-handed (mirrors the guitar)',
     capo: 'I have a capo',
     input: (name: string) => `Guitar input: ${name || 'microphone'}`,

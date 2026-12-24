@@ -108,6 +108,8 @@ export const home: Texts['home'] = {
 
   settings: {
     title: 'Ajustes',
+    license: 'Software livre, sob a licença AGPL-3.0.',
+    source: 'Ver o código-fonte',
     leftHanded: 'Sou canhoto (espelha a guitarra)',
     capo: 'Tenho capotraste',
     input: (name) => `Entrada da guitarra: ${name || 'microfone'}`,
