@@ -19,6 +19,7 @@ One file for each decision that someone could undo without knowing the reason. A
 | [13](0013-english-names-and-old-data.md) | Everything in English, with old data converted at the border | Accepted |
 | [14](0014-texts-in-language-files.md) | Texts live in typed language files, not in the code | Accepted |
 | [15](0015-agpl-license.md) | The license is the AGPL-3.0 | Accepted |
+| [16](0016-app-at-its-own-address.md) | The app has its own address, and the landing page takes the main one | Accepted |
 
 "Recorded afterwards" means the decision was already in the code and was written down on 23 December 2026, from the code and its comments. If the original reason was another one, fix it.
 

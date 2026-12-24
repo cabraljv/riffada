@@ -1,4 +1,4 @@
-# Publishes the app to https://riffada.cabraljv.dev on every release.
+# Publishes the landing page (https://riffada.cabraljv.dev) and the app (https://app-riffada.cabraljv.dev) on every release.
 #
 #   gh release create v0.2.0 --target main --generate-notes
 #   gh workflow run deploy.yml -f ref=v0.1.0      # publish another tag or branch, for example to roll back
