@@ -18,6 +18,7 @@ One file for each decision that someone could undo without knowing the reason. A
 | [12](0012-front-door.md) | The app opens at a front door, and guests always get in | Accepted |
 | [13](0013-english-names-and-old-data.md) | Everything in English, with old data converted at the border | Accepted |
 | [14](0014-texts-in-language-files.md) | Texts live in typed language files, not in the code | Accepted |
+| [15](0015-agpl-license.md) | The license is the AGPL-3.0 | Accepted |
 
 "Recorded afterwards" means the decision was already in the code and was written down on 23 December 2026, from the code and its comments. If the original reason was another one, fix it.
 

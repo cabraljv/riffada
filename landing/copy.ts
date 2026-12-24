@@ -53,7 +53,7 @@ const en = {
   layerBody: 'The server', layerBodyText: 'Optional. Go and Postgres, only to sync between devices',
   endTitle: 'Your neighbors will hear about this',
   endText: 'No account needed. If you like it, a star on GitHub helps other people find it.',
-  footer: 'Riffada is a free, open source guitar trainer.',
+  footer: 'Riffada is a free, open source guitar trainer, under the AGPL-3.0 license.',
   language: 'Language',
 }
 export type Key = keyof typeof en
@@ -110,7 +110,7 @@ const pt: Record<Key, string> = {
   layerBody: 'O servidor', layerBodyText: 'Opcional. Go e Postgres, só para sincronizar aparelhos',
   endTitle: 'Os vizinhos vão ficar sabendo',
   endText: 'Não precisa de conta. Se gostar, uma estrela no GitHub ajuda outras pessoas a encontrar o projeto.',
-  footer: 'Riffada é um treinador de guitarra livre e gratuito.',
+  footer: 'Riffada é um treinador de guitarra livre e gratuito, sob a licença AGPL-3.0.',
   language: 'Idioma',
 }
 export const COPY = { en, pt }

@@ -16,6 +16,8 @@ Found a security problem? Open an issue saying only that you found one, without 
 4. Run `npm run check`. It runs lint, typecheck, build and tests.
 5. Open the pull request and fill in the template. Screens need a screenshot.
 
+Riffada is under the [AGPL-3.0](LICENSE). By sending a change you agree to publish it under the same license, and you say that it is yours to give. You keep the copyright of what you wrote.
+
 You do not need Go or Postgres unless you touch `api/`. CI runs those tests on every pull request.
 
 ## Where to start

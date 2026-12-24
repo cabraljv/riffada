@@ -39,4 +39,4 @@ By value for effort: licence and contributor guide, the short onboarding, best s
 
 - True: 50 lessons on 6 stages, 58 songs (24 public domain or traditional), 17 exercises, 30 theory lessons, 12 pedals, works without an account.
 - Not true or not proven: full songs (they last 15 to 83 seconds and the band songs are simplified chord loops), real recordings (the audio is private), offline use, detection accuracy or latency figures.
-- Not until there is a licence: "open source".
+- True since the project took the AGPL-3.0: "open source".

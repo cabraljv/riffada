@@ -8,6 +8,7 @@ import { EXERCISES } from '../src/data/exercises'
 import { PEDALS } from '../src/data/pedalboards'
 import { SONGS } from '../src/data/songs'
 import { THEORY } from '../src/data/theory'
+import { SOURCE_URL } from '../src/ui/version'
 
 const LANDING = join(import.meta.dirname, '../landing')
 const file = (name: string) => readFileSync(join(LANDING, name), 'utf8')
@@ -32,6 +33,11 @@ describe('landing page', () => {
     const blanks = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort()
     for (const k of Object.keys(COPY.en) as Key[]) expect([k, blanks(COPY.pt[k])]).toEqual([k, blanks(COPY.en[k])])
     expect(fill('{hits} of {total}', { hits: 3, total: 4 })).toBe('3 of 4')
+  })
+  it('links to the same source code as the app', () => {
+    const links = [...html.matchAll(/data-repo href="([^"]+)"/g)].map((m) => m[1])
+    expect(links.length).toBeGreaterThan(0)
+    expect(new Set(links)).toEqual(new Set([SOURCE_URL]))
   })
   it('never needs the texts of the app, which this page does not load', () => {
     const seen = new Set<string>()
