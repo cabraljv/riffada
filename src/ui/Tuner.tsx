@@ -1,168 +1,170 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Afinador, type Leitura } from '../audio/afinador'
+import { TunerEar, type Reading } from '../audio/tuner-ear'
 import { engine } from '../audio/engine'
-import { nomeAfinacao, PADRAO, type Afinacao } from '../music/afinacao'
-import { noteName, notaFalada, STRING_SPOKEN, stringNumber, TUNING } from '../music/theory'
+import { t } from '../i18n'
+import * as say from '../i18n/say'
+import { STANDARD, type Tuning } from '../music/tuning'
+import { noteName, stringNumber, TUNING } from '../music/theory'
 import { log } from '../log/log'
-import { tempoVisivel } from '../log/tempo'
-import { anotaAfinada } from '../state/afinacao'
+import { visibleTime } from '../log/visible-time'
+import { recordTuned } from '../state/tuning'
 import { useStore } from '../state/store'
-import { Cabeca, type CabecaHandle } from './afinador/Cabeca'
+import { Headstock, type HeadstockHandle } from './tuner/Headstock'
 import { Glyph } from './Glyph'
 import { useLatest, useWakeLock } from './hooks'
 import { InputButton } from './InputPicker'
-import { BotaoTelaCheia } from './telaCheia'
-import { useEscuta } from './useEscuta'
+import { FullscreenButton } from './fullscreen'
+import { useListen } from './useListen'
 
-type Acao = { texto: string; faz: () => void }
+type Action = { text: string; act: () => void }
 type Props = {
   onAllTuned?: () => void
-  onSair?: () => void
-  pular: Acao
-  fim: Acao
-  cordas?: Afinacao
-  /** Só conferir as seis cordas, afinando a que estiver fora. */
-  confere?: boolean
+  onLeave?: () => void
+  skip: Action
+  finish: Action
+  strings?: Tuning
+  /** Only check the six strings, tuning any that is off. */
+  checkOnly?: boolean
 }
 
-/** "Mi grave" só existe na afinação padrão; fora dela vale o nome da nota. */
-const nomeDaCorda = (cordas: Afinacao, i: number) => (cordas[i] === TUNING[i] ? STRING_SPOKEN[i] : notaFalada(cordas[i]))
-
-/** O que fazer agora, em uma linha grande e uma pequena. */
-function fala(l: Leitura, muda: boolean, cordas: Afinacao, confere: boolean): [string, string] {
-  const nota = nomeDaCorda(cordas, l.corda)
-  const nome = `${stringNumber(l.corda)}ª corda`
-  if (l.fase === 'pronta') return ['Guitarra afinada', 'As seis cordas estão no lugar.']
-  if (muda) return ['Não chega som', 'Confira o volume da guitarra, o cabo e a entrada escolhida.']
-  if (l.passou) return ['Afinada', `${nome} pronta. A próxima já vem.`]
-  if (l.pronta !== null) return [`A ${stringNumber(l.pronta)}ª já está pronta`, `Agora toque a ${nome}, ${nota}.`]
+/** What to do now, in a big line and a small one. */
+function prompt(l: Reading, silent: boolean, strings: Tuning, checkOnly: boolean): string[] {
+  const words = t.tuner.prompt
+  const note = say.openStringName(strings, l.string)
+  const name = say.string(l.string)
+  if (l.phase === 'ready') return words.ready
+  if (silent) return words.silent
+  if (l.passed) return words.passed(name)
+  if (l.ready !== null) return words.already(t.music.ordinal(stringNumber(l.ready)), name, note)
   if (l.cents === null) {
-    if (l.fase === 'conferir') return [l.medidor ? `Acerte a ${nome}` : confere ? `Toque a ${nome}` : `Confira: toque a ${nome}`, l.medidor ? (confere ? 'Ela está fora do lugar.' : 'Ela saiu do lugar enquanto você afinava as outras.') : confere ? 'Solta, uma corda por vez. Se alguma estiver fora, o medidor aparece.' : 'Afinar uma corda mexe nas outras. Toque as que faltam, uma por vez.']
-    return [`Toque a ${nome}`, `${nota}, solta`]
+    if (l.phase !== 'check') return words.play(name, note)
+    if (l.meter) return checkOnly ? words.off(name) : words.drifted(name)
+    return checkOnly ? words.quickCheck(name) : words.check(name)
   }
-  if (Math.abs(l.cents) > 250) return [`Esta é a ${nome}?`, l.cents < 0 ? 'O som está muito grave. Se for ela, aperte bastante.' : 'O som está muito agudo. Se for ela, solte bastante.']
-  if (l.afinada || !l.medidor) return ['Segure', `${nome}, ${nota}`]
-  return l.cents < 0 ? ['Aperte a tarraxa', 'A corda está baixa.'] : ['Solte a tarraxa', 'A corda está alta.']
+  if (Math.abs(l.cents) > 250) return l.cents < 0 ? words.tooLow(name) : words.tooHigh(name)
+  if (l.inTune || !l.meter) return words.hold(name, note)
+  return l.cents < 0 ? words.tighten : words.loosen
 }
 
 /**
- * Afinador guiado, no jeito do Rocksmith: começa a ouvir sozinho, prende numa corda por vez, passa quando a nota
- * firma e no fim confere as seis.
+ * Guided tuner, the way Rocksmith does it: starts listening on its own, sticks to one string at a time, moves on when
+ * the note settles and checks all six at the end.
  */
-export function Tuner({ onAllTuned, onSair, pular, fim, cordas = PADRAO, confere = false }: Props) {
-  const [afinador] = useState(() => new Afinador(cordas, confere))
-  /** "Afinar de novo" deixa de ser só uma conferência. */
-  const [soConfere, setSoConfere] = useState(confere)
-  const [l, setL] = useState<Leitura>(() => afinador.estado)
+export function Tuner({ onAllTuned, onLeave, skip, finish, strings = STANDARD, checkOnly = false }: Props) {
+  const [tuner] = useState(() => new TunerEar(strings, checkOnly))
+  /** "Tune again" is no longer just a check. */
+  const [onlyCheck, setOnlyCheck] = useState(checkOnly)
+  const [l, setL] = useState<Reading>(() => tuner.state)
   const [error, setError] = useState('')
-  const [muda, setMuda] = useState(false)
-  const [vez, setVez] = useState(0)
-  const [acordada, setAcordada] = useState(true)
-  const cabeca = useRef<CabecaHandle>(null)
-  const cabo = useStore((s) => s.cabo)
-  const aparelho = useStore((s) => s.entrada)
+  const [silent, setSilent] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const [awake, setAwake] = useState(true)
+  const headstock = useRef<HeadstockHandle>(null)
+  const cable = useStore((s) => s.cable)
+  const device = useStore((s) => s.input)
 
   useEffect(() => {
-    const t0 = tempoVisivel()
-    return () => log.ev({ tipo: 'ferramenta', nome: 'afinador', ms: tempoVisivel() - t0 })
+    const t0 = visibleTime()
+    return () => log.add({ type: 'tool', name: 'tuner', ms: visibleTime() - t0 })
   }, [])
 
-  // Outra entrada, ou outra tentativa, começa a contar o silêncio do zero.
-  const silencio = useRef({ som: 0, desde: 0 })
+  // Another input, or another attempt, starts counting the silence from zero.
+  const silence = useRef({ sound: 0, since: 0 })
   useEffect(() => {
-    silencio.current = { som: 0, desde: 0 }
+    silence.current = { sound: 0, since: 0 }
     setError('')
-    setMuda(false)
-  }, [vez, aparelho])
-  const aberta = useEscuta(true, (f) => {
-    const s = silencio.current
-    s.desde ||= f.at
-    if (f.level > 0.0012) s.som = f.at
-    setMuda(f.at - Math.max(s.som, s.desde) > 7)
-    cabeca.current?.som(Math.min(1, Math.sqrt(f.level) * 3))
-    const antes = afinador.estado
-    const n = afinador.ouve(f)
-    if (n.fase !== antes.fase || n.corda !== antes.corda || n.cents !== antes.cents || n.soando !== antes.soando || n.segura !== antes.segura || n.medidor !== antes.medidor || n.passou !== antes.passou || n.pronta !== antes.pronta) setL(n)
-    // Pelo microfone o app ouviria o próprio sinal.
-    if (cabo && n.passou && !antes.passou) engine.jingle('acerto')
-    if (n.fase === 'pronta' && antes.fase !== 'pronta') {
-      if (cabo) engine.jingle('acerto')
-      anotaAfinada(cordas)
+    setSilent(false)
+  }, [attempt, device])
+  const isOpen = useListen(true, (f) => {
+    const s = silence.current
+    s.since ||= f.at
+    if (f.level > 0.0012) s.sound = f.at
+    setSilent(f.at - Math.max(s.sound, s.since) > 7)
+    headstock.current?.sound(Math.min(1, Math.sqrt(f.level) * 3))
+    const before = tuner.state
+    const n = tuner.hear(f)
+    if (n.phase !== before.phase || n.string !== before.string || n.cents !== before.cents || n.sounding !== before.sounding || n.held !== before.held || n.meter !== before.meter || n.passed !== before.passed || n.ready !== before.ready) setL(n)
+    // Through the microphone the app would hear its own signal.
+    if (cable && n.passed && !before.passed) engine.jingle('hit')
+    if (n.phase === 'ready' && before.phase !== 'ready') {
+      if (cable) engine.jingle('hit')
+      recordTuned(strings)
       onAllTuned?.()
     }
-  }, setError, { entrada: aparelho, vez })
-  // Aberta sem clique, a entrada fica muda até a pessoa tocar na tela.
+  }, setError, { input: device, attempt })
+  // Opened without a click, the input stays silent until the person touches the screen.
   useLayoutEffect(() => {
-    if (!aberta) return
-    const ve = () => setAcordada(engine.ctx?.state === 'running')
-    ve()
-    engine.ctx?.addEventListener('statechange', ve)
-    return () => engine.ctx?.removeEventListener('statechange', ve)
-  }, [aberta])
+    if (!isOpen) return
+    const check = () => setAwake(engine.ctx?.state === 'running')
+    check()
+    engine.ctx?.addEventListener('statechange', check)
+    return () => engine.ctx?.removeEventListener('statechange', check)
+  }, [isOpen])
 
-  const entrada = error ? 'erro' : !aberta ? 'abrindo' : acordada ? 'ouvindo' : 'dormindo'
-  useWakeLock(entrada === 'ouvindo')
+  const input = error ? 'error' : !isOpen ? 'opening' : awake ? 'listening' : 'asleep'
+  useWakeLock(input === 'listening')
 
-  const ir = (corda: number) => {
-    afinador.ir((corda + 6) % 6)
-    setSoConfere(false)
-    setL(afinador.estado)
+  const pick = (string: number) => {
+    tuner.pick((string + 6) % 6)
+    setOnlyCheck(false)
+    setL(tuner.state)
   }
-  const ouvir = () => {
-    if (!cabo) afinador.ignora(engine.start().currentTime + 2.6)
-    engine.pluck(l.corda, cordas[l.corda] - TUNING[l.corda], { tone: 'limpo', vel: 0.8, dur: 2 })
-    setL(afinador.estado)
+  const listen = () => {
+    if (!cable) tuner.ignoreUntil(engine.start().currentTime + 2.6)
+    engine.pluck(l.string, strings[l.string] - TUNING[l.string], { tone: 'clean', vel: 0.8, dur: 2 })
+    setL(tuner.state)
   }
-  const teclas = useLatest((e: KeyboardEvent) => {
+  const keysRef = useLatest((e: KeyboardEvent) => {
     if ((e.target as HTMLElement).closest('input, select, textarea, dialog')) return
-    if (e.key === 'ArrowRight') ir(l.corda + 1)
-    else if (e.key === 'ArrowLeft') ir(l.corda - 1)
-    else if (e.key === 'Escape') onSair?.()
+    if (e.key === 'ArrowRight') pick(l.string + 1)
+    else if (e.key === 'ArrowLeft') pick(l.string - 1)
+    else if (e.key === 'Escape') onLeave?.()
     else if (e.code === 'Space' && !(e.target as HTMLElement).closest('button, a')) {
       e.preventDefault()
-      ouvir()
+      listen()
     }
   })
   useEffect(() => {
-    const f = (e: KeyboardEvent) => teclas.current(e)
+    const f = (e: KeyboardEvent) => keysRef.current(e)
     addEventListener('keydown', f)
     return () => removeEventListener('keydown', f)
-  }, [teclas])
+  }, [keysRef])
 
-  const prontas = l.feitas.filter(Boolean).length + (l.passou && !l.feitas[l.corda] ? 1 : 0)
-  const [grande, pequena] = fala(l, muda && entrada === 'ouvindo', cordas, soConfere)
+  const readyCount = l.done.filter(Boolean).length + (l.passed && !l.done[l.string] ? 1 : 0)
+  const [big, small] = prompt(l, silent && input === 'listening', strings, onlyCheck)
   const cents = l.cents === null ? null : Math.round(l.cents)
+  const words = t.tuner
   return (
-    <div className="afinador">
-      <Cabeca ref={cabeca} l={l} cordas={cordas} onCorda={ir} />
-      {onSair && <button className="round afinador-sair" onClick={onSair} aria-label="Voltar"><Glyph name="voltar" /></button>}
-      <div hidden={l.fase === 'pronta'} className={`afinador-fala ${l.passou || (l.afinada && l.soando) ? 'certa' : ''}`}>
-        {/* Só a instrução é lida em voz alta: o número muda rápido demais. */}
-        <strong aria-live="polite">{entrada === 'ouvindo' ? grande : entrada === 'erro' ? 'Não estou ouvindo' : 'Abrindo a entrada'}</strong>
-        <span>{entrada === 'ouvindo' ? pequena : entrada === 'erro' ? error : 'Se o navegador perguntar, libere o microfone.'}</span>
-        <small><b>{prontas} de 6 {l.fase === 'afinar' ? 'afinadas' : 'conferidas'}</b> {nomeAfinacao(cordas)}, A440</small>
-        <span className="sr">{cents === null ? '' : `${noteName(cordas[l.corda])}, ${cents} centésimos`}</span>
+    <div className="tuner">
+      <Headstock ref={headstock} l={l} strings={strings} onString={pick} />
+      {onLeave && <button className="round tuner-leave" onClick={onLeave} aria-label={t.common.back}><Glyph name="back" /></button>}
+      <div hidden={l.phase === 'ready'} className={`tuner-prompt ${l.passed || (l.inTune && l.sounding) ? 'right' : ''}`}>
+        {/* Only the instruction is read aloud: the number changes too fast. */}
+        <strong aria-live="polite">{input === 'listening' ? big : input === 'error' ? words.notListening : words.opening.title}</strong>
+        <span>{input === 'listening' ? small : input === 'error' ? error : words.opening.text}</span>
+        <small><b>{l.phase === 'tune' ? words.tuned(readyCount) : words.checked(readyCount)}</b> {say.tuningName(strings)}, A440</small>
+        <span className="sr">{cents === null ? '' : words.cents(noteName(strings[l.string]), cents)}</span>
       </div>
-      <div className="afinador-barra">
-        <div data-precisa="aparelho"><InputButton listening={entrada === 'ouvindo'} trocavel /></div>
-        <button className="pill" onClick={ouvir}><Glyph name="som" size={20} /> Ouvir a nota</button>
-        {l.fase !== 'pronta' && <button className="pill" onClick={pular.faz}>{pular.texto}</button>}
-        <span className="afinador-teclas only-mouse">Setas trocam de corda, espaço toca a nota</span>
-        <BotaoTelaCheia />
+      <div className="tuner-bar">
+        <div data-needs="device"><InputButton listening={input === 'listening'} switchable /></div>
+        <button className="pill" onClick={listen}><Glyph name="sound" size={20} /> {words.hearNote}</button>
+        {l.phase !== 'ready' && <button className="pill" onClick={skip.act}>{skip.text}</button>}
+        <span className="tuner-keys only-mouse">{words.keys}</span>
+        <FullscreenButton />
       </div>
-      {(entrada === 'erro' || entrada === 'dormindo') && (
-        <div className="afinador-aviso" role="alert">
-          <h2>{entrada === 'erro' ? 'Não estou ouvindo a guitarra' : 'Pronto para ouvir'}</h2>
-          <p>{entrada === 'erro' ? error : 'O navegador só libera o som depois de um clique.'}</p>
-          <button className="btn btn-big" autoFocus onClick={() => (entrada === 'erro' ? setVez(vez + 1) : void engine.start())}>{entrada === 'erro' ? 'Tentar de novo' : 'Começar a afinar'}</button>
+      {(input === 'error' || input === 'asleep') && (
+        <div className="tuner-notice" role="alert">
+          <h2>{input === 'error' ? words.error : words.asleep.title}</h2>
+          <p>{input === 'error' ? error : words.asleep.text}</p>
+          <button className="btn btn-big" autoFocus onClick={() => (input === 'error' ? setAttempt(attempt + 1) : void engine.start())}>{input === 'error' ? t.common.tryAgain : words.asleep.start}</button>
         </div>
       )}
-      {l.fase === 'pronta' && (
-        <div className="afinador-aviso pronta" role="status">
-          <h2>Guitarra afinada</h2>
+      {l.phase === 'ready' && (
+        <div className="tuner-notice ready" role="status">
+          <h2>{words.prompt.ready[0]}</h2>
           <div className="row">
-            <button className="btn btn-big" autoFocus onClick={fim.faz}>{fim.texto}</button>
-            <button className="btn btn-big btn-line" onClick={() => { afinador.recomeca(); setSoConfere(false); setL(afinador.estado) }}>Afinar de novo</button>
+            <button className="btn btn-big" autoFocus onClick={finish.act}>{finish.text}</button>
+            <button className="btn btn-big btn-line" onClick={() => { tuner.restart(); setOnlyCheck(false); setL(tuner.state) }}>{words.again}</button>
           </div>
         </div>
       )}

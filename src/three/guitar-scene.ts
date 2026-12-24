@@ -9,16 +9,16 @@ import { buildGuitar, FRETS, fretX, pressX, SCALE, stringY, STRING_Z, type Strin
 type Region = { x0: number; x1: number; y: number; h: number; pitch: number; yaw: number; roll?: number; anchor?: boolean }
 type Pop = { obj: THREE.Object3D; born: number; dying: number; key: string }
 
-const SPOTS: Record<Exclude<Spot, 'mao'>, Region> = {
-  capa: { x0: -2.1, x1: 9.7, y: 0, h: 8, pitch: -0.34, yaw: -0.16, roll: -0.42 },
-  inteira: { x0: -2.7, x1: 10, y: 0, h: 5.9, pitch: -0.28, yaw: -0.12 },
-  corpo: { x0: 3.4, x1: 10, y: 0, h: 5.6, pitch: -0.4, yaw: -0.3 },
-  braco: { x0: -0.35, x1: 5, y: 0, h: 1.3, pitch: -0.42, yaw: 0 },
-  cabeca: { x0: -2.8, x1: 0.7, y: -0.1, h: 1.7, pitch: -0.45, yaw: 0.28 },
-  captadores: { x0: 4.3, x1: 7.2, y: 0, h: 2, pitch: -0.55, yaw: -0.25 },
-  ponte: { x0: 5.4, x1: 7.6, y: 0, h: 1.8, pitch: -0.6, yaw: 0.3 },
-  botoes: { x0: 6.8, x1: 9.4, y: 1.2, h: 2.2, pitch: -0.5, yaw: -0.3 },
-  olhos: { x0: -0.9, x1: 5.2, y: 0, h: 2.6, pitch: -1.02, yaw: 0.22 },
+const SPOTS: Record<Exclude<Spot, 'hand'>, Region> = {
+  cover: { x0: -2.1, x1: 9.7, y: 0, h: 8, pitch: -0.34, yaw: -0.16, roll: -0.42 },
+  whole: { x0: -2.7, x1: 10, y: 0, h: 5.9, pitch: -0.28, yaw: -0.12 },
+  body: { x0: 3.4, x1: 10, y: 0, h: 5.6, pitch: -0.4, yaw: -0.3 },
+  neck: { x0: -0.35, x1: 5, y: 0, h: 1.3, pitch: -0.42, yaw: 0 },
+  head: { x0: -2.8, x1: 0.7, y: -0.1, h: 1.7, pitch: -0.45, yaw: 0.28 },
+  pickups: { x0: 4.3, x1: 7.2, y: 0, h: 2, pitch: -0.55, yaw: -0.25 },
+  bridge: { x0: 5.4, x1: 7.6, y: 0, h: 1.8, pitch: -0.6, yaw: 0.3 },
+  knobs: { x0: 6.8, x1: 9.4, y: 1.2, h: 2.2, pitch: -0.5, yaw: -0.3 },
+  eyes: { x0: -0.9, x1: 5.2, y: 0, h: 2.6, pitch: -1.02, yaw: 0.22 },
 }
 
 function label(text: string, o: { bg?: string; fg: string; size?: number; ring?: string }) {
@@ -58,15 +58,15 @@ export class GuitarScene {
   private root = new THREE.Group()
   private marksGroup = new THREE.Group()
   private guides = new THREE.Group()
-  /** Número de cada corda na pestana; só aparece quando uma corda é pedida. */
-  private nomes = new THREE.Group()
-  private pedida: number | null = null
-  private faixa: THREE.MeshBasicMaterial | null = null
-  private erro: { corda: number; grupo: THREE.Group; luz: THREE.MeshBasicMaterial; nasceu: number } | null = null
+  /** Number of each string at the nut; only shows up when a string is asked for. */
+  private names = new THREE.Group()
+  private wanted: number | null = null
+  private strip: THREE.MeshBasicMaterial | null = null
+  private error: { string: number; group: THREE.Group; light: THREE.MeshBasicMaterial; bornAt: number } | null = null
   private model: THREE.Group | null = null
   private strings: StringMesh[] = []
   private pops: Pop[] = []
-  private region: Region = SPOTS.inteira
+  private region: Region = SPOTS.whole
   private eye = { x: 4, y: 0, dist: 20, pitch: -0.3, yaw: 0, roll: 0, shift: 0 }
   private goal = { ...this.eye }
   private drag = { yaw: 0, pitch: 0 }
@@ -80,18 +80,19 @@ export class GuitarScene {
   private ratio = Math.min(devicePixelRatio, 2)
   private slow = 0
   private marks: Marks = { notes: [] }
-  private gesture: { mode: 'rodar' | 'tocar'; x: number; y: number; id: number; sy: number } | null = null
+  private gesture: { mode: 'rotate' | 'play'; x: number; y: number; id: number; sy: number } | null = null
   private cleanups: (() => void)[] = []
-  /** Chamado quando a pessoa toca uma corda no 3D. */
+  /** Called when the person plays a string in the 3D view. */
   onPluck: (string: number, fret: number, tap: boolean) => void = () => {}
 
-  constructor(private canvas: HTMLCanvasElement, private reduced: boolean) {
+  /** `ordinal` writes the number of a string in the language of the person: 6th, 6ª. */
+  constructor(private canvas: HTMLCanvasElement, private reduced: boolean, private ordinal: (n: number) => string) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
     this.renderer.setPixelRatio(this.ratio)
     this.renderer.toneMapping = THREE.NeutralToneMapping
     this.renderer.toneMappingExposure = 0.95
     this.renderer.shadowMap.enabled = true
-    // A sombra só muda quando um dedo entra, sai ou a guitarra troca.
+    // The shadow only changes when a finger comes in or leaves, or when the guitar is swapped.
     this.renderer.shadowMap.autoUpdate = false
     const pm = new THREE.PMREMGenerator(this.renderer)
     this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture
@@ -111,7 +112,7 @@ export class GuitarScene {
     const warm = new THREE.DirectionalLight('#ff7a3c', 1.4)
     warm.position.set(-7, 4, 2)
     this.scene.add(key, key.target, rim, warm, this.root)
-    this.root.add(this.marksGroup, this.guides, this.nomes)
+    this.root.add(this.marksGroup, this.guides, this.names)
 
     const ro = new ResizeObserver(() => this.resize())
     ro.observe(canvas.parentElement!)
@@ -123,7 +124,7 @@ export class GuitarScene {
     this.cleanups.push(() => ro.disconnect(), () => io.disconnect())
     this.listen()
     this.buildGuides()
-    // Refaz os rótulos quando a fonte chegar.
+    // Redraws the labels when the font arrives.
     void document.fonts?.load('800 20px "Sofia Sans Variable"').then(() => {
       this.buildGuides()
       const m = this.marks
@@ -156,79 +157,79 @@ export class GuitarScene {
     const m = this.marks
     this.setMarks({ notes: [] })
     this.setMarks(m)
-    this.pede(this.pedida)
+    this.askString(this.wanted)
   }
 
-  /** Uma faixa de luz por baixo da corda: só o fio aceso some de longe. */
-  private luz(corda: number, cor: string) {
+  /** A strip of light under the string: a glowing wire alone disappears from afar. */
+  private light(string: number, color: string) {
     const h = 0.052
-    const [a, b] = [stringY(corda, 0), stringY(corda, SCALE)]
+    const [a, b] = [stringY(string, 0), stringY(string, SCALE)]
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute([0, a - h, 0, SCALE, b - h, 0, SCALE, b + h, 0, 0, a + h, 0], 3))
     g.setIndex([0, 1, 2, 0, 2, 3])
-    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }))
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }))
     m.position.z = 0.012
     m.renderOrder = 1
     return m
   }
 
-  /** Pisca em vermelho a corda tocada por engano, com um X na casa que soou. Sem casa, só a corda. */
-  erra(corda: number, casa: number | null) {
-    this.semErro()
-    const grupo = new THREE.Group()
-    const faixa = this.luz(corda, '#ff3b30')
-    faixa.position.z = 0.014
-    grupo.add(faixa)
-    if (casa !== null) {
-      const r = casa ? Math.min(0.092, (fretX(casa) - fretX(casa - 1)) * 0.5) : 0.078
+  /** Blinks in red the string played by mistake, with an X on the fret that sounded. With no fret, just the string. */
+  markMiss(string: number, fret: number | null) {
+    this.noMiss()
+    const group = new THREE.Group()
+    const strip = this.light(string, '#ff3b30')
+    strip.position.z = 0.014
+    group.add(strip)
+    if (fret !== null) {
+      const r = fret ? Math.min(0.092, (fretX(fret) - fretX(fret - 1)) * 0.5) : 0.078
       const m = new THREE.Mesh(
         new THREE.CircleGeometry(r, 36),
         new THREE.MeshBasicMaterial({ map: label('×', { bg: '#ff3b30', fg: '#ffffff', size: 122 }), toneMapped: false, depthTest: false, transparent: true }),
       )
-      m.position.set(casa ? pressX(casa) : -0.2, stringY(corda, Math.max(0, pressX(casa))), STRING_Z + 0.1)
+      m.position.set(fret ? pressX(fret) : -0.2, stringY(string, Math.max(0, pressX(fret))), STRING_Z + 0.1)
       m.scale.x = this.flip
       m.renderOrder = 8
-      grupo.add(m)
+      group.add(m)
     }
-    this.root.add(grupo)
-    this.erro = { corda, grupo, luz: faixa.material, nasceu: performance.now() }
+    this.root.add(group)
+    this.error = { string, group, light: strip.material, bornAt: performance.now() }
     this.wake()
   }
-  private semErro() {
-    if (!this.erro) return
-    const u = this.strings[this.erro.corda]?.uniforms
-    if (u) u.uErro.value = 0
-    this.root.remove(this.erro.grupo)
-    disposeTree(this.erro.grupo)
-    this.erro = null
+  private noMiss() {
+    if (!this.error) return
+    const u = this.strings[this.error.string]?.uniforms
+    if (u) u.uMiss.value = 0
+    this.root.remove(this.error.group)
+    disposeTree(this.error.group)
+    this.error = null
   }
 
-  /** Acende a corda que a pessoa deve tocar e numera todas. null apaga. */
-  pede(corda: number | null) {
-    this.pedida = corda
-    disposeTree(this.nomes)
-    this.nomes.clear()
-    if (corda !== null) for (let i = 0; i < 6; i++) {
-      const vez = i === corda
+  /** Lights up the string the person should play and numbers them all. null turns it off. */
+  askString(string: number | null) {
+    this.wanted = string
+    disposeTree(this.names)
+    this.names.clear()
+    if (string !== null) for (let i = 0; i < 6; i++) {
+      const turn = i === string
       const m = new THREE.Mesh(
-        new THREE.CircleGeometry(vez ? 0.072 : 0.05, 32),
-        new THREE.MeshBasicMaterial({ map: label(`${6 - i}ª`, vez ? { bg: '#ffc629', fg: '#14161f', size: 66 } : { bg: '#14161f', fg: '#b4bbd0', size: 60 }), toneMapped: false, depthTest: false, transparent: true }),
+        new THREE.CircleGeometry(turn ? 0.072 : 0.05, 32),
+        new THREE.MeshBasicMaterial({ map: label(this.ordinal(6 - i), turn ? { bg: '#ffc629', fg: '#14161f', size: 66 } : { bg: '#14161f', fg: '#b4bbd0', size: 60 }), toneMapped: false, depthTest: false, transparent: true }),
       )
-      m.position.set(vez ? -0.2 : -0.17, stringY(i, 0), 0.13)
+      m.position.set(turn ? -0.2 : -0.17, stringY(i, 0), 0.13)
       m.scale.x = this.flip
-      m.renderOrder = vez ? 6 : 5
-      this.nomes.add(m)
+      m.renderOrder = turn ? 6 : 5
+      this.names.add(m)
     }
-    this.faixa = null
-    if (corda !== null) {
-      const m = this.luz(corda, '#ffc629')
-      this.faixa = m.material
-      this.nomes.add(m)
+    this.strip = null
+    if (string !== null) {
+      const m = this.light(string, '#ffc629')
+      this.strip = m.material
+      this.names.add(m)
     }
     this.wake()
   }
 
-  /** Número das casas embaixo do braço e nome das cordas ao lado da pestana. */
+  /** Fret numbers under the neck. */
   private buildGuides() {
     disposeTree(this.guides)
     this.guides.clear()
@@ -302,7 +303,7 @@ export class GuitarScene {
     return g
   }
 
-  /** Contorno da próxima nota, para a mão se preparar. */
+  /** Outline of the next note, so the hand can get ready. */
   private ghost(n: Marker) {
     const x = pressX(n.fret)
     const r = n.fret === 0 ? 0.05 : Math.min(0.066, (fretX(n.fret) - fretX(n.fret - 1)) * 0.42)
@@ -346,9 +347,9 @@ export class GuitarScene {
     return g
   }
 
-  /** Enquadra uma parte da guitarra, ou as casas que estão em uso. */
+  /** Frames a part of the guitar, or the frets in use. */
   focus(spot: Spot, frets?: [number, number]) {
-    if (spot !== 'mao') return this.aim(SPOTS[spot])
+    if (spot !== 'hand') return this.aim(SPOTS[spot])
     let [a, b] = frets ?? [1, 4]
     a = Math.max(1, a - (a > 1 ? 1 : 0))
     b = Math.min(FRETS, Math.max(b + 1, a + 3))
@@ -357,7 +358,7 @@ export class GuitarScene {
   }
 
   private aim(r: Region) {
-    // O primeiro enquadramento é direto; só os seguintes viajam.
+    // The first framing is instant; only the next ones travel.
     if (!this.aimed) this.snap = this.aimed = true
     this.region = r
     this.drag.yaw = this.drag.pitch = 0
@@ -369,9 +370,9 @@ export class GuitarScene {
     const v = Math.tan(((this.camera.fov / 2) * Math.PI) / 180)
     const w = r.x1 - r.x0
     const dist = Math.max(r.h / 2 / v, w / 2 / (v * this.camera.aspect)) * 1.03 + 0.15
-    // Em telas largas a sobra vai para as casas seguintes, não para a mão da guitarra.
+    // On wide screens the extra room goes to the next frets, not to the headstock.
     const spare = Math.max(0, dist * v * this.camera.aspect * 2 - w)
-    // Desloca a imagem, não a câmera: assim os dedos continuam vistos de frente.
+    // Shifts the image, not the camera: that way the fingers are still seen straight on.
     const slide = r.anchor ? spare / 2 - Math.min(spare / 2, 0.42) : 0
     this.goal = {
       shift: (slide / (dist * v * this.camera.aspect)) * this.flip,
@@ -412,7 +413,7 @@ export class GuitarScene {
     }
   }
 
-  /** Aparelho que não acompanha ganha uma imagem menos densa em vez de engasgar. */
+  /** A device that cannot keep up gets a less dense image instead of stuttering. */
   private adapt(dt: number) {
     this.slow = dt > 0.028 ? this.slow + 1 : Math.max(0, this.slow - 0.5)
     if (this.slow < 24 || this.ratio <= 0.75) return
@@ -446,25 +447,25 @@ export class GuitarScene {
     this.camera.up.set(Math.sin(this.eye.roll), Math.cos(this.eye.roll), 0)
     this.camera.lookAt(x, y, 0)
 
-    if (this.erro) {
-      // Três piscadas e some: dá tempo de ver sem segurar a tela na próxima nota.
-      const idade = (t - this.erro.nasceu) / 1000
-      const forca = idade > 1.5 ? 0 : (this.reduced ? 1 : 0.62 + 0.38 * Math.cos(idade * 12.6)) * Math.min(1, (1.5 - idade) * 4)
-      const u = this.strings[this.erro.corda]?.uniforms
-      if (u) u.uErro.value = forca
-      this.erro.luz.opacity = forca * 0.75
-      const x = this.erro.grupo.children[1]
-      if (x) x.scale.set(this.flip * (this.reduced ? 1 : Math.max(0.001, spring(Math.max(0, idade)))) * Math.min(1, Math.max(0.001, (1.5 - idade) * 6)), Math.min(1, Math.max(0.001, (1.5 - idade) * 6)), 1)
-      if (idade > 1.5) this.semErro()
+    if (this.error) {
+      // Three blinks and it is gone: long enough to see without holding the screen on the next note.
+      const age = (t - this.error.bornAt) / 1000
+      const strength = age > 1.5 ? 0 : (this.reduced ? 1 : 0.62 + 0.38 * Math.cos(age * 12.6)) * Math.min(1, (1.5 - age) * 4)
+      const u = this.strings[this.error.string]?.uniforms
+      if (u) u.uMiss.value = strength
+      this.error.light.opacity = strength * 0.75
+      const x = this.error.group.children[1]
+      if (x) x.scale.set(this.flip * (this.reduced ? 1 : Math.max(0.001, spring(Math.max(0, age)))) * Math.min(1, Math.max(0.001, (1.5 - age) * 6)), Math.min(1, Math.max(0.001, (1.5 - age) * 6)), 1)
+      if (age > 1.5) this.noMiss()
       busy = true
     }
     this.strings.forEach((s, i) => {
       const u = s.uniforms
-      // Pulsa devagar enquanto espera: chama o olho sem cansar.
-      if (i === this.pedida) {
-        const luz = this.reduced ? 0.8 : 0.7 + 0.3 * Math.sin(t / 260)
-        u.uGlow.value = Math.max(u.uGlow.value * Math.exp(-dt * 5), luz)
-        if (this.faixa) this.faixa.opacity = luz * 0.6
+      // Pulses slowly while it waits: draws the eye without tiring it.
+      if (i === this.wanted) {
+        const light = this.reduced ? 0.8 : 0.7 + 0.3 * Math.sin(t / 260)
+        u.uGlow.value = Math.max(u.uGlow.value * Math.exp(-dt * 5), light)
+        if (this.strip) this.strip.opacity = light * 0.6
         u.uTime.value += dt
         u.uAmp.value *= Math.exp(-dt * 2.6)
         if (!this.reduced || u.uAmp.value > 0.0004) busy = true
@@ -506,7 +507,7 @@ export class GuitarScene {
     if (busy && this.visible) this.raf = requestAnimationFrame(this.frame)
   }
 
-  // ——— Toque: em cima das cordas toca, fora delas gira ———
+  // Touch: on the strings it plays, away from them it rotates.
   private at(e: PointerEvent) {
     const r = this.canvas.getBoundingClientRect()
     const ray = new THREE.Raycaster()
@@ -528,7 +529,7 @@ export class GuitarScene {
       if (!p) return
       const f = idx(p)
       const onStrings = p.x > -0.3 && p.x < SCALE && f > -0.6 && f < 5.6
-      this.gesture = { mode: onStrings ? 'tocar' : 'rodar', x: e.clientX, y: e.clientY, id: e.pointerId, sy: f }
+      this.gesture = { mode: onStrings ? 'play' : 'rotate', x: e.clientX, y: e.clientY, id: e.pointerId, sy: f }
       c.setPointerCapture(e.pointerId)
       if (onStrings) {
         const s = Math.min(5, Math.max(0, Math.round(f)))
@@ -540,7 +541,7 @@ export class GuitarScene {
     const move = (e: PointerEvent) => {
       const g = this.gesture
       if (!g || g.id !== e.pointerId) return
-      if (g.mode === 'rodar') {
+      if (g.mode === 'rotate') {
         this.drag.yaw = THREE.MathUtils.clamp(this.drag.yaw - (e.clientX - g.x) * 0.005, -0.9, 0.9)
         if (e.pointerType === 'mouse') this.drag.pitch = THREE.MathUtils.clamp(this.drag.pitch - (e.clientY - g.y) * 0.005, -0.7, 0.9)
         g.x = e.clientX

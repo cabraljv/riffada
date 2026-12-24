@@ -1,7 +1,7 @@
 {
   "name": "Riffada",
   "short_name": "Riffada",
-  "lang": "pt-BR",
+  "lang": "en",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#1f2438",

@@ -1,64 +1,71 @@
 import { useMemo, useRef, useState } from 'react'
 import { LESSONS, STAGES } from '../data/curriculum'
 import { GUITARS, rankFor, TROPHIES } from '../data/rewards'
-import { limparAqui, useConta } from '../conta/conta'
+import { clearHere, useAccount } from '../account/account'
+import { t } from '../i18n'
+import * as say from '../i18n/say'
 import { href } from '../router'
 import { readBackup } from '../state/progress'
 import { getSave, useStore } from '../state/store'
 import { Confirm, type Ask } from '../ui/Confirm'
-import { DadosDeTreino } from '../ui/PontosFracos'
-import { ContaPainel } from '../ui/ContaPainel'
+import { TrainingData } from '../ui/WeakSpots'
+import { AccountPanel } from '../ui/AccountPanel'
+import * as content from '../ui/content'
 import { InputSheet } from '../ui/InputPicker'
 import { Guitar3D } from '../ui/Guitar3D'
-import { AjustesPista } from '../ui/hud/AjustesPista'
+import { HighwaySettingsPanel } from '../ui/hud/HighwaySettings'
 import { Icon } from '../ui/Icon'
+import { LanguagePicker } from '../ui/LanguagePicker'
 import { Patch } from '../ui/Patch'
-import { dayKey, shiftDay, streak, totalSeconds } from '../regras/dias'
-import { VERSAO } from '../ui/versao'
+import { dayKey, shiftDay, streak, totalSeconds } from '../rules/days'
+import { APP_VERSION, SOURCE_URL } from '../ui/version'
 
 const WEEKS = 16
-const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
-function Calendar({ dias }: { dias: Record<string, number> }) {
-  const goal = useStore((s) => s.meta)
+function Calendar({ practiceDays }: { practiceDays: Record<string, number> }) {
+  const goal = useStore((s) => s.goal)
   const now = Date.now()
   const back = (WEEKS - 1) * 7 + new Date(now).getDay()
   const days = Array.from({ length: back + 1 }, (_, i) => shiftDay(now, i - back))
-  const level = (t: number) => {
-    const m = (dias[dayKey(t)] ?? 0) / 60
+  const level = (day: number) => {
+    const m = (practiceDays[dayKey(day)] ?? 0) / 60
     return m < 1 ? 0 : m < goal / 2 ? 1 : m < goal ? 2 : 3
   }
   const active = days.filter((d) => level(d) > 0).length
+  const x = t.home.vest
   return (
     <figure className="calendar">
-      <div role="img" aria-label={`${active} dias de treino nas últimas ${WEEKS} semanas`}>
+      <div role="img" aria-label={x.calendar(active, WEEKS)}>
         {days.map((d) => {
-          const x = new Date(d)
-          return <i key={d} className={`l${level(d)}`} title={`${x.getDate()} ${MONTHS[x.getMonth()]}: ${Math.floor((dias[dayKey(d)] ?? 0) / 60)} min`} />
+          const date = new Date(d)
+          return <i key={d} className={`l${level(d)}`} title={x.day(date.getDate(), date.getMonth(), Math.floor((practiceDays[dayKey(d)] ?? 0) / 60))} />
         })}
       </div>
-      <figcaption className="muted">Cada ponto é um dia, cada coluna uma semana. Ponto cheio é meta batida.</figcaption>
+      <figcaption className="muted">{x.calendarText}</figcaption>
     </figure>
   )
 }
 
 export function Vest() {
   const s = useStore()
-  const conta = useConta((c) => c.nome)
+  const account = useAccount((c) => c.name)
   const file = useRef<HTMLInputElement>(null)
   const [msg, setMsg] = useState('')
   const [ask, setAsk] = useState<Ask | null>(null)
   const [audio, setAudio] = useState(false)
-  const [show, setShow] = useState(s.guitarra)
-  const rank = rankFor(s.fas)
+  const [show, setShow] = useState(s.guitar)
+  const rank = rankFor(s.fans)
   const sewn = LESSONS.filter((l) => s.lessons[l.id])
   const hours = totalSeconds(s) / 3600
   const guitar = useMemo(() => GUITARS.find((g) => g.id === show)!, [show])
-  const owned = s.fas >= guitar.fas
+  const owned = s.fans >= guitar.fans
+  const x = t.home.vest
+  const set = t.home.settings
+  const { ranks, guitars, trophies } = t.rewards
 
   const download = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(getSave(), null, 2)], { type: 'application/json' }))
-    const a = Object.assign(document.createElement('a'), { href: url, download: `guitarra-${dayKey(Date.now())}.json` })
+    const a = Object.assign(document.createElement('a'), { href: url, download: `riffada-${dayKey(Date.now())}.json` })
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 5000)
   }
@@ -66,94 +73,96 @@ export function Vest() {
     if (!f) return
     try {
       const save = readBackup(await f.text())
-      setAsk({ titulo: 'Restaurar backup?', texto: `O progresso ${conta ? 'da sua conta, em todos os aparelhos,' : 'deste navegador'} será trocado pelo do arquivo.`, sim: 'Restaurar', faz: () => { s.restore(save); setMsg('Progresso restaurado.') } })
+      setAsk({ title: set.restoreAsk.title, text: account ? set.restoreAsk.account : set.restoreAsk.here, yes: set.restoreAsk.yes, act: () => { s.restore(save); setMsg(set.restored) } })
     } catch {
-      setMsg('Esse arquivo não é um backup deste app. Escolha o .json que você baixou aqui.')
+      setMsg(set.notBackup)
     }
   }
 
   return (
     <div className="page">
       <header className="page-head with-icon">
-        <Icon name="colete" size={120} playOnMount />
+        <Icon name="vest" size={120} playOnMount />
         <div>
-          <h1>{rank.nome}</h1>
-          <p>{s.fas.toLocaleString('pt-BR')} fãs. {rank.next ? `Faltam ${(rank.next.fas - s.fas).toLocaleString('pt-BR')} para virar ${rank.next.nome}.` : 'Não há palco maior que o seu.'}</p>
+          <h1>{ranks[rank.level - 1]}</h1>
+          <p>{x.fans(say.number(s.fans))} {rank.next ? x.toNext(say.number(rank.next - s.fans), ranks[rank.level]) : x.top}</p>
           <div className="meter meter-big"><i style={{ transform: `scaleX(${rank.progress})` }} /></div>
         </div>
       </header>
 
-      <section className="vest" aria-labelledby="t-patches">
-        <h2 id="t-patches">Seus patches</h2>
-        {sewn.length === 0 ? <p>O colete ainda está liso. Cada lição aprendida vira um patch aqui. <a href={href('')}>Ir para a turnê</a></p> : (
+      <section className="vest" aria-labelledby="h-patches">
+        <h2 id="h-patches">{x.patches}</h2>
+        {sewn.length === 0 ? <p>{x.empty} <a href={href('')}>{x.toTour}</a></p> : (
           <div className="vest-patches">
-            {STAGES.flatMap((st) => st.lessons.filter((l) => s.lessons[l.id]).map((l) => (
-              <a key={l.id} href={href('licao', l.id)} aria-label={l.titulo} title={l.titulo}><Patch icon={l.icon} shape={l.patch} color={st.cor} state={s.lessons[l.id].status} size={92} /></a>
-            )))}
+            {STAGES.flatMap((st) => st.lessons.filter((l) => s.lessons[l.id]).map((l) => {
+              const { title } = content.lesson(l.id)
+              return <a key={l.id} href={href('lesson', l.id)} aria-label={title} title={title}><Patch icon={l.icon} shape={l.patch} color={st.color} state={s.lessons[l.id].status} size={92} /></a>
+            }))}
           </div>
         )}
       </section>
 
       <section>
-        <h2>Diário de treino</h2>
+        <h2>{x.diary}</h2>
         <dl className="facts">
-          <div data-icon-host><Icon name="fogo" size={64} /><dt>Dias seguidos</dt><dd>{streak(s.dias, Date.now())}</dd></div>
-          <div data-icon-host><Icon name="ampulheta" size={64} /><dt>Tempo total</dt><dd>{hours < 1 ? `${Math.floor(hours * 60)} min` : `${hours.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h`}</dd></div>
-          <div data-icon-host><Icon name="chifres" size={64} /><dt>Acordes</dt><dd>{Object.keys(s.chords).length}</dd></div>
-          <div data-icon-host><Icon name="raio" size={64} /><dt>Recorde de trocas</dt><dd>{Math.max(0, ...Object.values(s.trocas))}</dd></div>
+          <div data-icon-host><Icon name="fire" size={64} /><dt>{x.streak}</dt><dd>{streak(s.days, Date.now())}</dd></div>
+          <div data-icon-host><Icon name="hourglass" size={64} /><dt>{x.time}</dt><dd>{hours < 1 ? `${Math.floor(hours * 60)} min` : `${say.number(hours, 1)} h`}</dd></div>
+          <div data-icon-host><Icon name="horns" size={64} /><dt>{x.chords}</dt><dd>{Object.keys(s.chords).length}</dd></div>
+          <div data-icon-host><Icon name="bolt" size={64} /><dt>{x.changes}</dt><dd>{Math.max(0, ...Object.values(s.changes))}</dd></div>
         </dl>
-        <Calendar dias={s.dias} />
+        <Calendar practiceDays={s.days} />
       </section>
 
       <section>
-        <h2>Suas guitarras</h2>
+        <h2>{x.guitars}</h2>
         <div className="rack">
-          <div className="rack-stage"><Guitar3D guitar={show} spot="inteira" guides={false} label={`Guitarra ${guitar.nome}`} /></div>
+          <div className="rack-stage"><Guitar3D guitar={show} spot="whole" guides={false} label={x.guitar(guitars[guitar.id])} /></div>
           <div className="rack-list">
             {GUITARS.map((g) => (
-              <button key={g.id} aria-pressed={show === g.id} onClick={() => { setShow(g.id); if (s.fas >= g.fas) s.set({ guitarra: g.id }) }}>
-                <i style={{ background: g.cor, borderColor: g.borda }} />
-                <span><strong>{g.nome}</strong><small>{s.guitarra === g.id ? 'Em uso' : s.fas >= g.fas ? 'Tocar com esta' : `Com ${g.fas.toLocaleString('pt-BR')} fãs`}</small></span>
-                {s.fas < g.fas && <Icon name="cadeado" size={36} />}
+              <button key={g.id} aria-pressed={show === g.id} onClick={() => { setShow(g.id); if (s.fans >= g.fans) s.set({ guitar: g.id }) }}>
+                <i style={{ background: g.color, borderColor: g.edge }} />
+                <span><strong>{guitars[g.id]}</strong><small>{s.guitar === g.id ? x.inUse : s.fans >= g.fans ? x.use : x.unlocksAt(say.number(g.fans))}</small></span>
+                {s.fans < g.fans && <Icon name="padlock" size={36} />}
               </button>
             ))}
           </div>
-          {!owned && <p className="muted">Você pode olhar, mas só leva quando tiver {guitar.fas.toLocaleString('pt-BR')} fãs.</p>}
+          {!owned && <p className="muted">{x.locked(say.number(guitar.fans))}</p>}
         </div>
       </section>
 
       <section>
-        <h2>Troféus</h2>
+        <h2>{x.trophies}</h2>
         <ul className="trophies">
-          {TROPHIES.map((t) => (
-            <li key={t.id} className={s.trofeus[t.id] ? 'won' : ''} data-icon-host>
-              <Icon name={t.icon} size={72} /><strong>{t.nome}</strong><small>{t.como}</small>
+          {TROPHIES.map(({ id, icon }) => (
+            <li key={id} className={s.trophies[id] ? 'won' : ''} data-icon-host>
+              <Icon name={icon} size={72} /><strong>{trophies[id].name}</strong><small>{trophies[id].how}</small>
             </li>
           ))}
         </ul>
       </section>
 
-      <ContaPainel />
-      <DadosDeTreino />
+      <AccountPanel />
+      <TrainingData />
 
       <section className="settings">
-        <h2>Ajustes</h2>
-        <label className="switch"><input type="checkbox" checked={s.canhoto} onChange={(e) => s.set({ canhoto: e.target.checked })} /> Sou canhoto (espelha a guitarra)</label>
-        <label className="switch"><input type="checkbox" checked={s.capo} onChange={(e) => s.set({ capo: e.target.checked })} /> Tenho capotraste</label>
-        <AjustesPista />
-        <button data-precisa="aparelho" className="btn btn-line" onClick={() => setAudio(true)}>Entrada da guitarra: {s.entrada.nome || 'microfone'}</button>
-        <label>Meta por dia
-          <select value={s.meta} onChange={(e) => s.set({ meta: +e.target.value })}>{[5, 10, 15, 20, 30, 45, 60].map((m) => <option key={m} value={m}>{m} minutos</option>)}</select>
+        <h2>{set.title}</h2>
+        <label>{t.home.language}<LanguagePicker /></label>
+        <label className="switch"><input type="checkbox" checked={s.leftHanded} onChange={(e) => s.set({ leftHanded: e.target.checked })} /> {set.leftHanded}</label>
+        <label className="switch"><input type="checkbox" checked={s.capo} onChange={(e) => s.set({ capo: e.target.checked })} /> {set.capo}</label>
+        <HighwaySettingsPanel />
+        <button data-needs="device" className="btn btn-line" onClick={() => setAudio(true)}>{set.input(s.input.name)}</button>
+        <label>{set.goal}
+          <select value={s.goal} onChange={(e) => s.set({ goal: +e.target.value })}>{[5, 10, 15, 20, 30, 45, 60].map((m) => <option key={m} value={m}>{set.minutes(m)}</option>)}</select>
         </label>
-        <p data-precisa="aparelho">O backup é um arquivo com lições, recordes e músicas, para guardar ou levar para outro aparelho.</p>
+        <p data-needs="device">{set.backup}</p>
         <div className="row">
-          <button data-precisa="aparelho" className="btn btn-line" onClick={download}>Baixar backup</button>
-          <button data-precisa="aparelho" className="btn btn-line" onClick={() => file.current?.click()}>Restaurar backup</button>
-          <button data-precisa="aparelho" className="link danger" onClick={() => setAsk({ titulo: 'Apagar tudo?', texto: conta ? 'Lições, recordes e músicas somem deste navegador, e você sai da conta. O que está no servidor continua lá.' : 'Lições, recordes e músicas deste navegador somem. Isso não tem volta.', sim: 'Apagar tudo', faz: () => void limparAqui().then(() => { location.hash = '' }) })}>Apagar tudo</button>
+          <button data-needs="device" className="btn btn-line" onClick={download}>{set.download}</button>
+          <button data-needs="device" className="btn btn-line" onClick={() => file.current?.click()}>{set.restore}</button>
+          <button data-needs="device" className="link danger" onClick={() => setAsk({ title: set.eraseAsk.title, text: account ? set.eraseAsk.account : set.eraseAsk.here, yes: set.erase, act: () => void clearHere().then(() => { location.hash = '' }) })}>{set.erase}</button>
         </div>
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { void load(e.target.files?.[0]); e.target.value = '' }} />
         {msg && <p role="status">{msg}</p>}
-        <p className="muted">Riffada {VERSAO}</p>
+        <p className="muted">Riffada {APP_VERSION}. {set.license} <a href={SOURCE_URL} target="_blank" rel="noreferrer">{set.source}</a></p>
         {ask && <Confirm ask={ask} onClose={() => setAsk(null)} />}
         {audio && <InputSheet onClose={() => setAudio(false)} />}
       </section>

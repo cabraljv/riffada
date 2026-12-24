@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from 'react'
 import { touchActivity } from './hooks'
 
-/** Rola a página no ritmo da música. Rolar com a mão no meio não atrapalha. */
+/** Scrolls the page at the pace of the song. Scrolling by hand in the middle of it does no harm. */
 export function useAutoScroll(on: boolean, seconds: number, target: RefObject<HTMLElement | null>, stop: () => void) {
   useEffect(() => {
     if (!on) return

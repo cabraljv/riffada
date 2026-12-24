@@ -1,0 +1,35 @@
+import type { Texts } from '..'
+
+export const tuner: Texts['tuner'] = {
+  prompt: {
+    ready: ['Guitarra afinada', 'As seis cordas estão no lugar.'],
+    silent: ['Não chega som', 'Confira o volume da guitarra, o cabo e a entrada escolhida.'],
+    passed: (string) => ['Afinada', `${string} pronta. A próxima já vem.`],
+    already: (ordinal, string, note) => [`A ${ordinal} já está pronta`, `Agora toque a ${string}, ${note}.`],
+    play: (string, note) => [`Toque a ${string}`, `${note}, solta`],
+    hold: (string, note) => ['Segure', `${string}, ${note}`],
+    tighten: ['Aperte a tarraxa', 'A corda está baixa.'],
+    loosen: ['Solte a tarraxa', 'A corda está alta.'],
+    tooLow: (string) => [`Esta é a ${string}?`, 'O som está muito grave. Se for ela, aperte bastante.'],
+    tooHigh: (string) => [`Esta é a ${string}?`, 'O som está muito agudo. Se for ela, solte bastante.'],
+    check: (string) => [`Confira: toque a ${string}`, 'Afinar uma corda mexe nas outras. Toque as que faltam, uma por vez.'],
+    drifted: (string) => [`Acerte a ${string}`, 'Ela saiu do lugar enquanto você afinava as outras.'],
+    quickCheck: (string) => [`Toque a ${string}`, 'Solta, uma corda por vez. Se alguma estiver fora, o medidor aparece.'],
+    off: (string) => [`Acerte a ${string}`, 'Ela está fora do lugar.'],
+  },
+  tuned: (n) => `${n} de 6 afinadas`,
+  checked: (n) => `${n} de 6 conferidas`,
+  cents: (note, cents) => `${note}, ${cents} centésimos`,
+  hearNote: 'Ouvir a nota',
+  keys: 'Setas trocam de corda, espaço toca a nota',
+  opening: { title: 'Abrindo a entrada', text: 'Se o navegador perguntar, libere o microfone.' },
+  notListening: 'Não estou ouvindo',
+  error: 'Não estou ouvindo a guitarra',
+  asleep: { title: 'Pronto para ouvir', text: 'O navegador só libera o som depois de um clique.', start: 'Começar a afinar' },
+  again: 'Afinar de novo',
+  peg: {
+    tune: (string, note) => `Afinar a ${string}, ${note}`,
+    tuned: (string, note) => `Afinar a ${string}, ${note}, afinada`,
+    unchecked: (string, note) => `Afinar a ${string}, ${note}, falta conferir`,
+  },
+}

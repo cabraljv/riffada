@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Link recordings</title>
+<style>body{background:#262d45;color:#efe7d2;font:16px/1.45 sans-serif;margin:0 auto;max-width:1300px;padding:24px 32px}h1{margin:0;font-size:26px}p{color:#c9c3b4}button{font:inherit;color:inherit;background:#c8412f;border:0;border-radius:6px;padding:9px 16px;cursor:pointer}button:disabled{opacity:.45}table{border-collapse:collapse;margin-top:18px;width:100%}td,th{text-align:left;padding:5px 14px 5px 0;border-bottom:1px solid #3a4364}.yes{color:#5fd6a8}.no{color:#ffab6b}</style>
+<h1>Link recordings</h1>
+<p>Reads the folder in RIFFADA_RECORDINGS (.env.local), finds each chord sheet in the sound and writes to src/data/recordings. After that, <code>npm run recordings</code> shows what is missing on the server, and <code>npm run recordings -- --send</code> sends it.</p>
+<button id="link-all">Link all</button> <span id="count" role="status"></span>
+<table><thead><tr><th>File<th>Song<th>Result<th>Covers<th>Points/s<th>Shift</tr></thead><tbody id="rows"></tbody></table>
+<script type="module" src="/dev/align/link.ts"></script></html>

@@ -1,20 +1,20 @@
-# 7. oxlint em vez de ESLint
+# 7. oxlint instead of ESLint
 
-Situação: aceita
-Data: 2026-12-23
+Status: accepted
+Date: 2026-12-23
 
-## Contexto
+## Context
 
-O projeto usa TypeScript 7. O `typescript-eslint` 8.77 exige TypeScript abaixo de 6.1, então o ESLint não leria o código sem um segundo compilador instalado.
+The project uses TypeScript 7. `typescript-eslint` 8.77 requires TypeScript below 6.1, so ESLint could not read the code without a second compiler installed.
 
-## Decisão
+## Decision
 
-oxlint, com as regras de correção, as de hooks do React, a de ciclos e a que proíbe `any`.
+oxlint, with the correctness rules, the React hooks rules, the import cycle rule and the one that forbids `any`.
 
-Ficam desligadas as regras `react/refs`, `set-state-in-effect`, `immutability`, `purity`, `use-memo` e `preserve-manual-memoization`. Elas existem para o React Compiler, que não usamos, e reclamam de padrões propositais daqui, como o de guardar a última função num ref.
+The rules `react/refs`, `set-state-in-effect`, `immutability`, `purity`, `use-memo` and `preserve-manual-memoization` are off. They exist for the React Compiler, which we do not use, and they complain about patterns that are deliberate here, like keeping the latest function in a ref.
 
-## Consequências
+## Consequences
 
-- Roda em menos de um segundo e entra no `npm run verificar` e no CI.
-- Não há regra que dependa de tipos. O `tsc` em modo estrito cobre boa parte.
-- Se o React Compiler for adotado, essas regras voltam antes.
+- It runs in less than a second and is part of `npm run check` and CI.
+- There is no rule that depends on types. `tsc` in strict mode covers a good part of that.
+- If the React Compiler is adopted, those rules come back first.

@@ -1,36 +1,24 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { STAGES } from '../data/curriculum'
+import { t } from '../i18n'
 import { useStore } from '../state/store'
-import { chordMarks, Guitar3D } from '../ui/Guitar3D'
+import * as content from '../ui/content'
 import { Icon } from '../ui/Icon'
 import { Patch } from '../ui/Patch'
 
-/** Primeira visita: a pessoa marca o que já sabe e o roadmap começa dali. */
+/** First visit, right after the entry: the person marks what they already know and the tour starts from there. */
 export function Onboarding() {
   const begin = useStore((s) => s.begin)
   const [known, setKnown] = useState<string[]>([])
-  const [step, setStep] = useState(0)
-  const marks = useMemo(() => chordMarks('Em'), [])
   const flip = (id: string) => setKnown((k) => (k.includes(id) ? k.filter((x) => x !== id) : [...k, id]))
-  if (step === 0)
-    return (
-      <div className="intro">
-        <div className="intro-guitar"><Guitar3D marks={marks} spot="capa" guides={false} label="Guitarra vermelha em V, com o acorde Mi menor marcado" /></div>
-        <div className="intro-text">
-          <h1>Da garagem ao festival</h1>
-          <p>Um roadmap de guitarra para rock e metal. Cada coisa que você aprende vira um patch no seu colete.</p>
-          <p>Passe o dedo nas cordas. Ela já está ligada.</p>
-          <button className="btn btn-big" onClick={() => setStep(1)}>Montar meu roadmap</button>
-        </div>
-      </div>
-    )
+  const x = t.home.onboarding
   return (
     <div className="page intro-pick">
       <header className="page-head with-icon">
-        <Icon name="colete" size={120} playOnMount />
+        <Icon name="vest" size={120} playOnMount />
         <div>
-          <h1>O que você já toca?</h1>
-          <p>Marque o que já sai sem pensar. Na dúvida, deixe em branco: dá para mudar depois, em cada lição.</p>
+          <h1>{x.title}</h1>
+          <p>{x.text}</p>
         </div>
       </header>
       {STAGES.map((s) => {
@@ -38,15 +26,15 @@ export function Onboarding() {
         const all = ids.every((i) => known.includes(i))
         return (
           <section key={s.id}>
-            <h2>{s.nome}</h2>
-            <button className="link" onClick={() => setKnown((k) => (all ? k.filter((x) => !ids.includes(x)) : [...new Set([...k, ...ids])]))}>{all ? 'Desmarcar todas' : 'Já sei todas'}</button>
+            <h2>{t.lessons[s.id].name}</h2>
+            <button className="link" onClick={() => setKnown((k) => (all ? k.filter((x) => !ids.includes(x)) : [...new Set([...k, ...ids])]))}>{all ? x.none : x.all}</button>
             <div className="pick-grid">
               {s.lessons.map((l) => {
                 const on = known.includes(l.id)
                 return (
                   <button key={l.id} aria-pressed={on} onClick={() => flip(l.id)}>
-                    <Patch icon={l.icon} shape={l.patch} color={s.cor} state={on ? 'feita' : 'futura'} size={84} />
-                    <span>{l.titulo}</span>
+                    <Patch icon={l.icon} shape={l.patch} color={s.color} state={on ? 'done' : 'future'} size={84} />
+                    <span>{content.lesson(l.id).title}</span>
                   </button>
                 )
               })}
@@ -55,7 +43,7 @@ export function Onboarding() {
         )
       })}
       <footer className="intro-go">
-        <button className="btn btn-big" onClick={() => begin(known)}>{known.length ? `Começar com ${known.length} ${known.length === 1 ? 'patch' : 'patches'}` : 'Começar do zero'}</button>
+        <button className="btn btn-big" onClick={() => begin(known)}>{x.begin(known.length)}</button>
       </footer>
     </div>
   )

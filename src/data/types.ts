@@ -1,40 +1,32 @@
 import type { Chart } from '../music/chart'
-import type { IconName } from '../tipos/icone'
+import type { IconName } from '../types/icon'
 
-export type PatchShape = 'circulo' | 'escudo' | 'losango' | 'palheta' | 'caixao' | 'hexagono' | 'faixa'
+export type PatchShape = 'circle' | 'shield' | 'diamond' | 'pick' | 'coffin' | 'hexagon' | 'banner'
 
-export type Spot = 'capa' | 'inteira' | 'corpo' | 'braco' | 'mao' | 'cabeca' | 'captadores' | 'ponte' | 'botoes' | 'olhos'
+export type Spot = 'cover' | 'whole' | 'body' | 'neck' | 'hand' | 'head' | 'pickups' | 'bridge' | 'knobs' | 'eyes'
 
+/** What happens in each step. The words are in the language files, under the same `key`, chord or pair of chords. */
 export type Step =
-  | { t: 'ler'; titulo: string; texto: string[]; dica?: string; foco?: Spot; acorde?: string; marcas?: string }
-  | { t: 'partes' }
-  | { t: 'mao' }
-  | { t: 'afinar' }
-  | { t: 'ache'; alvos: { string: number; fret: number }[] }
-  | { t: 'quiz'; pergunta: string; opcoes: string[]; certa: number; explica: string; acorde?: string }
-  | { t: 'acorde'; acorde: string; dicas: string[] }
-  | { t: 'troca'; acordes: [string, string]; segundos: number; meta: number; dica: string }
-  | { t: 'tocar'; titulo: string; texto: string; chart: Chart; vezes?: number }
+  | { t: 'read'; key: string; focus?: Spot; chord?: string; marks?: string }
+  | { t: 'parts' }
+  | { t: 'hand' }
+  | { t: 'tune' }
+  | { t: 'find'; targets: { string: number; fret: number }[] }
+  | { t: 'quiz'; key: string; answer: number; chord?: string }
+  | { t: 'chord'; chord: string }
+  | { t: 'change'; chords: [string, string]; seconds: number; goal: number }
+  | { t: 'play'; key: string; chart: Chart; times?: number }
 
 export type Lesson = {
   id: string
-  titulo: string
-  resumo: string
   icon: IconName
   patch: PatchShape
-  minutos: number
-  /** Acordes que passam a contar como conhecidos ao concluir. */
-  ensina?: string[]
+  minutes: number
+  /** Chords that count as known after the lesson. */
+  teaches?: string[]
   show?: boolean
   steps: Step[]
 }
 
-export type Stage = {
-  id: string
-  nome: string
-  objetivo: string
-  publico: string
-  icon: IconName
-  cor: string
-  lessons: Lesson[]
-}
+export type StageId = 'garage' | 'bar' | 'club' | 'theater' | 'arena' | 'festival'
+export type Stage = { id: StageId; icon: IconName; color: string; lessons: Lesson[] }

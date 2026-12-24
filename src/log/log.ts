@@ -1,46 +1,46 @@
-import { REGISTRO } from '../state/chaves'
-import { golpes, somar, VERSAO, type Evento, type Habilidade, type Registro } from './eventos'
+import { LOG_DB } from '../state/keys'
+import { strikes, addStrike, EVENT_VERSION, type LogEvent, type Skill, type LogRecord } from './events'
 
-const DIA = 86_400_000
-/** Notas soltas são o grosso do volume: depois disso fica só o resumo delas. */
-const GUARDAR_NOTAS = 400 * DIA
-const PAUSA = 30 * 60_000
+const DAY = 86_400_000
+/** Single notes are the bulk of the volume: after this long only their summary stays. */
+const KEEP_NOTES = 400 * DAY
+const IDLE_GAP = 30 * 60_000
 
-/** Nome da tela para o registro. O atalho do Cifra Club põe a cifra inteira no endereço: ela não entra. */
-export const telaDe = (rota: string[]) => rota.slice(0, rota[1] === 'nova' ? 2 : 3).join('/')
+/** Name of the screen for the log. The Cifra Club shortcut puts the whole sheet in the address: it is left out. */
+export const screenOf = (route: string[]) => route.slice(0, route[1] === 'new' ? 2 : 3).join('/')
 
-const id = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
+const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
 
 /**
- * Registro de treino, num banco do próprio navegador. Grava em lotes, sem travar quem toca,
- * e nunca derruba o app: se o navegador não deixar gravar, o treino segue igual.
+ * Practice log, in a database of the browser itself. It writes in batches, without holding up the player,
+ * and never brings the app down: if the browser does not allow writing, practice goes on just the same.
  */
 class Log {
   private db: Promise<IDBDatabase | null> | null = null
-  private fila: Registro[] = []
+  private queue: LogRecord[] = []
   private timer = 0
-  private sid = id()
-  private visto = Date.now()
+  private sid = newId()
+  private seenAt = Date.now()
   private extra: Record<string, string | number> = {}
-  private gravando: Promise<void> = Promise.resolve()
+  private writing: Promise<void> = Promise.resolve()
 
   constructor() {
-    addEventListener('pagehide', () => void this.gravar())
-    document.addEventListener('visibilitychange', () => document.hidden && void this.gravar())
+    addEventListener('pagehide', () => void this.flush())
+    document.addEventListener('visibilitychange', () => document.hidden && void this.flush())
   }
 
-  private abrir() {
+  private open() {
     return (this.db ??= new Promise((resolve) => {
       try {
-        const r = indexedDB.open(REGISTRO, 1)
+        const r = indexedDB.open(LOG_DB, 1)
         r.onupgradeneeded = () => {
-          const e = r.result.createObjectStore('eventos', { autoIncrement: true })
+          const e = r.result.createObjectStore('events', { autoIncrement: true })
           e.createIndex('t', 't')
-          e.createIndex('tipo', ['tipo', 't'])
-          r.result.createObjectStore('habilidades', { keyPath: 'k' })
+          e.createIndex('type', ['type', 't'])
+          r.result.createObjectStore('skills', { keyPath: 'k' })
         }
         r.onsuccess = () => {
-          // Outra aba com versão nova precisa poder atualizar o banco.
+          // Another tab with a new version must be able to upgrade the database.
           r.result.onversionchange = () => r.result.close()
           resolve(r.result)
         }
@@ -51,134 +51,142 @@ class Log {
     }))
   }
 
-  /** O que acompanha os próximos eventos (lição, passo, música). Troca o anterior inteiro. */
-  contexto(extra: Record<string, string | number>) {
+  /** What goes along with the next events (lesson, step, song). Replaces the previous one entirely. */
+  context(extra: Record<string, string | number>) {
     this.extra = extra
   }
-  novaTentativa = id
+  newAttempt = newId
 
-  ev(e: Evento) {
+  add(e: LogEvent) {
     const t = Date.now()
-    const parado = t - this.visto > PAUSA
-    this.visto = t
-    if (parado) {
-      this.sid = id()
-      this.sessao()
+    const still = t - this.seenAt > IDLE_GAP
+    this.seenAt = t
+    if (still) {
+      this.sid = newId()
+      this.session()
     }
-    this.fila.push({ ...e, eid: id(), versao: VERSAO, t, sid: this.sid, em: { rota: telaDe(location.hash.replace(/^#\/?/, '').split('/')), ...this.extra } })
-    if (!this.timer) this.timer = window.setTimeout(() => void this.gravar(), 2000)
+    this.queue.push({ ...e, eid: newId(), version: EVENT_VERSION, t, sid: this.sid, where: { route: screenOf(location.hash.replace(/^#\/?/, '').split('/')), ...this.extra } })
+    if (!this.timer) this.timer = window.setTimeout(() => void this.flush(), 2000)
   }
 
-  sessao() {
-    this.ev({
-      tipo: 'sessao',
-      aparelho: {
-        largura: innerWidth, altura: innerHeight, toque: matchMedia('(pointer: coarse)').matches, idioma: navigator.language,
-        fuso: Intl.DateTimeFormat().resolvedOptions().timeZone, app: matchMedia('(display-mode: standalone)').matches,
+  session() {
+    this.add({
+      type: 'session',
+      device: {
+        width: innerWidth, height: innerHeight, touch: matchMedia('(pointer: coarse)').matches, language: navigator.language,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, app: matchMedia('(display-mode: standalone)').matches,
       },
     })
   }
 
-  gravar(): Promise<void> {
+  flush(): Promise<void> {
     clearTimeout(this.timer)
     this.timer = 0
-    const lote = this.fila
-    if (!lote.length) return this.gravando
-    this.fila = []
-    // Um lote por vez: a soma das habilidades lê antes de escrever.
-    return (this.gravando = this.gravando.then(() => this.lote(lote)).catch(() => {}))
+    const batch = this.queue
+    if (!batch.length) return this.writing
+    this.queue = []
+    // One batch at a time: the skill counts read before they write.
+    return (this.writing = this.writing.then(() => this.batch(batch)).then(() => {}, () => {}))
   }
 
-  private async lote(lote: Registro[]) {
-    const db = await this.abrir()
-    if (!db) return
-    await new Promise<void>((done) => {
-      const tx = db.transaction(['eventos', 'habilidades'], 'readwrite')
-      tx.oncomplete = tx.onerror = tx.onabort = () => done()
-      const eventos = tx.objectStore('eventos')
-      const hab = tx.objectStore('habilidades')
-      const novos = new Map<string, { g: ReturnType<typeof golpes>[number]; t: number }[]>()
-      for (const r of lote) {
-        eventos.add(r)
-        for (const g of golpes(r)) novos.set(g.k, [...(novos.get(g.k) ?? []), { g, t: r.t }])
+  /** Adds events recorded elsewhere at the end of the line, counting the skills they exercise. Says whether they were stored. */
+  append(records: LogRecord[]): Promise<boolean> {
+    const done = this.writing.then(() => this.batch(records)).catch(() => false)
+    this.writing = done.then(() => {})
+    return done
+  }
+
+  private async batch(batch: LogRecord[]) {
+    const db = await this.open()
+    if (!db) return false
+    return new Promise<boolean>((done) => {
+      const tx = db.transaction(['events', 'skills'], 'readwrite')
+      tx.oncomplete = () => done(true)
+      tx.onerror = tx.onabort = () => done(false)
+      const events = tx.objectStore('events')
+      const skillStore = tx.objectStore('skills')
+      const fresh = new Map<string, { g: ReturnType<typeof strikes>[number]; t: number }[]>()
+      for (const r of batch) {
+        events.add(r)
+        for (const g of strikes(r)) fresh.set(g.k, [...(fresh.get(g.k) ?? []), { g, t: r.t }])
       }
-      for (const [k, lista] of novos) {
-        const get = hab.get(k)
-        get.onsuccess = () => hab.put(lista.reduce<Habilidade | undefined>((h, { g, t }) => somar(h, g, t), get.result as Habilidade | undefined))
+      for (const [k, list] of fresh) {
+        const get = skillStore.get(k)
+        get.onsuccess = () => skillStore.put(list.reduce<Skill | undefined>((h, { g, t }) => addStrike(h, g, t), get.result as Skill | undefined))
       }
     })
   }
 
-  private async ler<T>(loja: 'eventos' | 'habilidades', f: (s: IDBObjectStore) => IDBRequest<T>, vazio: T): Promise<T> {
-    await this.gravar()
-    const db = await this.abrir()
-    if (!db) return vazio
+  private async read<T>(store: 'events' | 'skills', f: (s: IDBObjectStore) => IDBRequest<T>, empty: T): Promise<T> {
+    await this.flush()
+    const db = await this.open()
+    if (!db) return empty
     return new Promise((resolve) => {
-      const r = f(db.transaction(loja).objectStore(loja))
+      const r = f(db.transaction(store).objectStore(store))
       r.onsuccess = () => resolve(r.result)
-      r.onerror = () => resolve(vazio)
+      r.onerror = () => resolve(empty)
     })
   }
 
-  habilidades = () => this.ler<Habilidade[]>('habilidades', (s) => s.getAll() as IDBRequest<Habilidade[]>, [])
-  total = () => this.ler<number>('eventos', (s) => s.count(), 0)
-  /** Eventos de um tipo desde um momento, do mais antigo para o mais novo. */
-  eventos = <T extends Evento['tipo']>(tipo: T, desde = 0) =>
-    this.ler('eventos', (s) => s.index('tipo').getAll(IDBKeyRange.bound([tipo, desde], [tipo, Infinity])) as IDBRequest<Extract<Registro, { tipo: T }>[]>, [])
-  tudo = () => this.ler<Registro[]>('eventos', (s) => s.getAll() as IDBRequest<Registro[]>, [])
+  skills = () => this.read<Skill[]>('skills', (s) => s.getAll() as IDBRequest<Skill[]>, [])
+  total = () => this.read<number>('events', (s) => s.count(), 0)
+  /** Events of one type since a moment, from the oldest to the newest. */
+  events = <T extends LogEvent['type']>(type: T, since = 0) =>
+    this.read('events', (s) => s.index('type').getAll(IDBKeyRange.bound([type, since], [type, Infinity])) as IDBRequest<Extract<LogRecord, { type: T }>[]>, [])
+  everything = () => this.read<LogRecord[]>('events', (s) => s.getAll() as IDBRequest<LogRecord[]>, [])
 
-  /** Próximos eventos depois de uma posição, para mandar ao servidor aos poucos. */
-  async proximos(depois: number, max: number): Promise<{ ate: number; lista: Registro[] }> {
-    const faixa = IDBKeyRange.lowerBound(depois, true)
-    const chaves = await this.ler('eventos', (s) => s.getAllKeys(faixa, max) as IDBRequest<number[]>, [])
-    const lista = chaves.length ? await this.ler('eventos', (s) => s.getAll(IDBKeyRange.bound(chaves[0], chaves[chaves.length - 1])) as IDBRequest<Registro[]>, []) : []
-    return { ate: chaves[chaves.length - 1] ?? depois, lista }
+  /** Next events after a position, to send to the server little by little. */
+  async nextBatch(after: number, max: number): Promise<{ to: number; list: LogRecord[] }> {
+    const range = IDBKeyRange.lowerBound(after, true)
+    const keys = await this.read('events', (s) => s.getAllKeys(range, max) as IDBRequest<number[]>, [])
+    const list = keys.length ? await this.read('events', (s) => s.getAll(IDBKeyRange.bound(keys[0], keys[keys.length - 1])) as IDBRequest<LogRecord[]>, []) : []
+    return { to: keys[keys.length - 1] ?? after, list }
   }
 
   /**
-   * Recebe o registro de outro endereço e diz se coube tudo. Num banco vazio guarda as mesmas posições, porque a conta
-   * sabe por elas o que já foi enviado; se já há treino aqui, entra no fim da fila.
+   * Receives the log from another address and says whether all of it fit. In an empty database it keeps the same positions,
+   * because the account uses them to know what was already sent; if there is practice here, it goes to the end of the line.
    */
-  async receber(eventos: [number, Registro][], habilidades: Habilidade[], vazio: boolean): Promise<boolean> {
-    const db = await this.abrir()
+  async receive(events: [number, LogRecord][], skills: Skill[], empty: boolean): Promise<boolean> {
+    const db = await this.open()
     if (!db) return false
-    return new Promise((pronto) => {
-      const tx = db.transaction(['eventos', 'habilidades'], 'readwrite')
-      tx.oncomplete = () => pronto(true)
-      tx.onerror = tx.onabort = () => pronto(false)
-      const loja = tx.objectStore('eventos')
-      for (const [chave, e] of eventos) vazio ? loja.put(e, chave) : loja.add(e)
-      const hab = tx.objectStore('habilidades')
-      for (const h of habilidades) {
-        const daqui = hab.get(h.k)
-        daqui.onsuccess = () => ((daqui.result as Habilidade | undefined)?.n ?? 0) < h.n && hab.put(h)
+    return new Promise((ready) => {
+      const tx = db.transaction(['events', 'skills'], 'readwrite')
+      tx.oncomplete = () => ready(true)
+      tx.onerror = tx.onabort = () => ready(false)
+      const store = tx.objectStore('events')
+      for (const [key, e] of events) empty ? store.put(e, key) : store.add(e)
+      const skillStore = tx.objectStore('skills')
+      for (const h of skills) {
+        const here = skillStore.get(h.k)
+        here.onsuccess = () => ((here.result as Skill | undefined)?.n ?? 0) < h.n && skillStore.put(h)
       }
     })
   }
 
-  /** Um evento por linha (JSONL): abre em pandas, DuckDB ou planilha sem preparo. */
-  async exportar(): Promise<Blob> {
-    return new Blob([(await this.tudo()).map((r) => JSON.stringify(r)).join('\n')], { type: 'application/x-ndjson' })
+  /** One event per line (JSONL): opens in pandas, DuckDB or a spreadsheet as it is. */
+  async export(): Promise<Blob> {
+    return new Blob([(await this.everything()).map((r) => JSON.stringify(r)).join('\n')], { type: 'application/x-ndjson' })
   }
 
-  async apagar() {
-    this.fila = []
-    await this.gravando
-    const db = await this.abrir()
+  async clear() {
+    this.queue = []
+    await this.writing
+    const db = await this.open()
     if (!db) return
     await new Promise<void>((done) => {
-      const tx = db.transaction(['eventos', 'habilidades'], 'readwrite')
+      const tx = db.transaction(['events', 'skills'], 'readwrite')
       tx.oncomplete = tx.onerror = () => done()
-      tx.objectStore('eventos').clear()
-      tx.objectStore('habilidades').clear()
+      tx.objectStore('events').clear()
+      tx.objectStore('skills').clear()
     })
   }
 
-  /** Joga fora as notas muito antigas. As contagens por habilidade continuam. */
-  async podar(agora = Date.now()) {
-    const db = await this.abrir()
+  /** Throws away very old notes. The counts per skill stay. */
+  async prune(now = Date.now()) {
+    const db = await this.open()
     if (!db) return
-    const r = db.transaction('eventos', 'readwrite').objectStore('eventos').index('tipo').openCursor(IDBKeyRange.bound(['nota', 0], ['nota', agora - GUARDAR_NOTAS]))
+    const r = db.transaction('events', 'readwrite').objectStore('events').index('type').openCursor(IDBKeyRange.bound(['note', 0], ['note', now - KEEP_NOTES]))
     r.onsuccess = () => {
       r.result?.delete()
       r.result?.continue()
@@ -188,5 +196,5 @@ class Log {
 
 export const log = new Log()
 
-/** Pede ao navegador para não apagar o banco quando faltar espaço. */
-export const manter = () => void navigator.storage?.persist?.().catch(() => {})
+/** Asks the browser not to delete the database when space runs out. */
+export const keepStorage = () => void navigator.storage?.persist?.().catch(() => {})

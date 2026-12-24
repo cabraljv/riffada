@@ -1,28 +1,28 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { lessonById } from '../data/curriculum'
-import { anota } from '../music/cartas'
-import type { Feito } from '../music/evolucao'
-import { dayKey } from '../regras/dias'
-import { exercicio, FAS_DA_META, jaSabe, licao, musica, naoSabe, tempo, teoria, troca, type Reward } from '../regras/ganhos'
-import { tocou } from '../regras/memoria'
-import { premiar, type Premio } from '../regras/premios'
-import { setlist as planToday } from '../regras/setlist'
-import type { ImportedSong, Save, Tentativa } from '../tipos/salvo'
-import { SALVO } from './chaves'
-import { cofre, useGravacao } from './gravacao'
-import { igual } from './igual'
+import { recordPace } from '../music/cards'
+import type { Feat } from '../music/history'
+import { dayKey } from '../rules/days'
+import { exercise, GOAL_FANS, markKnown, lesson, song, unmarkKnown, time, theory, chordChange, type Reward } from '../rules/earnings'
+import { playedChord } from '../rules/memory'
+import { grantAwards, type Award } from '../rules/awards'
+import { setlist as planToday } from '../rules/setlist'
+import type { ImportedSong, Save, Attempt } from '../types/save'
+import { SAVE_KEY } from './keys'
+import { safeStorage, useStorageStatus } from './storage'
+import { equal } from './equal'
 import { EMPTY } from './progress'
 
-export type Notice = Premio & { id: number }
+export type Notice = Award & { id: number }
 
 type State = Save & {
-  avisos: Notice[]
+  notices: Notice[]
   begin: (known: string[]) => void
   finishLesson: (id: string, score: number) => Reward
   toggleKnown: (id: string) => void
   practiced: (chord: string, clean: boolean) => void
-  recordChange: (key: string, count: number) => { recorde: boolean; fas: number }
+  recordChange: (key: string, count: number) => { isRecord: boolean; fans: number }
   finishSong: (score: number) => Reward
   finishTheory: (id: string | null, score: number) => Reward
   addSeconds: (s: number) => void
@@ -31,10 +31,10 @@ type State = Save & {
   removeSong: (id: string) => void
   checkSetlist: (item: string) => void
   planSetlist: () => void
-  /** Guarda a tentativa e devolve o que ela significou. `prize: false` quando o prêmio já saiu por outro caminho. */
-  logAttempt: (key: string, t: Omit<Tentativa, 'em'>, prize?: boolean) => { feito: Feito; fas: number }
-  logCards: (cards: { chave: string; s: number }[]) => void
-  set: (p: Partial<Pick<Save, 'guitarra' | 'canhoto' | 'capo' | 'meta' | 'entrada' | 'cabo' | 'retorno' | 'avaliar' | 'pista' | 'volumes'>>) => void
+  /** Stores the attempt and returns what it meant. `prize: false` when the reward was already given some other way. */
+  logAttempt: (key: string, t: Omit<Attempt, 'at'>, prize?: boolean) => { feat: Feat; fans: number }
+  logCards: (cards: { key: string; s: number }[]) => void
+  set: (p: Partial<Pick<Save, 'guitar' | 'leftHanded' | 'capo' | 'goal' | 'input' | 'cable' | 'monitor' | 'judging' | 'judgingPractice' | 'highway' | 'volumes'>>) => void
   restore: (s: Save) => void
   reset: () => void
   dismiss: (id: number) => void
@@ -46,101 +46,100 @@ export const useStore = create<State>()(
   persist(
     (set, get) => {
       /**
-       * Grava o que mudou, soma fãs e confere os prêmios. Zero fãs também confere: um dia a mais ou um acorde novo
-       * rende troféu sem render fãs.
+       * Writes what changed, adds fans and checks the awards. Zero fans is checked too: one more day or a new chord
+       * can earn a trophy without earning fans.
        */
-      const premia = (muda: Partial<Save>, fas: number, now: number, antes: Premio[] = []) => {
+      const applyAwards = (changes: Partial<Save>, fans: number, now: number, before: Award[] = []) => {
         const s = get()
-        const p = premiar({ ...s, ...muda }, fas, now)
-        const novos = [...antes, ...p.premios].map((x): Notice => ({ ...x, id: seq++ }))
-        set({ ...muda, ...p.muda, avisos: [...s.avisos, ...novos] })
+        const p = grantAwards({ ...s, ...changes }, fans, now)
+        const fresh = [...before, ...p.awards].map((x): Notice => ({ ...x, id: seq++ }))
+        set({ ...changes, ...p.changes, notices: [...s.notices, ...fresh] })
       }
 
       return {
         ...EMPTY,
-        avisos: [],
+        notices: [],
         begin: (known) => {
           const now = Date.now()
-          premia({ comecou: true, ...jaSabe(get(), known, now) }, 0, now)
+          applyAwards({ started: true, ...markKnown(get(), known, now) }, 0, now)
         },
         finishLesson: (id, score) => {
           const now = Date.now()
-          const { muda, rende } = licao(get(), lessonById(id)!, score, now)
-          premia(muda, rende.fas, now)
-          return rende
+          const { changes, reward } = lesson(get(), lessonById(id)!, score, now)
+          applyAwards(changes, reward.fans, now)
+          return reward
         },
         toggleKnown: (id) => {
           const now = Date.now()
-          if (get().lessons[id]) set(naoSabe(get(), id))
-          else premia(jaSabe(get(), [id], now), 0, now)
+          if (get().lessons[id]) set(unmarkKnown(get(), id))
+          else applyAwards(markKnown(get(), [id], now), 0, now)
         },
         practiced: (chord, clean) => {
           const { chords } = get()
-          if (chords[chord]) set({ chords: { ...chords, [chord]: tocou(chords[chord], clean, Date.now()) } })
+          if (chords[chord]) set({ chords: { ...chords, [chord]: playedChord(chords[chord], clean, Date.now()) } })
         },
         recordChange: (key, count) => {
-          const { muda, recorde, fas } = troca(get(), key, count)
-          premia(muda, fas, Date.now())
-          return { recorde, fas }
+          const { changes, isRecord, fans } = chordChange(get(), key, count)
+          applyAwards(changes, fans, Date.now())
+          return { isRecord, fans }
         },
         finishSong: (score) => {
-          const rende = musica(score)
-          premia({}, rende.fas, Date.now())
-          return rende
+          const reward = song(score)
+          applyAwards({}, reward.fans, Date.now())
+          return reward
         },
         finishTheory: (id, score) => {
           const now = Date.now()
-          const { muda, rende } = teoria(get(), id, score, now)
-          premia(muda, rende.fas, now)
-          return rende
+          const { changes, reward } = theory(get(), id, score, now)
+          applyAwards(changes, reward.fans, now)
+          return reward
         },
         addSeconds: (n) => {
           const now = Date.now()
-          const { muda, meta, confere } = tempo(get(), n, now)
-          if (meta) premia(muda, FAS_DA_META, now, [{ tipo: 'meta', fas: FAS_DA_META }])
-          else if (confere) premia(muda, 0, now)
-          else set(muda)
+          const { changes, goal, check } = time(get(), n, now)
+          if (goal) applyAwards(changes, GOAL_FANS, now, [{ type: 'goal', fans: GOAL_FANS }])
+          else if (check) applyAwards(changes, 0, now)
+          else set(changes)
         },
-        saveSong: (song) => premia({ musicas: [song, ...get().musicas.filter((m) => m.id !== song.id)] }, 0, Date.now()),
-        editSong: (id, p) => set({ musicas: get().musicas.map((m) => (m.id === id ? { ...m, ...p } : m)) }),
-        removeSong: (id) => set({ musicas: get().musicas.filter((m) => m.id !== id) }),
+        saveSong: (song) => applyAwards({ songs: [song, ...get().songs.filter((m) => m.id !== song.id)] }, 0, Date.now()),
+        editSong: (id, p) => set({ songs: get().songs.map((m) => (m.id === id ? { ...m, ...p } : m)) }),
+        removeSong: (id) => set({ songs: get().songs.filter((m) => m.id !== id) }),
         checkSetlist: (item) => {
           const { setlist } = get()
-          const dia = dayKey(Date.now())
-          const hoje = setlist.dia === dia ? setlist : { dia, feitos: [] }
-          if (!hoje.feitos.includes(item)) set({ setlist: { ...hoje, feitos: [...hoje.feitos, item] } })
+          const day = dayKey(Date.now())
+          const today = setlist.day === day ? setlist : { day, done: [] }
+          if (!today.done.includes(item)) set({ setlist: { ...today, done: [...today.done, item] } })
         },
         planSetlist: () => {
           const { setlist } = get()
           const now = Date.now()
-          const dia = dayKey(now)
-          if (setlist.dia === dia && setlist.plano) return
-          set({ setlist: { dia, feitos: setlist.dia === dia ? setlist.feitos : [], plano: planToday(getSave(), undefined, now) } })
+          const day = dayKey(now)
+          if (setlist.day === day && setlist.plan) return
+          set({ setlist: { day, done: setlist.day === day ? setlist.done : [], plan: planToday(getSave(), undefined, now) } })
         },
         logAttempt: (key, t, prize = true) => {
           const now = Date.now()
-          const { muda, feito, fas } = exercicio(get(), key, { ...t, em: now })
+          const { changes, feat, fans } = exercise(get(), key, { ...t, at: now })
           if (!prize) {
-            set(muda)
-            return { feito, fas: 0 }
+            set(changes)
+            return { feat, fans: 0 }
           }
-          premia(muda, fas, now)
-          return { feito, fas }
+          applyAwards(changes, fans, now)
+          return { feat, fans }
         },
-        logCards: (cards) => set({ ritmos: cards.reduce((r, c) => anota(r, c.chave, c.s), get().ritmos) }),
+        logCards: (cards) => set({ paces: cards.reduce((r, c) => recordPace(r, c.key, c.s), get().paces) }),
         set: (p) => set(p),
-        restore: (s) => set({ ...s, avisos: [] }),
-        reset: () => set({ ...EMPTY, avisos: [] }),
-        dismiss: (id) => set({ avisos: get().avisos.filter((a) => a.id !== id) }),
+        restore: (s) => set({ ...s, notices: [] }),
+        reset: () => set({ ...EMPTY, notices: [] }),
+        dismiss: (id) => set({ notices: get().notices.filter((a) => a.id !== id) }),
       }
     },
     {
-      name: SALVO,
-      // Sem localStorage (navegador que bloqueia, testes) o acesso já falha aqui e o progresso vive só na memória.
-      storage: createJSONStorage(() => localStorage && cofre),
-      version: 2,
-      // Até a versão 1 ouvir a guitarra vinha desligado, e quase ninguém tinha escolhido isso.
-      migrate: (s, v) => (v < 2 ? { ...(s as Save), avaliar: 'mic' } : s) as State,
+      name: SAVE_KEY,
+      // Without localStorage (a browser that blocks it, tests) the access fails right here and the progress lives only in memory.
+      storage: createJSONStorage(() => localStorage && safeStorage),
+      // Saves from before this version had other names, and take-old-data.ts already moved them.
+      version: 1,
       partialize: (s) => Object.fromEntries(Object.keys(EMPTY).map((k) => [k, s[k as keyof Save]])) as unknown as Save,
     },
   ),
@@ -149,20 +148,20 @@ export const useStore = create<State>()(
 export const getSave = (): Save =>
   Object.fromEntries(Object.keys(EMPTY).map((k) => [k, useStore.getState()[k as keyof Save]])) as unknown as Save
 
-/** Troca só o que mudou de verdade: refazer uma lista igual reiniciaria a música que está tocando. */
-export function adotar(s: Partial<Save>) {
-  const daqui = getSave()
-  const novo = Object.entries(s).filter(([k, v]) => k in EMPTY && !igual(v, daqui[k as keyof Save]))
-  if (novo.length) useStore.setState(Object.fromEntries(novo))
+/** Replaces only what really changed: rebuilding an equal list would restart the song that is playing. */
+export function adoptSave(s: Partial<Save>) {
+  const here = getSave()
+  const fresh = Object.entries(s).filter(([k, v]) => k in EMPTY && !equal(v, here[k as keyof Save]))
+  if (fresh.length) useStore.setState(Object.fromEntries(fresh))
 }
 
-/** Outra aba pode ter treinado: o que está gravado vale mais que a memória desta. */
-export function reler() {
-  if (useGravacao.getState().falhou) return
+/** Another tab may have practiced: what is stored counts more than the memory of this one. */
+export function rereadSave() {
+  if (useStorageStatus.getState().failed) return
   try {
-    const { state } = JSON.parse(localStorage.getItem(SALVO) ?? '{}') as { state?: Partial<Save> }
-    if (state) adotar(state)
+    const { state } = JSON.parse(localStorage.getItem(SAVE_KEY) ?? '{}') as { state?: Partial<Save> }
+    if (state) adoptSave(state)
   } catch {
-    // Gravação estragada: fica o que está na memória.
+    // Damaged data: keep what is in memory.
   }
 }

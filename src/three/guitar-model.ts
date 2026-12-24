@@ -4,17 +4,17 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import type { Guitar } from '../data/rewards'
 import { extrude, roundedPolygon, splineShape, type P } from './geometry'
 
-/** Pestana em x=0, ponte em x=SCALE. Corda grave em y negativo, como na tablatura. */
+/** Nut at x=0, bridge at x=SCALE. Low string at negative y, as in a tab. */
 export const SCALE = 6.48
 export const FRETS = 22
 const NUT_SPAN = 0.64
 const BRIDGE_SPAN = 0.84
-/** O braço é mais largo que o de verdade para os dedos caberem na tela. */
+/** The neck is wider than a real one so the fingers fit on the screen. */
 const MARGIN = 0.075
 export const STRING_Z = 0.07
 
 export const fretX = (n: number) => SCALE * (1 - 2 ** (-n / 12))
-/** Onde o dedo aperta: logo atrás do traste. */
+/** Where the finger presses: right behind the fret. */
 export const pressX = (n: number) => (n <= 0 ? -0.13 : fretX(n) - Math.min(0.13, (fretX(n) - fretX(n - 1)) * 0.42))
 export const stringY = (i: number, x: number) => {
   const t = Math.max(0, x) / SCALE
@@ -22,14 +22,14 @@ export const stringY = (i: number, x: number) => {
 }
 const boardHalf = (x: number) => (NUT_SPAN + (BRIDGE_SPAN - NUT_SPAN) * (x / SCALE)) / 2 + MARGIN
 
-export type StringMesh = { uniforms: { uAmp: { value: number }; uTime: { value: number }; uFrom: { value: number }; uGlow: { value: number }; uErro: { value: number } } }
+export type StringMesh = { uniforms: { uAmp: { value: number }; uTime: { value: number }; uFrom: { value: number }; uGlow: { value: number }; uMiss: { value: number } } }
 
-const BODIES: Record<Guitar['corpo'], { shape: () => THREE.Shape; knobs: P[]; toggle: P; jack: P }> = {
+const BODIES: Record<Guitar['body'], { shape: () => THREE.Shape; knobs: P[]; toggle: P; jack: P }> = {
   v: {
     shape: () => roundedPolygon([[4.05, -0.5], [9.2, -2.75], [9.75, -2.05], [7.75, 0], [9.75, 2.05], [9.2, 2.75], [4.05, 0.5]], [0.2, 0.28, 0.35, 0.55, 0.35, 0.28, 0.2]),
     knobs: [[7.55, 0.95], [8.05, 1.35], [8.55, 1.75]], toggle: [7.35, -1.05], jack: [9.05, 2.25],
   },
-  raio: {
+  bolt: {
     shape: () => roundedPolygon([[4.2, -0.5], [4.75, -1.65], [7.5, -1.45], [9.5, -1.75], [8.95, 0.3], [9.95, 2.6], [7.4, 1.45], [4.1, 2.25], [4.75, 0.75], [4.2, 0.5]], [0.12, 0.3, 0.5, 0.35, 0.6, 0.3, 0.6, 0.3, 0.25, 0.12]),
     knobs: [[7.45, 0.85], [7.95, 1.05], [8.45, 1.25]], toggle: [5.1, -1.2], jack: [9.2, 1.9],
   },
@@ -66,15 +66,15 @@ export function woodTexture(base: string, streak: string, w = 1024, h = 128) {
   return t
 }
 
-const cyl = (r: number, h: number, seg = 20) => new THREE.CylinderGeometry(r, r, h, seg)
+const cyl = (r: number, h: number, sec = 20) => new THREE.CylinderGeometry(r, r, h, sec)
 
 export function buildGuitar(spec: Guitar): { group: THREE.Group; strings: StringMesh[] } {
   const group = new THREE.Group()
   const paint = new THREE.MeshPhysicalMaterial({
-    color: spec.cor, roughness: spec.brilho === 'metal' ? 0.32 : 0.28, metalness: spec.brilho === 'metal' ? 0.55 : 0.05,
+    color: spec.color, roughness: spec.finish === 'metal' ? 0.32 : 0.28, metalness: spec.finish === 'metal' ? 0.55 : 0.05,
     clearcoat: 1, clearcoatRoughness: 0.08,
   })
-  const trim = new THREE.MeshPhysicalMaterial({ color: spec.borda, roughness: 0.4, clearcoat: 0.6 })
+  const trim = new THREE.MeshPhysicalMaterial({ color: spec.edge, roughness: 0.4, clearcoat: 0.6 })
   const chrome = new THREE.MeshStandardMaterial({ color: '#cfd3da', metalness: 1, roughness: 0.22 })
   const nickel = new THREE.MeshStandardMaterial({ color: '#b9b4a6', metalness: 1, roughness: 0.3 })
   const black = new THREE.MeshPhysicalMaterial({ color: '#17181d', roughness: 0.45, clearcoat: 0.4 })
@@ -91,13 +91,13 @@ export function buildGuitar(spec: Guitar): { group: THREE.Group; strings: String
     return m
   }
 
-  // Corpo: bloco principal e um tampo fino com friso.
-  const def = BODIES[spec.corpo]
+  // Body: the main block and a thin top with binding.
+  const def = BODIES[spec.body]
   const shape = def.shape()
   add(extrude(shape, 0.3, 0.09, 5, 24), paint, 0, 0, -0.62)
   add(extrude(shape, 0.012, 0.035, 2, 24), [paint, trim], 0, 0, -0.235)
 
-  // Braço e escala.
+  // Neck and fretboard.
   const end = fretX(FRETS) + 0.07
   const plank = (inset: number, x1: number) =>
     roundedPolygon([[0, -boardHalf(0) + inset], [x1, -boardHalf(x1) + inset], [x1, boardHalf(x1) - inset], [0, boardHalf(0) - inset]], 0.02)
@@ -111,7 +111,7 @@ export function buildGuitar(spec: Guitar): { group: THREE.Group; strings: String
     f.scale.z = 1.35
   }
 
-  // Marcações em barbatana de tubarão, clássicas do metal.
+  // Shark fin inlays, a metal classic.
   for (const n of [3, 5, 7, 9, 12, 15, 17, 19, 21]) {
     const a = fretX(n - 1)
     const w = fretX(n) - a
@@ -124,7 +124,7 @@ export function buildGuitar(spec: Guitar): { group: THREE.Group; strings: String
     add(new THREE.ShapeGeometry(fin, 12), pearl, 0, 0, 0.0025).castShadow = false
   }
 
-  // Mão da guitarra, inclinada para trás, com seis tarraxas em linha.
+  // Headstock, tilted back, with six tuner pegs in a line.
   const head = new THREE.Group()
   head.rotation.y = -0.16
   head.position.set(-0.07, 0, -0.03)
@@ -147,7 +147,7 @@ export function buildGuitar(spec: Guitar): { group: THREE.Group; strings: String
     key.scale.z = 0.5
   }
 
-  // Captadores.
+  // Pickups.
   for (const x of [4.98, 5.93]) {
     add(new RoundedBoxGeometry(0.42, 1.16, 0.09, 3, 0.035), black, x, 0, -0.17)
     for (const dx of [-0.085, 0.085]) {
@@ -155,14 +155,14 @@ export function buildGuitar(spec: Guitar): { group: THREE.Group; strings: String
       for (let i = 0; i < 6; i++) add(cyl(0.028, 0.02, 14), chrome, x + dx, stringY(i, x), -0.035).rotation.x = Math.PI / 2
     }
   }
-  // Ponte e cordal.
+  // Bridge and tailpiece.
   add(new RoundedBoxGeometry(0.2, 1.16, 0.13, 3, 0.04), chrome, SCALE + 0.02, 0, -0.1)
   for (let i = 0; i < 6; i++) add(new RoundedBoxGeometry(0.13, 0.09, 0.1, 2, 0.015), nickel, SCALE + 0.01, stringY(i, SCALE), 0.0)
   add(new RoundedBoxGeometry(0.22, 1.2, 0.17, 4, 0.07), chrome, SCALE + 0.5, 0, -0.1)
   for (const [x, y] of [[SCALE + 0.02, 0.64], [SCALE + 0.02, -0.64], [SCALE + 0.5, 0.68], [SCALE + 0.5, -0.68]] as P[])
     add(cyl(0.085, 0.14, 24), chrome, x, y, -0.13).rotation.x = Math.PI / 2
 
-  // Botões, chave e jack.
+  // Knobs, switch and jack.
   for (const [x, y] of def.knobs) {
     add(new THREE.CylinderGeometry(0.12, 0.14, 0.17, 28), black, x, y, -0.1).rotation.x = Math.PI / 2
     add(cyl(0.1, 0.012, 24), chrome, x, y, -0.01).rotation.x = Math.PI / 2
@@ -175,12 +175,12 @@ export function buildGuitar(spec: Guitar): { group: THREE.Group; strings: String
   add(cyl(0.09, 0.05, 6), chrome, ...def.jack, -0.17).rotation.x = Math.PI / 2
 
   const fixed = new Set<THREE.Object3D>()
-  // Cordas: a parte que vibra é deformada no shader.
+  // Strings: the part that vibrates is bent in the shader.
   const strings: StringMesh[] = []
   const radii = [0.0165, 0.0145, 0.012, 0.0095, 0.0075, 0.0065]
   for (let i = 0; i < 6; i++) {
     const mat = new THREE.MeshStandardMaterial({ color: i < 3 ? '#c9b48c' : '#dfe3ea', metalness: 0.9, roughness: 0.3 })
-    const uniforms = { uAmp: { value: 0 }, uTime: { value: 0 }, uFrom: { value: 0 }, uGlow: { value: 0 }, uErro: { value: 0 } }
+    const uniforms = { uAmp: { value: 0 }, uTime: { value: 0 }, uFrom: { value: 0 }, uGlow: { value: 0 }, uMiss: { value: 0 } }
     const a = new THREE.Vector3(0, stringY(i, 0), STRING_Z - 0.012)
     const b = new THREE.Vector3(SCALE, stringY(i, SCALE), STRING_Z)
     const len = a.distanceTo(b)
@@ -194,8 +194,8 @@ export function buildGuitar(spec: Guitar): { group: THREE.Group; strings: String
           float w = uAmp * (sin(3.14159 * t) * sin(uTime * 62.0) + 0.35 * sin(6.28318 * t) * sin(uTime * 97.0));
           transformed.x += w; transformed.z += w * 0.35;`)
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uGlow; uniform float uErro;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.78, 0.35) * uGlow * (1.0 - uErro) + vec3(1.6, 0.06, 0.04) * uErro;')
+        .replace('#include <common>', '#include <common>\nuniform float uGlow; uniform float uMiss;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.78, 0.35) * uGlow * (1.0 - uMiss) + vec3(1.6, 0.06, 0.04) * uMiss;')
     }
     const geo = new THREE.CylinderGeometry(radii[i], radii[i], len, 8, 48, true)
     const m = add(geo, mat, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)
@@ -218,7 +218,7 @@ export function buildGuitar(spec: Guitar): { group: THREE.Group; strings: String
   return { group, strings }
 }
 
-/** Une as peças paradas de mesmo material: de ~150 chamadas de desenho para menos de 20. */
+/** Joins the still pieces that share a material: from about 150 draw calls to fewer than 20. */
 function join(group: THREE.Group, keep: Set<THREE.Object3D>) {
   group.updateMatrixWorld(true)
   const buckets = new Map<THREE.Material, THREE.BufferGeometry[]>()

@@ -1,117 +1,143 @@
 # Riffada
 
-App de navegador para aprender guitarra com cara de rock e metal. O roadmap é uma turnê, da garagem ao festival, e cada lição aprendida vira um patch no seu colete.
+**Learn rock and metal guitar in your browser. Plug in, play, and the app tells you which notes were right.**
 
-**https://riffada.cabraljv.dev**
+[![check](https://github.com/cabraljv/riffada/actions/workflows/check.yml/badge.svg)](https://github.com/cabraljv/riffada/actions/workflows/check.yml)
 
-![Roadmap: patches costurados no colete jeans](docs/turne.webp)
+Riffada is a free, open alternative to paid apps like Yousician and Rocksmith. It listens to a real guitar, through the microphone or a cable, and there is nothing to install. In English and Portuguese.
 
-| Tocar | Cifra |
+**[Play now at riffada.cabraljv.dev](https://riffada.cabraljv.dev)** · [Contribute](CONTRIBUTING.md) · [Translate](docs/i18n.md)
+
+![The highway on fire: chords coming from the right, with their names, and the fingers shown on a 3D guitar](docs/images/play.webp)
+
+## What you can do
+
+| | |
 | --- | --- |
-| ![Pista de seis cordas com público e multiplicador](docs/estrada.webp) | ![Letra com acordes, tom, rolagem e metrônomo](docs/cifra.webp) |
-| **Teoria** | **Lição** |
-| ![Escala desenhada como polígono num relógio de doze notas](docs/teoria.webp) | ![Acorde montado dedo por dedo na guitarra 3D](docs/licao.webp) |
+| ![A dashed line joining the patches of the lessons in the Garage stage](docs/images/tour.webp) | ![A G chord built finger by finger on a 3D guitar, with a red mark on the string that did not sound](docs/images/lesson.webp) |
+| **Follow the tour.** 50 lessons on 6 stages, from the garage to the festival. Each one becomes a patch on your vest. Already play? Mark what you know and skip it. | **Learn each chord by ear.** Place one finger at a time on a 3D guitar. The app listens string by string and tells you which one is muffled. |
+| ![Twelve pedals, with overdrive, chorus and echo turned on](docs/images/tone.webp) | ![The headstock of a guitar, asking to tighten the peg of the low E string](docs/images/tuner.webp) |
+| **Get your sound.** With a cable, your guitar comes back in the headphones through an amp and 12 pedals. Pick one of 12 ready-made pedalboards or build your own. | **Tune up.** The tuner shows which peg to turn, and which way. |
+| ![The major scale drawn as a shape on a clock with twelve notes](docs/images/theory.webp) | ![The practice screen of an exercise, with a chart that climbs from 60 to 90 bpm](docs/images/practice.webp) |
+| **Understand the why.** 30 theory lessons, with the math behind the music and exercises generated on the spot. | **Practice what matters.** 17 exercises with history, records and the next target, and a setlist for each day built from what you miss the most. |
 
-<img src="docs/celular.webp" alt="Três telas no celular: tocar, teoria e turnê" width="100%">
+There is also:
 
-## O que tem
+- **58 songs**, sorted by what you can already play. Bring any other by pasting a chord sheet or a tab: change the key, use a capo, or play an easy version with the chords you know.
+- **Real judging.** Each note is right, early, late, or another note. In a chord, the app says which string failed. At the end, it offers to practice only the part that went wrong.
+- **Your own highway.** Vertical or horizontal, with frets or chord names. Ten perfect notes in a row set it on fire.
+- **Playing along with the recording** of a song, at any speed, in the key of your guitar. You bring the audio: [see below](#play-along-with-recordings).
+- **An optional account** that syncs your practice between devices. As a guest, nothing leaves your browser.
 
-- **Turnê**: 50 lições em 6 palcos. Na primeira visita você marca o que já sabe.
-- **Tocar**: as notas vêm na sua direção numa pista de seis cordas. O app ouve a guitarra pelo microfone ou por uma pedaleira ou placa USB e diz se cada nota saiu certa, fora do tempo ou trocada e, no acorde, qual corda falhou. No fim, oferece treinar só o trecho que falhou.
-- **Do seu jeito**: a pista pode ser vertical ou horizontal, e o acorde pode aparecer com o número das casas ou só com o nome. Dez notas em cheio seguidas e a pista pega fogo. Tudo se escolhe no Colete ou na própria tela de tocar.
-- **Som da guitarra**: com cabo ou USB, o app devolve a guitarra no fone, com 12 pedaleiras prontas ou a que você montar com 12 pedais (overdrive, fuzz, chorus, eco, reverb e outros).
-- **Antes da música**: o afinador confere as seis cordas (vale 30 minutos, ou até a música pedir outra afinação) e vem uma carta para cada acorde. A música só abre depois que cada um soou duas vezes.
-- **Linha do tempo**: tocando, clique, arraste ou use as setas para voltar ou avançar a qualquer compasso.
-- **Músicas**: 58 prontas, por nível. Para uma nova, traga a cifra do Cifra Club: troca de tom, capotraste, metrônomo, rolagem, letra com os acordes, versão fácil com o que você já sabe e tablaturas tocáveis.
-- **Treino**: setlist do dia e 18 exercícios para repetir, cada um com histórico, recorde e próximo alvo. Volta limpa sobe 5 bpm na escada de velocidade; nas cartas de acorde, a carta vira quando o app reconhece o que você tocou. Também tem afinador e metrônomo.
-- **Teoria**: 30 lições sobre notas, escalas, tons, acordes, progressões, ritmo e ouvido, com a matemática por trás e exercícios gerados na hora (piano, relógio de doze notas, contas, montagem e escuta).
-- **Pontos fracos**: cada nota vira dado. O app mostra o que você mais erra e leva direto para o treino.
-- **Conta opcional**: guarda tudo no servidor e sincroniza entre aparelhos. Sem conta, nada sai do navegador.
+It works on phones too:
 
-## Rodar
+![The tour, a theory lesson and the tuner on a phone](docs/images/phone.webp)
+
+## Connect your guitar
+
+| You have | What works |
+| --- | --- |
+| Only a microphone | Everything except hearing your guitar with effects. Use headphones, so the app does not hear itself |
+| An audio interface, or a multi-effects or amp with USB | Everything. It is also more precise |
+| No guitar right now | Theory, and playing songs by tapping the rhythm |
+
+Browsers only allow the microphone on `https` or `localhost`.
+
+## Run it on your computer
+
+You need [Node](https://nodejs.org) 22 or newer.
 
 ```bash
+git clone https://github.com/cabraljv/riffada.git
+cd riffada
 npm install
 npm run dev      # http://localhost:5173
-npm test
-npm run build
 ```
 
-O microfone só funciona em `https` ou `localhost`, por regra dos navegadores. O app inteiro funciona sem a API.
+That is the whole app. `npm run build` leaves a static site in `dist`, which works on any host and in any folder.
 
-Com a API (Go e Postgres):
+### With accounts
+
+Accounts and sync need the API, in Go, and a Postgres:
 
 ```bash
 docker run -d --name guitar-db -p 5432:5432 -e POSTGRES_USER=guitar -e POSTGRES_PASSWORD=guitar postgres:17-alpine
 cd api
-DATABASE_URL="postgres://guitar:guitar@localhost:5432/guitar?sslmode=disable" ORIGENS=http://localhost:5173 PORTA=8088 go run .
-TESTE_DATABASE_URL="postgres://guitar:guitar@localhost:5432/teste?sslmode=disable" go test ./...   # apaga e recria o banco "teste"
+DATABASE_URL="postgres://guitar:guitar@localhost:5432/guitar?sslmode=disable" ORIGINS=http://localhost:5173 PORT=8088 go run .
 ```
 
-O `npm run dev` encaminha `/api` para a porta 8088. As migrações ficam em `api/migracoes` e rodam sozinhas quando a API sobe.
+`npm run dev` forwards `/api` to port 8088. The migrations run by themselves when the API starts.
 
-## Gravações
+| Variable | What it is | Default |
+| --- | --- | --- |
+| `DATABASE_URL` | The Postgres to use | Required |
+| `ORIGINS` | Addresses of the app, separated by commas | `https://riffada.cabraljv.dev` |
+| `PORT` | Port of the API | `8080` |
+| `QUOTA_MB` | Practice log each account can store | `512` |
+| `RECORDINGS_DIR` | Folder with the audio of the songs | `/gravacoes` |
 
-Uma música pronta pode tocar com a gravação de verdade. No repositório fica só onde a cifra cai nela; o áudio fica no servidor, para as contas com acesso. Para ligar músicas novas, crie um `.env.local`:
+### Play along with recordings
+
+The repository only says where each chord falls in a recording. The audio stays with you, because it belongs to whoever made it. To link recordings you own, create a `.env.local`:
 
 ```bash
-RIFFADA_GRAVACOES=C:/Users/voce/Music/Pasta   # o nome de cada arquivo precisa ter o título da música
-RIFFADA_SERVIDOR=usuario@maquina
-RIFFADA_SSH=wsl -e ssh                        # só se a chave estiver no WSL
+RIFFADA_RECORDINGS=C:/Users/you/Music/Folder   # the name of each file needs the title of the song
 ```
 
-Com o `npm run dev` aberto, vá em http://localhost:5173/dev/ligar.html e clique em **Ligar todas**. Depois:
+With `npm run dev` running, open http://localhost:5173/dev/link.html and link the songs. `dev/align.html` plays any of them with a click on top, to check by ear.
 
-```bash
-npm run gravacoes            # mostra o que falta no servidor
-npm run gravacoes -- --vai   # envia
-docker exec guitar-db psql -U guitar guitar -c "UPDATE contas SET ouve_gravacoes = true WHERE nome = '...'"   # no servidor
+If you run a server, `npm run recordings` shows which files are missing there and `npm run recordings -- --send` sends them, over SSH. It reads `RIFFADA_SERVER=user@machine` from the same file. Only accounts you allow can listen:
+
+```sql
+UPDATE accounts SET hears_recordings = true WHERE name = '...';
 ```
 
-`dev/alinhar.html` toca qualquer música com um clique em cima, para conferir de ouvido.
+## How it is built
 
-## Publicar
+React 19, TypeScript, three.js, Zustand and Vite. The sound is Web Audio, and the code that listens to the guitar was written for this app, without a library: it compares what it hears with the note it expects. The API is Go with Postgres.
 
-Uma release publica o site e a API em https://riffada.cabraljv.dev:
-
-```bash
-gh release create v0.2.0 --target main --generate-notes
-gh workflow run deploy.yml -f ref=v0.1.0      # voltar para uma versão anterior
-```
-
-Todo push passa pelo `verificar.yml` (testes, build e as imagens, num runner do GitHub). O `deploy.yml` roda o mesmo e entrega ao servidor, onde a stack fica descrita em [cabraljv/homelab](https://github.com/cabraljv/homelab) (`home/guitar`).
-
-## Onde mexer
-
-Como o código se organiza está em [docs/arquitetura.md](docs/arquitetura.md), os termos no [glossário](docs/glossario.md) e o porquê das escolhas nas [decisões](docs/adr/README.md). Antes de abrir um PR, rode `npm run verificar`.
-
-| Quero | Arquivo |
+| I want to change | Look at |
 | --- | --- |
-| Criar ou editar lições | `src/data/curriculum` (um arquivo por palco) |
-| Lições e perguntas de teoria | `src/data/teoria` (um arquivo por tema) |
-| Adicionar músicas prontas | `src/data/songs` (um arquivo por grupo) |
-| Exercícios do treino | `src/data/exercicios.ts` |
-| Guitarras, níveis e troféus | `src/data/rewards.ts` (a lista), `src/regras/premios.ts` (quando saem) |
-| Quantos fãs cada coisa rende | `src/regras/ganhos.ts` |
-| O treino do dia | `src/regras/setlist.ts` |
-| Acordes e posições | `src/music/chords.ts` |
-| Leitura de cifra e tablatura | `src/music/cifra.ts` |
-| Afinação e acordes antes da música | `src/pages/musicas/Preparo.tsx`, `src/pages/musicas/Aquecimento.tsx`, `src/music/afinacao.ts` |
-| Linha do tempo | `src/ui/hud/Linha.tsx` |
-| Gravação das músicas | `src/data/gravacoes` (onde a cifra cai), `src/music/gravada.ts`, `src/audio/gravacao.ts`, `dev/alinhar` |
-| O que conta como certo ou errado | `src/audio/judge.ts`, `src/audio/detect.ts`, `src/audio/parcial.ts` |
-| O que acontece ao tocar, do começo ao resultado | `src/tocar/sessao.ts` |
-| Tela de tocar | `src/ui/hud/Estrada.tsx` |
-| Pista vertical e horizontal, fogo e faíscas | `src/ui/hud/pista`, `src/music/pista.ts` |
-| Afinador | `src/audio/afinador.ts` (o que decide), `src/ui/Tuner.tsx`, `src/ui/afinador` |
-| Sons e animações da teoria | `src/audio/teoria-sons.ts`, `src/ui/teoria` |
-| Qual entrada é a guitarra | `src/audio/mic.ts` |
-| Guitarra e ícones 3D | `src/three/guitar-model.ts`, `src/three/icons.ts` |
-| O que é registrado do treino | `src/log/eventos.ts` |
-| Sincronização entre aparelhos | `src/conta` |
+| Lessons, songs, exercises, trophies | `src/data` |
+| What is written on the screen | `src/i18n` |
+| What counts as right or wrong | `src/audio/judge.ts`, `src/audio/detect.ts`, `src/audio/slip.ts` |
+| What happens while playing, from start to result | `src/play/session.ts` |
+| The highway | `src/ui/hud/highway`, `src/music/highway.ts` |
+| Chords, chord sheets and tabs | `src/music/chords.ts`, `src/music/sheet.ts` |
+| Fans, trophies and the practice of the day | `src/rules` |
+| Pedals and amp | `src/audio/pedals.ts`, `src/data/pedalboards.ts` |
+| The 3D guitar and icons | `src/three` |
+| Accounts and sync | `src/account`, `api` |
+| The landing page, served at `/landing/` | `landing` |
 
-Riffs usam um texto curto, `corda:casa*tempos`. Por exemplo, `6:0. 6:3*1 5:2+4:2*2` é Mi grave abafado, casa 3 por um tempo e duas notas juntas por dois tempos.
+More in [architecture](docs/architecture.md), [glossary](docs/glossary.md), [testing](docs/testing.md) and [decisions](docs/adr/README.md).
 
-Os testes conferem se todo acorde soa como o nome dele, se nenhuma lição usa acorde que ainda não foi ensinado, se toda pergunta gerada tem resposta certa e se um guitarrista simulado, limpo ou com distorção, é avaliado direito.
+Riffs are written in a short text, `string:fret*beats`. For example, `6:0. 6:3*1 5:2+4:2*2` is a muted low E, fret 3 for one beat, and two notes together for two beats.
 
-As músicas de bandas trazem só a sequência de acordes simplificada, sem letra nem solo. As melodias são de domínio público ou originais.
+```bash
+npm run check    # lint, typecheck, build and tests
+```
+
+The tests play every lesson and song with a simulated guitarist, clean and distorted, and check the ear of the app against [recordings of a real guitar](tests/real/README.md).
+
+## Contributing
+
+Code, lessons, songs and translations are welcome, and so are people who play and say what the app got wrong. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Releases
+
+Every push goes through `check.yml`. A release publishes the app at riffada.cabraljv.dev, through `deploy.yml` and a runner on the maintainer's server. In a fork, only the checks run.
+
+## Credits
+
+- Songs by bands have only a simplified sequence of chords, with no lyrics or solos. Melodies are in the public domain or original.
+- Test recordings are from [Guitar-TECHS](https://zenodo.org/records/14963133), CC BY 4.0.
+- Fonts: Grenze Gotisch and Sofia Sans, from [Fontsource](https://fontsource.org), under the SIL Open Font License 1.1.
+
+## License
+
+Copyright (C) 2026 João Victor Cabral and the Riffada contributors.
+
+Riffada is free software under the [GNU Affero General Public License, version 3](LICENSE). You can use it, change it and share it. If you give someone a changed version, or let people use one over the network, you have to offer them its source code under the same license. In a fork, point `SOURCE_URL`, in `src/ui/version.ts`, and the links in `landing/` to your own repository.
+
+The fonts and the test recordings, listed in the credits, keep their own licenses. The reasons for the choice are in [ADR 15](docs/adr/0015-agpl-license.md).

@@ -28,7 +28,7 @@ let lastActivity = 0
 export const touchActivity = () => (lastActivity = Date.now())
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, touchActivity, { passive: true })
 
-/** Conta o tempo de treino enquanto a página está aberta e a pessoa está ativa. */
+/** Counts practice time while the page is open and the person is active. */
 export function usePracticeClock() {
   const add = useStore((s) => s.addSeconds)
   useEffect(() => {
@@ -40,7 +40,7 @@ export function usePracticeClock() {
   }, [add])
 }
 
-/** Guarda a versão mais nova de uma função sem refazer efeitos. */
+/** Keeps the newest version of a value without running effects again. */
 export function useLatest<T>(value: T) {
   const ref = useRef(value)
   useEffect(() => {
@@ -49,7 +49,7 @@ export function useLatest<T>(value: T) {
   return ref
 }
 
-/** A tela não pode apagar com as duas mãos na guitarra. */
+/** The screen must not go dark while both hands are on the guitar. */
 export function useWakeLock(on: boolean) {
   useEffect(() => {
     if (!on || !navigator.wakeLock) return
