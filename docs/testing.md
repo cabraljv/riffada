@@ -52,6 +52,13 @@ TEST_DATABASE_URL="postgres://guitar:guitar@localhost:5432/test?sslmode=disable"
 
 Without the variable they are skipped. CI runs them on every push.
 
+Without Go installed, Docker is enough. With the `guitar-db` container of the [README](../README.md) running, from the root of the repository:
+
+```bash
+docker exec guitar-db createdb -U guitar test
+docker run --rm --network container:guitar-db -v "$PWD:/src" -w /src/api -e TEST_DATABASE_URL="postgres://guitar:guitar@localhost:5432/test?sslmode=disable" golang:1.27 go test ./...
+```
+
 ## What is missing
 
 There is no test in a real browser: WebGL, Web Audio and the microphone permission are only checked by hand. That is phase 5 of the [plan](refactoring-plan.md).
