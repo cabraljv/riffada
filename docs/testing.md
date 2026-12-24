@@ -7,6 +7,7 @@ Tests live in `tests/` and run on Vitest. Pick the cheapest kind that proves wha
 | A rule | Pure function, no mocks | `fretboard.test.ts`, `rules.test.ts` |
 | How much the app pays for each action | The store with a stopped clock | `awards-store.test.ts` |
 | That the app hears right | A synthesized tape, with `recordTape` and `listenTo` | `judge.test.ts`, `slip.test.ts` |
+| That it hears a real guitar right | Recorded clips, in `tests/real` | `real-sound.test.ts` |
 | That a lesson can be played | The simulated guitarist plays the whole chart | `lessons.test.ts` |
 | One run from start to result | `Session` in Node, with fake sound, input and log | `session.test.ts` |
 | How a screen behaves | happy-dom with the audio replaced | `setup-screen.test.tsx`, `timeline.test.tsx` |
@@ -27,7 +28,11 @@ const tape = recordTape([{ at: 0.5, notes: [{ string: 0, fret: 3 }] }], 2)
 listenTo(tape, (f) => judge.hear(f.samples, f.rate, f.at))
 ```
 
-The tape is too clean: no mains hum, no hand noise, no string that starts out of tune. It catches regressions, but it does not prove that something works with a guitar. Only someone playing proves that.
+The tape is too clean: no mains hum, no hand noise, no string that starts out of tune. It catches regressions, but it does not prove that something works with a guitar.
+
+That is what `real-sound.test.ts` is for, with an electric guitar recorded straight from the cable ([where it came from and how to clip more](../tests/real/README.md)). If you touched `detect.ts`, `judge.ts`, `slip.ts` or `tuner-ear.ts`, both have to pass. Its limits are what the app manages today: if you made it better, tighten them.
+
+It does not cover open six-string chords, distortion from a real pedal, a microphone or the hand of a beginner. Only someone playing proves that.
 
 ## Screens
 

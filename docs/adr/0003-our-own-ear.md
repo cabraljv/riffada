@@ -17,4 +17,4 @@ The limits are checked by a simulated guitarist who plays every lesson.
 
 - Changing a limit shows right away which lessons stop passing.
 - The test suite is slower: sound tests take almost all of its time.
-- Synthetic sound is too clean. A change here has to be checked with a real guitar.
+- Synthetic sound is too clean. A change here has to be checked with a real guitar: `tests/real-sound.test.ts` does that with recordings, and what it does not cover is in [testing](../testing.md).
