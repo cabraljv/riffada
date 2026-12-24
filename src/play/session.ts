@@ -29,8 +29,6 @@ export type World = {
     started: () => void
     /** The person is practicing, even without touching the screen. */
     activity: () => void
-    /** The input did not open and the session went on without judging. */
-    mode: (m: Mode) => void
     event: (i: number) => void
     play: (notes: ChartEvent['notes']) => void
     markMiss: (string: number, fret: number | null) => void
@@ -59,7 +57,7 @@ export type Board = {
   /** Mood of the crowd, from 0 to 1. */
   crowd: number
   result: Result | null
-  /** Why it is not playing, or is playing without listening. */
+  /** Why it is not playing: the screen offers a way out for the input and another for the recording. */
   error: MicProblem | { t: 'recording' } | null
   /** The last attempt, to link the self-rating to it in the log. */
   attempt: string
@@ -117,6 +115,7 @@ export class Session {
     this.chart = chart
     this.recording = recording
     this.start = 0
+    this.update({ error: null })
     this.rewind()
     this.clear()
   }
@@ -150,7 +149,7 @@ export class Session {
     this.update({ error: null })
     this.clear()
     engine.start()
-    let { mode } = a
+    const { mode } = a
     let onFrame: ((f: MicFrame) => void) | null = null
     if (mode === 'mic') {
       try {
@@ -167,12 +166,8 @@ export class Session {
         this.closeInput = close
       } catch (e) {
         if (turn !== this.turn) return
-        this.update({ error: micProblem(e) })
-        // The guitar on the cable is the person's choice: a loose cable must not turn the judging off for good.
-        if (a.cable) return
-        mode = 'free'
-        this.settings = { ...this.settings, mode }
-        notices.mode(mode)
+        // Playing without judging would look like the app is listening. It stops, explains, and the person decides how to go on.
+        return this.update({ error: micProblem(e) })
       }
     }
     let { speed } = a

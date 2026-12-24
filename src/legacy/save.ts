@@ -46,6 +46,7 @@ const FIELDS: Record<string, [name: string, convert?: (x: unknown) => unknown]> 
   cabo: ['cable'],
   retorno: ['monitor', (x) => (isObj(x) ? { on: x.ligado, tone: word(TONES, x.timbre), volume: x.volume, ...(x.pedais === undefined ? {} : { pedals: each(x.pedais, (k) => now(PEDALS, k)) }) } : x)],
   avaliar: ['judging', (x) => word(MODES, x)],
+  avaliarTreino: ['judgingPractice', (x) => word(MODES, x)],
   pista: ['highway', (x) => (isObj(x) ? { direction: x.sentido, chord: x.acorde === 'casas' ? 'frets' : 'name', effects: x.efeitos } : x)],
   volumes: ['volumes', (x) => (isObj(x) ? rename(x, { gravacao: 'recording', guia: 'guide', bateria: 'drums', clique: 'click' }) : x)],
 }

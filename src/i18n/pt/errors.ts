@@ -7,7 +7,7 @@ export const errors: Texts['errors'] = {
   unplugged: (name) => `${name} não está conectado. Ligue o cabo ou escolha outra entrada.`,
   insecure: 'A entrada de áudio só funciona em endereço seguro (https ou localhost).',
   failed: 'A entrada de áudio não abriu. Feche outros programas que estejam usando ela e tente de novo.',
-  recording: 'Não consegui abrir a gravação. Desligue o botão Gravação para tocar com a banda do app.',
+  recording: 'Não consegui abrir a gravação. Dá para tocar com a banda do app no lugar dela.',
   api: {
     offline: 'Sem conexão com o servidor. Seu treino continua guardado aqui.',
     internal: 'O servidor falhou. Tente de novo daqui a pouco.',

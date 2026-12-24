@@ -40,6 +40,7 @@ export const player: Texts['player'] = {
       `${r.pct}% no alvo: ${r.perfect} em cheio, ${r.almost} quase no tempo, ${r.partial > 0 ? `${r.partial} com uma corda falhando, ` : ''}${r.miss} ${r.miss === 1 ? 'errada' : 'erradas'}. Maior sequência: ${r.best}.${r.skipped ? ` Você pulou ${r.skipped} ${r.skipped === 1 ? 'nota, que ficou' : 'notas, que ficaram'} fora da conta.` : ''}`,
     again: 'Tocar outra vez',
   },
+  stopped: { input: 'Não estou ouvindo a guitarra', recording: 'A gravação não abriu', useBand: 'Tocar com a banda do app' },
   finished: 'Terminei',
   sounds: { recording: 'Gravação', click: 'Metrônomo', drums: 'Bateria', guide: 'Guitarra-guia', mine: 'Minha guitarra' },
   volumes: { title: 'Volumes', label: 'Volume de cada som', off: 'não está tocando', reset: 'Voltar ao normal' },

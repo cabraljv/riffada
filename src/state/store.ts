@@ -34,7 +34,7 @@ type State = Save & {
   /** Stores the attempt and returns what it meant. `prize: false` when the reward was already given some other way. */
   logAttempt: (key: string, t: Omit<Attempt, 'at'>, prize?: boolean) => { feat: Feat; fans: number }
   logCards: (cards: { key: string; s: number }[]) => void
-  set: (p: Partial<Pick<Save, 'guitar' | 'leftHanded' | 'capo' | 'goal' | 'input' | 'cable' | 'monitor' | 'judging' | 'highway' | 'volumes'>>) => void
+  set: (p: Partial<Pick<Save, 'guitar' | 'leftHanded' | 'capo' | 'goal' | 'input' | 'cable' | 'monitor' | 'judging' | 'judgingPractice' | 'highway' | 'volumes'>>) => void
   restore: (s: Save) => void
   reset: () => void
   dismiss: (id: number) => void

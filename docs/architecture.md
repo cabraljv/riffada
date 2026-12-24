@@ -91,6 +91,10 @@ With an account, `account.ts` does a three-way merge of the progress (last commo
 
 `take-old-data.ts` converts what was stored in Portuguese, and `old-address.ts` brings the practice from the old address. Both run before the app loads.
 
+## Landing page
+
+`landing/` is a second page of the same build, served at `/landing/`. It has no React and borrows the real pieces of the app: the 3D guitar, the sound, the highway and the icons. Its texts are in `landing/copy.ts`, so nothing it imports may read `t`: `tests/landing.test.ts` checks that, and that the numbers it states match the content.
+
 ## API
 
 A single Go package in `api/`, with one file per subject: `account.go`, `progress.go`, `events.go`, `read.go`, `recordings.go`, `limits.go`. The format of the events exists on both sides; `api/testdata` has the cases that both the app tests and the API tests check.

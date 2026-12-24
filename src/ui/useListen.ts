@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { mic, micProblem, type MicFrame } from '../audio/mic'
-import { useStore } from '../state/store'
 import type { AudioInput } from '../types/sound'
 import * as content from './content'
 import { touchActivity, useLatest } from './hooks'
+import { useJudging } from './useJudging'
 
 type Options = {
   /** Listens to this device; with no `id`, the default one. Changing it reopens. */
@@ -54,9 +54,8 @@ export function useListen(on: boolean, onFrame: (f: MicFrame) => void, onError: 
   return on && ready
 }
 
-/** The preference for listening to the guitar, the same as in the rest of the app. */
+/** Whether to listen to the guitar in the exercises and chords. It is the choice for practice, separate from the one for songs. */
 export function useListenPref(): [boolean, (v: boolean) => void] {
-  const mode = useStore((s) => s.judging)
-  const set = useStore((s) => s.set)
-  return [mode === 'mic', (v) => set({ judging: v ? 'mic' : 'free' })]
+  const [mode, setMode] = useJudging('practice')
+  return [mode === 'mic', (v) => setMode(v ? 'mic' : 'free')]
 }

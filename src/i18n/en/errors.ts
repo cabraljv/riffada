@@ -7,7 +7,7 @@ export const errors = {
   unplugged: (name: string) => `${name} is not connected. Plug it in or choose another input.`,
   insecure: 'The audio input only works on a secure address (https or localhost).',
   failed: 'The audio input did not open. Close other programs that may be using it and try again.',
-  recording: 'Could not open the recording. Turn off the Recording button to play with the app\'s band.',
+  recording: 'Could not open the recording. You can play with the app\'s band instead.',
   /** Answers of the server, by the code it sends. A code that is not here falls back to `internal`. */
   api: {
     offline: 'No connection to the server. Your practice is still saved here.',

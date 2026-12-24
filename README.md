@@ -108,6 +108,7 @@ React 19, TypeScript, three.js, Zustand and Vite. The sound is Web Audio, and th
 | Pedals and amp | `src/audio/pedals.ts`, `src/data/pedalboards.ts` |
 | The 3D guitar and icons | `src/three` |
 | Accounts and sync | `src/account`, `api` |
+| The landing page, served at `/landing/` | `landing` |
 
 More in [architecture](docs/architecture.md), [glossary](docs/glossary.md), [testing](docs/testing.md) and [decisions](docs/adr/README.md).
 

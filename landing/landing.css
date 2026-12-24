@@ -1,0 +1,155 @@
+/* Same cloth as the app (src/styles/base.css): denim, bone and stitching. The guitar is the loud part, the rest stays quiet. */
+:root {
+  --jeans-0: #161a29; --jeans-1: #1f2438; --jeans-2: #2b3250; --jeans-3: #3d476e;
+  --bone: #efe7d2; --chalk: #b9c0d4; --stitch: #d9a441; --sulphur: #ffc629; --ink: #161a29;
+  --title: 'Grenze Gotisch Variable', 'Times New Roman', serif;
+  --text: 'Sofia Sans Variable', system-ui, sans-serif;
+  --edge: clamp(1.1rem, 5vw, 6rem);
+  --apart: 0;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scrollbar-color: var(--jeans-3) var(--jeans-0); }
+body {
+  margin: 0; color: var(--bone); font: 450 clamp(1.1rem, 1rem + 0.35vw, 1.35rem)/1.5 var(--text); overflow-x: clip;
+  background:
+    repeating-linear-gradient(118deg, rgb(255 255 255 / 0.03) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(28deg, rgb(0 0 0 / 0.1) 0 1px, transparent 1px 5px), var(--jeans-1);
+}
+h1, h2, h3 { font-family: var(--title); font-weight: 660; line-height: 0.94; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(3.6rem, min(1.2rem + 8.4vw, 17svh), 10.5rem); }
+h2 { font-size: clamp(2.9rem, 1.6rem + 4.4vw, 6.4rem); }
+h3 { font-size: clamp(1.9rem, 1.6rem + 0.9vw, 2.6rem); }
+p { margin: 0; max-width: 34em; text-wrap: pretty; }
+a { color: inherit; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--sulphur); outline-offset: 4px; border-radius: 6px; }
+
+.skip { position: fixed; top: 0.5rem; left: 0.5rem; z-index: 9; background: var(--bone); color: var(--ink); padding: 0.6rem 1rem; border-radius: 0.5rem; transform: translateY(-200%); }
+.skip:focus { transform: none; }
+/* Stage light behind the guitar. */
+body::before { content: ''; position: fixed; inset: 0; background: radial-gradient(46% 58% at 66% 46%, rgb(163 18 28 / 0.4), transparent 72%); }
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.9s; }
+.ready #stage { opacity: 1; }
+main { position: relative; }
+
+.bar { position: fixed; inset: 0 0 auto; z-index: 5; display: flex; align-items: center; gap: 1.4rem; padding: 1rem var(--edge); }
+.scrolled .bar { background: linear-gradient(rgb(22 26 41 / 0.92), rgb(22 26 41 / 0)); }
+.brand { font: 700 2.1rem/1 var(--title); text-decoration: none; margin-right: auto; }
+.languages { display: flex; gap: 0.9rem; font-size: 1rem; }
+.languages button { color: var(--chalk); min-height: 2.75rem; }
+.languages button:hover { color: var(--bone); }
+.languages [aria-pressed='true'] { color: var(--bone); text-decoration: underline; text-decoration-color: var(--stitch); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.bar-play { white-space: nowrap; font-weight: 720; text-decoration: none; font-size: 1.05rem; padding: 0.6rem 1.1rem; border-radius: 0.6rem; background: var(--bone); color: var(--ink); opacity: 0; visibility: hidden; transition: opacity 0.2s; }
+.scrolled .bar-play { opacity: 1; visibility: visible; }
+
+/* The app's button: a bone patch with the stitch on the inside. */
+.button {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; min-height: 3.7rem; padding: 0.5rem 2rem;
+  border-radius: 0.7rem; background: var(--bone); color: var(--ink); font-weight: 730; font-size: 1.25rem; line-height: 1.15; text-decoration: none; transition: transform 0.12s, background 0.12s;
+}
+.button::after { content: ''; position: absolute; inset: 4px; border: 1.5px dashed rgb(22 26 41 / 0.45); border-radius: 0.48rem; pointer-events: none; }
+.button:hover { background: #fffaf0; }
+.button:active { transform: translateY(2px) scale(0.985); }
+.button svg { width: 1.35em; fill: currentColor; }
+.quiet { background: var(--jeans-2); color: var(--bone); }
+.quiet::after { border-color: rgb(239 231 210 / 0.5); }
+.quiet:hover { background: var(--jeans-3); }
+.quiet svg { fill: var(--sulphur); }
+.actions { display: flex; flex-wrap: wrap; gap: 0.9rem; }
+
+main > section { position: relative; padding-inline: var(--edge); }
+.words { display: grid; gap: 1.5rem; justify-items: start; position: relative; }
+.words p, .crowd, .layers { text-shadow: 0 1px 10px rgb(22 26 41 / 0.9); }
+
+.hero { min-height: 100svh; display: grid; align-items: end; padding-block: 7rem clamp(2rem, 6vh, 4.5rem); }
+.hero h1 { max-width: 6.2em; text-shadow: 0 4px 34px rgb(22 26 41 / 0.65); }
+.hero p { max-width: 29em; }
+.amp { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; color: var(--chalk); }
+.amp button { display: inline-flex; align-items: center; gap: 0.8rem; min-height: 2.9rem; font-weight: 680; color: var(--bone); }
+.amp i { width: 3.4rem; height: 1.9rem; border-radius: 0.5rem; background: var(--jeans-0); border: 1.5px solid var(--jeans-3); position: relative; }
+.amp i::after { content: ''; position: absolute; inset: 3px auto 3px 3px; width: 1.4rem; border-radius: 0.3rem; background: var(--chalk); transition: transform 0.16s; }
+.amp [aria-checked='true'] i { background: #a3121c; border-color: #f0453a; box-shadow: 0 0 22px rgb(240 69 58 / 0.7); }
+.amp [aria-checked='true'] i::after { transform: translateX(1.3rem); background: var(--bone); }
+
+.chords { min-height: 125svh; display: grid; align-items: end; padding-block: 60svh 14svh; }
+.chord-picker { display: flex; flex-wrap: wrap; gap: 0.4rem 0.5rem; margin-left: -0.9rem; }
+.chord-picker button { font: 660 clamp(2.6rem, 2rem + 2vw, 4.4rem)/1 var(--title); padding: 0.35rem 0.9rem 0.5rem; border-radius: 0.8rem; color: var(--chalk); border: 2px dashed transparent; }
+.chord-picker button:hover { color: var(--bone); }
+.chord-picker [aria-checked='true'] { color: var(--bone); border-color: var(--stitch); background: rgb(43 50 80 / 0.7); }
+
+.play { min-height: 135svh; padding-block: 62svh 4svh; display: grid; align-content: end; gap: 1.4rem; }
+.play h2 { font-size: clamp(2.7rem, 1.6rem + 3vw, 5rem); }
+.highway { margin-inline: calc(-1 * var(--edge)); height: clamp(15rem, 38svh, 26rem); touch-action: manipulation; background: rgb(18 21 42 / 0.82); }
+.highway canvas { display: block; width: 100%; height: 100%; }
+.play-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.6rem; min-height: 4rem; }
+.play-controls p { flex: 1 1 18rem; font-weight: 620; }
+
+.tour { padding-block: 34svh 18svh; display: grid; gap: clamp(3rem, 8vh, 6rem); }
+#stages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.4rem; position: relative; }
+/* The road: one long stitch under the six stages. */
+#stages::before { content: ''; position: absolute; left: calc(-1 * var(--edge)); right: calc(-1 * var(--edge)); top: 10.6rem; border-top: 3px dashed var(--stitch); }
+#stages li { display: grid; gap: 0.45rem; align-content: start; }
+#stages canvas { width: 11rem; height: 11rem; max-width: 100%; margin: 0 0 1.2rem -1rem; position: relative; filter: drop-shadow(0 12px 16px rgb(0 0 0 / 0.4)); }
+#stages .crowd { color: var(--patch); font-weight: 680; line-height: 1.25; }
+#stages p { font-size: 1.08rem; line-height: 1.4; }
+#stages small { color: var(--chalk); font-size: 1rem; }
+
+.inside { padding-block: 16svh; display: grid; gap: 2.6rem; }
+.inside h2 { max-width: 9em; }
+.inside-body { display: grid; grid-template-columns: minmax(12rem, 19rem) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 4rem); align-items: start; }
+.inside-list { display: grid; justify-items: start; }
+.inside-list button { font: 620 clamp(2rem, 1.6rem + 1.1vw, 3rem)/1.1 var(--title); color: var(--chalk); padding: 0.35rem 0; text-align: left; }
+.inside-list button:hover { color: var(--bone); }
+.inside-list [aria-selected='true'] { color: var(--sulphur); }
+.inside-shot { display: grid; gap: 1.4rem; }
+.inside-shot p { min-height: 4.5em; align-content: end; }
+.inside-shot img { width: 100%; height: auto; aspect-ratio: 1600 / 833; object-fit: cover; object-position: top; display: block; border-radius: 0.9rem; outline: 2px dashed rgb(217 164 65 / 0.7); outline-offset: 7px; background: var(--jeans-0); }
+
+.open { height: 270svh; }
+.open-hold { position: sticky; top: 0; height: 100svh; display: grid; align-items: end; padding-block: 6rem clamp(2rem, 7vh, 5rem); }
+.open .words { max-width: 27rem; }
+.layers { list-style: none; margin: 0; padding: 0; }
+.layers strong { font: 660 clamp(1.7rem, 1.4rem + 0.9vw, 2.4rem)/1 var(--title); display: block; }
+.layers span { font-size: 1.05rem; line-height: 1.35; display: block; color: var(--chalk); }
+@media (min-width: 900px) {
+  .layers li { position: absolute; width: clamp(11rem, 14.5vw, 15.5rem); }
+  .layers, #threads { opacity: calc((var(--apart) - 0.6) * 3.5); }
+  #threads { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #threads line { stroke: var(--stitch); stroke-width: 2.5; stroke-dasharray: 9 7; stroke-linecap: round; }
+  [data-layer='strings'] { left: 27%; top: 17%; }
+  [data-layer='hardware'] { left: 47%; top: 10%; }
+  [data-layer='fretboard'] { left: 35%; top: 70%; }
+  [data-layer='neck'] { left: 59%; top: 80%; }
+  [data-layer='body'] { left: 80%; top: 76%; }
+}
+
+.end { min-height: 105svh; display: grid; align-items: end; padding-block: 50svh 9svh; }
+.end .words { justify-items: center; text-align: center; margin-inline: auto; }
+.end .actions { justify-content: center; }
+footer { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; padding: 1.4rem var(--edge) calc(1.4rem + env(safe-area-inset-bottom)); border-top: 2px dashed rgb(217 164 65 / 0.55); background: rgb(22 26 41 / 0.75); font-size: 1.05rem; color: var(--chalk); }
+
+@media (max-width: 1199px) {
+  #stages { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 3rem; }
+  #stages::before { display: none; }
+}
+@media (max-width: 899px) {
+  .inside-body { grid-template-columns: minmax(0, 1fr); }
+  .inside-list { display: flex; flex-wrap: wrap; gap: 0 1.3rem; }
+  .open { height: auto; }
+  .open-hold { position: relative; height: auto; padding-top: 110svh; gap: 2.4rem; }
+  /* Long text on a small screen: the denim slides over the guitar instead of leaving words on top of it. */
+  .tour, .inside { background: linear-gradient(transparent 6svh, var(--jeans-1) 34svh, var(--jeans-1) calc(100% - 12svh), transparent); }
+  .open-hold { background: linear-gradient(transparent 92svh, var(--jeans-1) 108svh, var(--jeans-1) calc(100% - 10svh), transparent); margin-inline: calc(-1 * var(--edge)); padding-inline: var(--edge); }
+  .layers { display: grid; gap: 1.2rem; }
+  #threads { display: none; }
+}
+@media (max-width: 599px) {
+  #stages { grid-template-columns: minmax(0, 1fr); }
+  #stages li { grid-template-columns: 7rem minmax(0, 1fr); column-gap: 1rem; }
+  #stages canvas { width: 7rem; height: 7rem; grid-row: 1 / span 4; margin: 0; }
+  .actions, .actions .button { width: 100%; }
+  .languages [aria-pressed='true'] { display: none; }
+  .bar { gap: 0.9rem; }
+}
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; } }

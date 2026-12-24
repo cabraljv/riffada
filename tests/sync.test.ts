@@ -58,13 +58,13 @@ describe('sync with the account', () => {
     expect(puts).toBe(1)
   })
   it('audio input, highway settings, volumes and the plan of the day stay on the device', async () => {
-    put({ cable: true, judging: 'mic', input: { id: 'c', name: 'Cube Baby' }, highway: { direction: 'horizontal', chord: 'name', effects: false }, volumes: { recording: 1.5, guide: 0.2, drums: 1, click: 1 }, setlist: { ...getSave().setlist, plan: [] } })
+    put({ cable: true, judging: 'mic', judgingPractice: 'free', input: { id: 'c', name: 'Cube Baby' }, highway: { direction: 'horizontal', chord: 'name', effects: false }, volumes: { recording: 1.5, guide: 0.2, drums: 1, click: 1 }, setlist: { ...getSave().setlist, plan: [] } })
     await sync()
     expect(puts).toBe(0)
-    expect(JSON.stringify(account.data)).not.toMatch(/Cube Baby|plan|highway|volumes/)
+    expect(JSON.stringify(account.data)).not.toMatch(/Cube Baby|plan|highway|volumes|judging/)
     otherDevice({ fans: 10 })
     await sync()
-    expect(getSave()).toMatchObject({ fans: 10, cable: true, judging: 'mic', input: { name: 'Cube Baby' }, highway: { direction: 'horizontal', chord: 'name' }, volumes: { recording: 1.5, guide: 0.2 } })
+    expect(getSave()).toMatchObject({ fans: 10, cable: true, judging: 'mic', judgingPractice: 'free', input: { name: 'Cube Baby' }, highway: { direction: 'horizontal', chord: 'name' }, volumes: { recording: 1.5, guide: 0.2 } })
   })
   it('what was deleted does not come back when another device synced in between', async () => {
     put({ songs: [song('m1'), song('m2')], lessons: { a: { ...lesson, status: 'known' } } })

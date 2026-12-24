@@ -70,6 +70,8 @@ export type Save = {
   /** The guitar sound back in the computer's headphones. */
   monitor: MonitorSettings
   judging: Mode
+  /** Who judges in the exercises; `auto` follows `judging`, which is the one for songs. */
+  judgingPractice: Mode | 'auto'
   /** How the notes appear on the play screen. */
   highway: HighwaySettings
   /** Volume of each sound on the play screen. */

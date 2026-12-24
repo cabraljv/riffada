@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SONGS } from '../src/data/songs'
+import * as say from '../src/i18n/say'
 import { chordChart, riff } from '../src/music/chart'
 import { blockLength, chordColors, nameSpace, minDistance, showsName } from '../src/music/highway'
 import { CHORD_COLORS, type DrawFrame } from '../src/ui/hud/highway/shared'
@@ -68,7 +69,7 @@ function fakeCanvas() {
 }
 const frame = (chart: DrawFrame['chart'], p: Partial<DrawFrame>) => {
   const { g, texts } = fakeCanvas()
-  return { texts, q: { g, W: 1280, H: 420, beat: 0, startBeat: 0, now: 1000, chart, seen: new Map(), label: 'name', colors: chordColors(chart.events, CHORD_COLORS), fire: new Fire(), ...p } as DrawFrame }
+  return { texts, q: { g, W: 1280, H: 420, beat: 0, startBeat: 0, now: 1000, chart, seen: new Map(), label: 'name', nameOf: say.chord, colors: chordColors(chart.events, CHORD_COLORS), fire: new Fire(), ...p } as DrawFrame }
 }
 const numbers = (t: string[]) => t.filter((x) => /^\d+$/.test(x))
 

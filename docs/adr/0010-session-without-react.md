@@ -23,4 +23,5 @@ Date: 2026-12-23
 - `tests/session.test.ts` plays a whole song in Node, with guitar sound, in less than a second.
 - `usePlayer` no longer calls `mic.listen`: the exception in [ADR 8](0008-one-path-to-the-microphone.md) is down to `useMonitor`.
 - Anything new the session needs from the browser goes into `World`. `tests/architecture.test.ts` fails if `play` uses React, the browser or `Date.now`.
+- When the input does not open, the session stops and says why (`Board.error`). It never goes on without judging on its own: the screen offers the ways out.
 - Several changes in a row become a single render.

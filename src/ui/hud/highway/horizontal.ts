@@ -1,5 +1,4 @@
 import { blockLength, nameSpace, minDistance, showsName } from '../../../music/highway'
-import * as say from '../../../i18n/say'
 import type { ChartEvent } from '../../../music/chart'
 import { FINGER_COLORS } from '../../../three/fingers'
 import { LANES, writeName, arrow, TEXT_FONT, V_COLOR, type HighwayStyle } from './shared'
@@ -38,7 +37,7 @@ export const horizontal: HighwayStyle = {
       { from: [hit, base], to: [hit, top], weight: 0.8 },
     ]
   },
-  draw: ({ g, W, H, beat, startBeat, now, chart, seen, label, colors, fire }) => {
+  draw: ({ g, W, H, beat, startBeat, now, chart, seen, label, nameOf, colors, fire }) => {
     const { meter, events, beats } = chart
     const { top, base, gap, bolt, Y, hit, perBeat, ahead: AHEAD } = metrics(W, H, smallestOf(events))
     const x = (ahead: number) => hit + ahead * perBeat
@@ -145,7 +144,7 @@ export const horizontal: HighwayStyle = {
           g.globalAlpha = alpha
           g.textAlign = 'left'
           const rows = Math.max(1, hi - lo - (e.stroke ? 1 : 0))
-          writeName(g, say.chord(e.chord!), X + gap * 0.24, (Y(hi) + Y(e.stroke ? Math.min(hi, lo + 1) : lo)) / 2, gap * Math.min(1.35, 0.6 + rows * 0.4), nameSpace(events, i, meter) * perBeat - gap * 0.4)
+          writeName(g, nameOf(e.chord!), X + gap * 0.24, (Y(hi) + Y(e.stroke ? Math.min(hi, lo + 1) : lo)) / 2, gap * Math.min(1.35, 0.6 + rows * 0.4), nameSpace(events, i, meter) * perBeat - gap * 0.4)
           g.textAlign = 'center'
         })
         continue
@@ -186,7 +185,7 @@ export const horizontal: HighwayStyle = {
       }
       if (full && e.chord) names.push(() => {
         g.globalAlpha = alpha
-        writeName(g, say.chord(e.chord!), X, top / 2, Math.min(top * 0.8, gap), nameSpace(events, i, meter) * perBeat * 0.95)
+        writeName(g, nameOf(e.chord!), X, top / 2, Math.min(top * 0.8, gap), nameSpace(events, i, meter) * perBeat * 0.95)
       })
     }
     // The blocks go over the line, and the line is what says when to play.

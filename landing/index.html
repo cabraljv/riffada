@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title data-t="title">Riffada: learn rock and metal guitar in your browser</title>
+    <meta name="description" content="A free, open source guitar trainer that listens to your real guitar. 3D fretboard, note highway, lessons and songs, all in the browser." />
+    <meta name="theme-color" content="#161a29" />
+    <meta property="og:title" content="Riffada: your guitar is the controller" />
+    <meta property="og:description" content="A free, open source guitar trainer for rock and metal, in the browser." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="../icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./landing.css" />
+  </head>
+  <body>
+    <a class="skip" href="#content" data-t="skip">Skip to the content</a>
+    <canvas id="stage" aria-hidden="true"></canvas>
+
+    <header class="bar">
+      <a class="brand" href="#top">Riffada</a>
+      <div class="languages" role="group" aria-label="Language" data-t-label="language">
+        <button lang="en" data-language="en">English</button>
+        <button lang="pt-BR" data-language="pt">Português</button>
+      </div>
+      <a class="bar-play" data-app href="../" data-t="playNow">Play now</a>
+    </header>
+
+    <main id="content">
+      <section class="hero" id="top" data-view="hero">
+        <div class="words">
+          <h1 data-t="heroTitle">Your guitar is the controller</h1>
+          <p data-t="heroText"></p>
+          <div class="actions">
+            <a class="button" data-app href="../" data-t="playNow">Play now</a>
+            <a class="button quiet" data-repo href="https://github.com/cabraljv/riffada"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z" /></svg><span data-t="star">Star on GitHub</span></a>
+          </div>
+          <div class="amp">
+            <button id="amp" role="switch" aria-checked="false"><i></i><span data-t="ampOff">Turn on the amp</span></button>
+            <span id="amp-hint"></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="chords" data-view="chords">
+        <div class="words">
+          <h2 data-t="chordsTitle">See where every finger goes</h2>
+          <p data-t="chordsText"></p>
+          <div class="chord-picker" role="radiogroup" data-t-label="chordsPick" id="chords"></div>
+        </div>
+      </section>
+
+      <section class="play" data-view="play">
+        <div class="words">
+          <h2 data-t="playTitle">Then play it with a band</h2>
+        </div>
+        <div class="highway"><canvas id="highway" role="img" data-t-label="playLabel"></canvas></div>
+        <div class="play-controls">
+          <button class="button" id="play"></button>
+          <p id="play-status" role="status"></p>
+        </div>
+      </section>
+
+      <section class="tour" data-view="tour">
+        <div class="words">
+          <h2 data-t="tourTitle">From the garage to the festival</h2>
+          <p data-t="tourText"></p>
+        </div>
+        <ol id="stages"></ol>
+      </section>
+
+      <section class="inside" data-view="inside">
+        <h2 data-t="insideTitle">The rest of the rehearsal room</h2>
+        <div class="inside-body">
+          <div class="inside-list" role="tablist" id="inside" aria-orientation="vertical"></div>
+          <div class="inside-shot" role="tabpanel" id="inside-panel" tabindex="0"><p id="inside-text"></p><img id="inside-image" alt="" width="1600" height="833" loading="lazy" /></div>
+        </div>
+      </section>
+
+      <section class="open" data-view="open">
+        <div class="open-hold">
+          <div class="words">
+            <h2 data-t="openTitle">Take it apart</h2>
+            <p data-t="openText"></p>
+            <a class="button" data-repo href="https://github.com/cabraljv/riffada"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z" /></svg><span data-t="star">Star on GitHub</span></a>
+          </div>
+          <svg id="threads" aria-hidden="true"><line data-thread="strings" /><line data-thread="hardware" /><line data-thread="fretboard" /><line data-thread="neck" /><line data-thread="body" /></svg>
+          <ul class="layers">
+            <li data-layer="strings"><strong data-t="layerStrings"></strong><span data-t="layerStringsText"></span></li>
+            <li data-layer="hardware"><strong data-t="layerHardware"></strong><span data-t="layerHardwareText"></span></li>
+            <li data-layer="fretboard"><strong data-t="layerFretboard"></strong><span data-t="layerFretboardText"></span></li>
+            <li data-layer="neck"><strong data-t="layerNeck"></strong><span data-t="layerNeckText"></span></li>
+            <li data-layer="body"><strong data-t="layerBody"></strong><span data-t="layerBodyText"></span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="end" data-view="end">
+        <div class="words">
+          <h2 data-t="endTitle">Your neighbors will hear about this</h2>
+          <p data-t="endText"></p>
+          <div class="actions">
+            <a class="button" data-app href="../" data-t="playNow">Play now</a>
+            <a class="button quiet" data-repo href="https://github.com/cabraljv/riffada"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z" /></svg><span data-t="star">Star on GitHub</span></a>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer><p data-t="footer"></p><a data-repo href="https://github.com/cabraljv/riffada">GitHub</a></footer>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

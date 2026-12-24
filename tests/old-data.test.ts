@@ -81,6 +81,13 @@ describe('a save from the Portuguese version', () => {
     expect(readBackup(JSON.stringify(oldSave.state))).toMatchObject({ fans: save.fans, lessons: save.lessons, drills: save.drills, songs: save.songs })
     expect(fillDefaults(oldAccount.base)).toEqual(toAccountDoc(save))
   })
+  it('carries who judges in practice, and saves from before it follow the songs', () => {
+    const chosen = { ...oldSave, state: { ...oldSave.state, avaliarTreino: 'livre' } }
+    expect(upgradeStored(JSON.stringify(chosen))).toMatchObject({ judging: 'tap', judgingPractice: 'free' })
+    expect(upgradeStored(JSON.stringify({ ...chosen, state: { ...chosen.state, avaliarTreino: 'auto' } })).judgingPractice).toBe('auto')
+    expect(save.judgingPractice).toBe('auto')
+    expect(fillDefaults(oldAccount.base)).not.toHaveProperty('judgingPractice')
+  })
   it('from before the highway had settings, gets the current ones', () => {
     const v2 = JSON.stringify({ ...oldSave, version: 2 })
     expect(upgradeStored(v2).highway).toEqual(EMPTY.highway)

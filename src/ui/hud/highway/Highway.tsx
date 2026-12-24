@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import type { Verdict } from '../../../audio/judge'
 import { t } from '../../../i18n'
+import * as say from '../../../i18n/say'
 import { chordColors } from '../../../music/highway'
 import { useStore } from '../../../state/store'
 import { useLatest, useReducedMotion } from '../../hooks'
@@ -45,7 +46,7 @@ export function Highway({ s }: { s: HudState }) {
       if (effects) fire.advance(dt, playing && perfectStreak >= FIRE_STREAK, d.embers(W, H), H, calm)
       else fire.putOut()
       g.clearRect(0, 0, W, H)
-      d.draw({ g, W, H, beat, startBeat, now, chart, seen, label: chord, colors: palette, fire })
+      d.draw({ g, W, H, beat, startBeat, now, chart, seen, label: chord, nameOf: say.chord, colors: palette, fire })
       fire.drawSparks(g)
       // While playing, every frame of the song already redraws. Stopped, the fire still has to die out.
       cancelAnimationFrame(raf)
